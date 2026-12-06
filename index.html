@@ -268,10 +268,13 @@
   const KEY_S = 'notasLargas.settings', KEY_SC = 'notasLargas.scores';
 
   const DEFAULTS = { instr:'bb', a4:440, hold:1.5, interval:1.5, timbre:'campana',
-                     octave:0, volume:0.7, sens:5, theme:'auto' };
+                     octave:0, volume:0.5, sens:5, theme:'auto', v:2 };
 
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-  const S = Object.assign({}, DEFAULTS, load(KEY_S, {}));
+  const saved = load(KEY_S, {});
+  // cambió la escala de volumen: quien tenía ajustes viejos arranca en 50%
+  if (saved.v !== 2) { delete saved.volume; saved.v = 2; }
+  const S = Object.assign({}, DEFAULTS, saved);
   const scores = load(KEY_SC, {});   // { concertMidi: { best:ms, count:n } }
   const session = {};                // { concertMidi: bestMs }
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -405,12 +408,20 @@
   function ensureCtx() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // volumen (amplificado) → saturador suave → parlante: mucho más fuerte sin pasarse del máximo
       outGain = ctx.createGain();
-      outGain.connect(ctx.destination);
+      const sat = ctx.createWaveShaper();
+      const n = 2048, curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(1.5 * x) / Math.tanh(1.5); }
+      sat.curve = curve; sat.oversample = '4x';
+      outGain.connect(sat);
+      sat.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
-    outGain.gain.value = S.volume;
+    setVolume();
   }
+  const PIP_BOOST = 6; // al 50% suena ~12 dB más fuerte que antes
+  function setVolume() { if (outGain) outGain.gain.value = S.volume * PIP_BOOST; }
 
   function playPip(concertMidi) {
     ensureCtx();
@@ -690,7 +701,7 @@
     el.addEventListener('input', () => {
       S[key] = Number(el.value);
       out.textContent = rangeFmt[key](S[key]);
-      if (key === 'volume' && outGain) outGain.gain.value = S.volume;
+      if (key === 'volume') setVolume();
       saveS();
     });
   }
