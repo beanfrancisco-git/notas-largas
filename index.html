@@ -526,6 +526,16 @@
   const KEY_H = 'notasLargas.history', KEY_C = 'notasLargas.challenge',
         KEY_ST = 'notasLargas.streak', KEY_L = 'notasLargas.ladder';
   const history = load(KEY_H, {});
+  // Progreso: solo cuentan las notas de 5 s o más. Limpia las cortas que se hayan guardado antes.
+  const PROGRESS_MIN = 5000;
+  {
+    let changed = false;
+    for (const d of Object.keys(history)) {
+      for (const k of Object.keys(history[d])) if (history[d][k] < PROGRESS_MIN) { delete history[d][k]; changed = true; }
+      if (!Object.keys(history[d]).length) { delete history[d]; changed = true; }
+    }
+    if (changed) store(KEY_H, history);
+  }
   let challenge = load(KEY_C, null);            // { date, midi, target, done }
   const streakDays = load(KEY_ST, []);          // fechas con desafío cumplido
   const ladderBest = load(KEY_L, {});           // { claveConfig: ms }
@@ -816,10 +826,12 @@
       scores[k] = sc;
       if (!session[k] || dur > session[k]) session[k] = dur;
       saveScores();
-      const d = dayStr();
-      history[d] = history[d] || {};
-      if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
-      saveHistory();
+      if (dur >= PROGRESS_MIN) { // al progreso solo entran notas de 5 s o más
+        const d = dayStr();
+        history[d] = history[d] || {};
+        if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
+        saveHistory();
+      }
       const paid = Math.max(P.best[k] || 0, NEW_NOTE_MS);
       if (dur > paid) {
         const pts = Math.round((dur - paid) / 1000 * PTS.perSecond);
