@@ -130,6 +130,26 @@
   .lstat b { font-variant-numeric:tabular-nums; }
   .muted { color:var(--muted); font-size:13px; }
 
+  /* puntos y niveles */
+  .lvl { display:flex; align-items:center; gap:12px; }
+  .lvl .badge { width:54px; height:54px; border-radius:50%; background:#fef3c7; color:#92400e;
+    display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; flex:none; }
+  [data-theme="dark"] .lvl .badge { background:#422c06; color:#fbbf24; }
+  .lvl .t1 { font-weight:700; font-size:16px; }
+  .lvl .t2 { font-size:13px; color:var(--muted); }
+  .xbar { margin-top:12px; height:10px; border-radius:5px; background:var(--track); overflow:hidden; }
+  .xbar div { height:100%; background:#f59e0b; transition:width .3s; }
+  .xlab { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; gap:8px; }
+  .xstats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center; margin-top:12px;
+    padding-top:10px; border-top:1px solid var(--line); }
+  .xstats b { display:block; font-size:18px; font-variant-numeric:tabular-nums; }
+  .xstats span { font-size:12px; color:var(--muted); }
+  #ptsLine { display:flex; justify-content:space-between; font-size:13px; margin-top:6px; color:var(--muted); }
+  #ptsLine b { color:#d97706; font-variant-numeric:tabular-nums; }
+  [data-theme="dark"] #ptsLine b { color:#fbbf24; }
+  .mult { font-size:11px; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:999px; margin-left:4px; }
+  [data-theme="dark"] .mult { background:#422c06; color:#fbbf24; }
+
   /* gráfico */
   #chart svg { width:100%; height:auto; display:block; }
   .med { font-size:16px; }
@@ -209,11 +229,17 @@
       <div class="race" id="race">
         <div class="rbar"><div id="rfill"></div><div id="ghost"></div><div id="mticks"></div></div>
         <div id="raceInfo"></div>
+        <div id="ptsLine"><span>Puntos de esta nota</span><span><b id="ptsNote">+0</b><span id="ptsMult"></span></span></div>
       </div>
     </div>
 
     <button id="startBtn">Empezar</button>
     <div id="msg"></div>
+  </div>
+
+  <div class="card" data-card="nivel">
+    <h2><button class="htoggle">⭐ Nivel <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="level"></div>
   </div>
 
   <div class="card" data-card="desafio">
@@ -387,6 +413,38 @@
     d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
 
+  // ---------- Puntos y niveles ----------
+  const KEY_P = 'notasLargas.points';
+  const P = Object.assign({ total: 0, byDay: {}, msDay: {} }, load(KEY_P, {}));
+  const savePoints = () => store(KEY_P, P);
+  const PTS = { record: 50, medal: 100, challenge: 75, ladder: 100 };
+  const DOUBLE_AFTER = 18000;   // ×2 desde los 18 s de una nota (bronce)
+  const STREAK_BONUS_DAYS = 3;  // ×1,5 con racha de 3+ días
+  const TITLES = [[1, 'Primer soplido'], [2, 'Buen aire'], [3, 'Nota firme'], [4, 'Aire constante'],
+    [5, 'Sonido redondo'], [6, 'Respiración profunda'], [7, 'Pulmón de acero'], [8, 'Embocadura firme'],
+    [9, 'Afinación fina'], [10, 'Sostenido de oro'], [12, 'Columna de aire'], [15, 'Maestro de notas largas'],
+    [20, 'Leyenda del metal']];
+  const levelCost = n => 100 + 50 * (n - 1);         // puntos para pasar del nivel n al n+1
+  function levelInfo(total) {
+    let lvl = 1, base = 0;
+    while (total >= base + levelCost(lvl)) { base += levelCost(lvl); lvl++; }
+    return { lvl, into: total - base, need: levelCost(lvl) };
+  }
+  const titleOf = lvl => { let t = TITLES[0][1]; for (const [l, n] of TITLES) if (lvl >= l) t = n; return t; };
+  let lastLevelRender = 0;
+  function addPoints(p, quiet) {
+    const before = levelInfo(P.total).lvl;
+    P.total += p;
+    const d = dayStr();
+    P.byDay[d] = (P.byDay[d] || 0) + p;
+    const after = levelInfo(P.total).lvl;
+    if (after > before) {
+      toast('⬆ ¡Subiste a nivel ' + after + ' · ' + titleOf(after) + '!');
+      if (track) playFanfare(track.midi);
+      savePoints(); renderLevel();
+    } else if (!quiet) { savePoints(); renderLevel(); }
+  }
+
   const mod = (n, m) => ((n % m) + m) % m;
   const noteName = m => NOTE_NAMES[mod(m, 12)];
   const noteOct = m => Math.floor(m / 12) - 1;
@@ -555,13 +613,17 @@
     if (track && track.locked) track.nextPip = Math.max(track.nextPip, endMs + 300);
   }
 
-  let toastTimer = 0;
-  function toast(msg) {
+  // avisos en fila: si llegan varios juntos, se muestran uno detrás del otro
+  const toastQ = [];
+  let toastBusy = false;
+  function toast(msg) { toastQ.push(msg); if (!toastBusy) nextToast(); }
+  function nextToast() {
     const el = $('toast');
-    el.textContent = msg;
+    if (!toastQ.length) { toastBusy = false; return; }
+    toastBusy = true;
+    el.textContent = toastQ.shift();
     el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 350); }, 2400);
   }
 
   // ---------- Lógica de notas largas ----------
@@ -573,7 +635,9 @@
   function startTrack(midi, now) {
     const prevBest = scores[midi] ? scores[midi].best : 0;
     track = { midi, start: now, lastGood: now, locked: false, nextPip: 0,
-              prevBest, beat: false, medalIdx: MEDALS.filter(m => prevBest >= m.ms).length, ladderDone: false };
+              prevBest, beat: false, medalIdx: MEDALS.filter(m => prevBest >= m.ms).length, ladderDone: false,
+              ptsAt: now, pts: 0, streakMult: streakCount() >= STREAK_BONUS_DAYS ? 1.5 : 1 };
+    $('ptsNote').textContent = '+0'; $('ptsMult').innerHTML = '';
     renderScores();
   }
 
@@ -594,8 +658,46 @@
       saveHistory();
     }
     track = null;
+    savePoints();
+    renderLevel();
     renderScores();
     renderChart();
+  }
+
+  // puntos por tiempo afinado (se llama en cada cuadro)
+  function accruePoints(now, held) {
+    const dt = now - track.ptsAt;
+    track.ptsAt = now;
+    if (dt <= 0 || dt > 500 || now - track.lastGood > 60) return; // solo mientras estás en la nota
+    const mult = (held >= DOUBLE_AFTER ? 2 : 1) * track.streakMult;
+    const p = dt / 1000 * mult;
+    track.pts += p;
+    const d = dayStr();
+    P.msDay[d] = (P.msDay[d] || 0) + dt;
+    addPoints(p, true);
+    if (now - lastLevelRender > 1000) { lastLevelRender = now; renderLevel(); savePoints(); }
+    $('ptsNote').textContent = '+' + Math.floor(track.pts);
+    $('ptsMult').innerHTML = mult > 1 ? `<span class="mult">×${String(mult).replace('.', ',')}</span>` : '';
+  }
+
+  function renderLevel() {
+    const { lvl, into, need } = levelInfo(P.total);
+    const d = dayStr();
+    const ms = P.msDay[d] || 0;
+    const mm = Math.floor(ms / 60000), ss = Math.floor(ms / 1000) % 60;
+    const n = streakCount();
+    $('level').innerHTML =
+      `<div class="lvl"><div class="badge">${lvl}</div><div>` +
+        `<div class="t1">Nivel ${lvl} · ${titleOf(lvl)}</div>` +
+        `<div class="t2">${Math.floor(P.total).toLocaleString('es')} puntos en total</div></div></div>` +
+      `<div class="xbar"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>` +
+      `<div class="xlab"><span>${Math.floor(into)} / ${need}</span><span>${Math.ceil(need - into)} para nivel ${lvl + 1} · ${titleOf(lvl + 1)}</span></div>` +
+      `<div class="xstats">` +
+        `<div><b>+${Math.floor(P.byDay[d] || 0)}</b><span>hoy</span></div>` +
+        `<div><b>${mm}:${String(ss).padStart(2, '0')}</b><span>min afinado hoy</span></div>` +
+        `<div><b>${n >= STREAK_BONUS_DAYS ? '×1,5' : '×1'}</b><span>${n >= STREAK_BONUS_DAYS ? 'bono racha 🔥' : 'racha ' + n + '/' + STREAK_BONUS_DAYS + ' para ×1,5'}</span></div>` +
+      `</div>` +
+      `<div class="muted" style="margin-top:10px">1 pt por segundo afinado · ×2 pasados los 18 s · +${PTS.record} récord · +${PTS.medal} medalla · +${PTS.challenge} desafío · +${PTS.ladder} escalera</div>`;
   }
 
   // logros que se disparan mientras sostenés la nota
@@ -604,20 +706,24 @@
     let party = false;
     if (!track.beat && track.prevBest >= RECORD_MIN && held > track.prevBest) {
       track.beat = true; party = true;
-      toast('🎉 ¡Nuevo récord en ' + name + '!');
+      toast('🎉 ¡Nuevo récord en ' + name + '! +' + PTS.record);
+      addPoints(PTS.record);
     }
     while (track.medalIdx < MEDALS.length && held >= MEDALS[track.medalIdx].ms) {
       const m = MEDALS[track.medalIdx++];
       party = true;
-      toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '!');
+      toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '! +' + PTS.medal);
+      addPoints(PTS.medal);
     }
     const c = todayChallenge();
     if (!c.done && c.midi === track.midi && held >= c.target) {
       c.done = true; store(KEY_C, c);
       if (!streakDays.includes(c.date)) { streakDays.push(c.date); store(KEY_ST, streakDays); }
       party = true;
-      toast('🎯 ¡Desafío del día cumplido! 🔥 ' + streakCount() + ' días');
+      const sc = streakCount();
+      toast('🎯 ¡Desafío cumplido! +' + PTS.challenge + ' · 🔥 ' + sc + (sc === 1 ? ' día' : ' días'));
       renderChallenge();
+      addPoints(PTS.challenge);
     }
     if (party) playFanfare(track.midi);
   }
@@ -682,6 +788,7 @@
     $('holdLabel').classList.toggle('locked', track.locked);
     $('timer').textContent = fmt(held);
 
+    accruePoints(now, held);
     checkAchievements(held);
     if (track) updateLadder(held, now);
     if (track) renderRace(held);
@@ -903,7 +1010,8 @@
       const prev = ladderBest[ladder.key];
       const rec = !prev || total < prev;
       if (rec) { ladderBest[ladder.key] = total; store(KEY_L, ladderBest); }
-      toast(rec ? `🏁 ¡Escalera en ${fmtLong(total)}! Nuevo récord` : `🏁 Escalera completa en ${fmtLong(total)}`);
+      toast((rec ? `🏁 ¡Escalera en ${fmtLong(total)}! Nuevo récord` : `🏁 Escalera completa en ${fmtLong(total)}`) + ' +' + PTS.ladder);
+      addPoints(PTS.ladder);
       playFanfare(track.midi);
       ladder = null;
     } else {
@@ -1102,6 +1210,7 @@
   initCards();
   saveS();
   renderScores();
+  renderLevel();
   renderChallenge();
   renderLadder();
   renderChart();
