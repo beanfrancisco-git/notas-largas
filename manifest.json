@@ -1,15 +1,23 @@
 {
-  "name": "Notas largas · Afinador de trompeta",
-  "short_name": "Notas largas",
+  "name": "Fiato · Notas largas para trompeta",
+  "short_name": "Fiato",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e1013",
-  "theme_color": "#0e1013",
+  "background_color": "#0b1426",
+  "theme_color": "#0b1426",
   "lang": "es",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

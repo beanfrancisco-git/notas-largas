@@ -3,24 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1013">
-<title>Notas Largas · Afinador de trompeta</title>
+<meta name="theme-color" content="#0b1426">
+<title>Fiato · Notas largas para trompeta</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Notas largas">
+<meta name="apple-mobile-web-app-title" content="Fiato">
 <style>
   :root {
-    --bg:#f3f4f6; --card:#ffffff; --text:#15171c; --muted:#6b7280; --line:#e2e5ea;
+    --bg:#f6f1e7; --card:#fffdf8; --text:#14213d; --muted:#6b7086; --line:#e8dfcc;
     --ok:#15803d; --ok-bg:#dcfce7; --bad:#dc2626; --bad-bg:#fee2e2;
-    --accent:#2563eb; --accent-text:#ffffff; --needle:#15171c; --track:#e9ecf1;
+    --accent:#1d3461; --accent-text:#f6c453; --needle:#14213d; --track:#efe7d6;
+    --gold:#c98a12; --gold-soft:#fbecc8; --shadow:0 1px 2px rgba(20,33,61,.06), 0 6px 18px rgba(20,33,61,.06);
   }
   [data-theme="dark"] {
-    --bg:#0e1013; --card:#181b21; --text:#eef0f3; --muted:#9aa1ac; --line:#2a2f38;
-    --ok:#4ade80; --ok-bg:#14361f; --bad:#f87171; --bad-bg:#3d1717;
-    --accent:#3b82f6; --accent-text:#ffffff; --needle:#eef0f3; --track:#242932;
+    --bg:#0b1426; --card:#13213b; --text:#eef2fa; --muted:#93a0b8; --line:#22345a;
+    --ok:#4ade80; --ok-bg:#123527; --bad:#f87171; --bad-bg:#3d1a24;
+    --accent:#f2b84b; --accent-text:#13233f; --needle:#f2d48f; --track:#1c2b4a;
+    --gold:#f2b84b; --gold-soft:#252c3a; --shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.25);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; background:var(--bg); color:var(--text);
@@ -29,10 +31,16 @@
   .wrap { max-width:520px; margin:0 auto; }
   header { display:flex; align-items:center; justify-content:space-between; padding:12px 4px; }
   header h1 { font-size:20px; margin:0; font-weight:700; letter-spacing:.2px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand .logo { width:40px; height:40px; border-radius:10px; box-shadow:var(--shadow); }
+  .brand span { display:flex; flex-direction:column; line-height:1; }
+  .brand b { font-family:Georgia,"Times New Roman",serif; font-style:italic; font-size:26px; font-weight:700; letter-spacing:.5px; color:var(--text); }
+  .brand small { font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-top:3px; }
   .icon-btn { background:var(--card); color:var(--text); border:1px solid var(--line);
     border-radius:12px; width:44px; height:44px; font-size:22px; cursor:pointer; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:18px;
-    padding:16px; margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:16px; margin-bottom:12px; box-shadow:var(--shadow); }
+  .card.tuner { border-top:3px solid var(--gold); background:linear-gradient(180deg, var(--gold-soft) 0%, var(--card) 90px); }
 
   select, input[type=number] { font-size:16px; padding:10px; border-radius:10px;
     border:1px solid var(--line); background:var(--bg); color:var(--text); width:100%; }
@@ -40,7 +48,7 @@
   .tuner { text-align:center; padding-top:20px; }
   #noteBox { display:inline-flex; align-items:flex-start; justify-content:center;
     border-radius:16px; padding:0 18px; transition:opacity .2s; }
-  #note { font-size:clamp(76px,26vw,136px); font-weight:800; line-height:1; }
+  #note { font-size:clamp(76px,26vw,136px); font-weight:800; line-height:1; font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif; letter-spacing:-1px; }
   #octave { font-size:clamp(24px,8vw,40px); font-weight:700; color:var(--muted); margin-top:8px; margin-left:4px; }
   #noteBox.idle { opacity:.35; }
   #noteBox.flash { animation:flash .35s ease-out; }
@@ -75,8 +83,8 @@
   #record { font-size:13px; color:var(--muted); margin-top:4px; text-align:right; min-height:16px; }
 
   #startBtn { width:100%; margin-top:18px; padding:18px; font-size:20px; font-weight:700; border:0;
-    border-radius:14px; background:var(--accent); color:var(--accent-text); cursor:pointer; }
-  #startBtn.on { background:var(--bad); }
+    border-radius:14px; background:var(--accent); color:var(--accent-text); cursor:pointer; box-shadow:var(--shadow); letter-spacing:.5px; }
+  #startBtn.on { background:var(--bad); color:#fff; }
   #msg { color:var(--bad); font-size:14px; margin-top:10px; min-height:0; }
 
   h2 { font-size:16px; margin:0; display:flex; justify-content:space-between; align-items:center; }
@@ -260,7 +268,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>🎺 Notas largas</h1>
+    <h1 class="brand"><svg class="logo" viewBox="0 0 170 170" aria-hidden="true"><rect width="170" height="170" rx="38" fill="#16294d"/><g fill="#f2b84b"><rect x="20" y="78" width="62" height="7" rx="2"/><rect x="14" y="75" width="8" height="13" rx="2"/><path d="M80 78 C100 78 112 64 124 51.5 L124 111.5 C112 99 100 85 80 85 Z"/><rect x="40" y="64" width="7" height="16" rx="2"/><rect x="52" y="64" width="7" height="16" rx="2"/><rect x="64" y="64" width="7" height="16" rx="2"/><rect x="39" y="60" width="9" height="5" rx="1.5"/><rect x="51" y="60" width="9" height="5" rx="1.5"/><rect x="63" y="60" width="9" height="5" rx="1.5"/></g><path d="M134 63 Q143 81.5 134 100" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round"/><path d="M146 53 Q159 81.5 146 110" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg><span><b>Fiato</b><small>notas largas</small></span></h1>
     <button class="icon-btn" id="openSettings" aria-label="Ajustes">⚙</button>
   </header>
 
@@ -1474,7 +1482,7 @@
   function applyTheme() {
     const t = S.theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : S.theme;
     document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0e1013' : '#f3f4f6';
+    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0b1426' : '#f6f1e7';
   }
   darkMQ.addEventListener && darkMQ.addEventListener('change', applyTheme);
 
