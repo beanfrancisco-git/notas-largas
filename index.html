@@ -453,6 +453,12 @@
       <div class="top"><span>Referencia (La4)</span></div>
       <select id="a4"></select>
     </div>
+
+    <div class="set danger">
+      <div class="top"><span>Empezar de cero</span></div>
+      <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra puntajes, récords, nivel, puntos, racha y saltos. Tus ajustes se mantienen.</div>
+      <button class="btn2" id="wipeAll" style="width:100%;color:var(--bad);border-color:var(--bad)">🗑 Borrar todo el historial</button>
+    </div>
   </div>
 </dialog>
 
@@ -1155,6 +1161,10 @@
   delete S.ladder;
   let ladder = null;      // en curso: { seq:[escritas], notes:[concert], idx, start, key }
   let jumpSeq = null;     // serie que se muestra antes de empezar
+  let jumpSecs = 4;       // segundos por nota de esa serie (si es aleatorio, ya sorteado)
+  let jumpMode = 'two';   // modo de esa serie (si es aleatorio, ya sorteado)
+  const isR = v => v === 'rnd';
+  const SECS_LIST = [2, 3, 4, 5, 6, 8, 10], REPS_LIST = [2, 4, 6, 8, 10];
   let jumpEnd = null;     // resultado al terminar { total, rec, pts }
   const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
   const ladderKey = () => { const J = S.jumps; return `saltos|${J.mode}|${J.secs}|${J.iv}|${J.mode === 'two' ? J.from + J.dir + J.reps : ''}`; };
@@ -1163,11 +1173,18 @@
 
   function genJumps() {
     const J = S.jumps;
-    if (J.mode === 'two') {
+    jumpSecs = isR(J.secs) ? rnd([3, 4, 5, 6]) : J.secs;
+    jumpMode = isR(J.mode) ? rnd(['two', 'series']) : J.mode;
+    if (jumpMode === 'two') {
       const iv = pickIv();
-      const a = J.from, b = J.from + (J.dir === 'up' ? iv : -iv);
+      const from = isR(J.from) ? rnd(FROM_NOTES.filter(w => w >= 58 && w <= 72)) : J.from;
+      let dir = isR(J.dir) ? rnd(['up', 'down']) : J.dir;
+      if (isR(J.dir) && (from - iv < JUMP_MIN)) dir = 'up';
+      if (isR(J.dir) && (from + iv > JUMP_MAX)) dir = 'down';
+      const reps = isR(J.reps) ? rnd(REPS_LIST) : J.reps;
+      const a = from, b = from + (dir === 'up' ? iv : -iv);
       const seq = [];
-      for (let i = 0; i <= J.reps; i++) seq.push(i % 2 ? b : a);
+      for (let i = 0; i <= reps; i++) seq.push(i % 2 ? b : a);
       return seq;
     }
     const seq = [rnd([60, 62, 64, 65, 67, 69, 71, 72])];
@@ -1193,12 +1210,13 @@
     if (!jumpSeq) jumpSeq = genJumps();
     const ivOpts = `<option value="rnd"${J.iv === 'rnd' ? ' selected' : ''}>🎲 Aleatorio</option>` +
       INTERVALS.map(([s, n]) => `<option value="${s}"${String(s) === String(J.iv) ? ' selected' : ''}>${n}</option>`).join('');
-    const secsOpts = [2, 3, 4, 5, 6, 8, 10].map(s => `<option value="${s}"${s === J.secs ? ' selected' : ''}>${s} s</option>`).join('');
+    const dice = v => `<option value="rnd"${isR(v) ? ' selected' : ''}>🎲 Aleatorio</option>`;
+    const secsOpts = dice(J.secs) + SECS_LIST.map(s => `<option value="${s}"${s === J.secs ? ' selected' : ''}>${s} s</option>`).join('');
     const best = ladderBest[ladderKey()];
     let extra = '';
-    if (J.mode === 'two') {
-      const fromOpts = FROM_NOTES.map(w => `<option value="${w}"${w === J.from ? ' selected' : ''}>${fullName(w)}</option>`).join('');
-      const repOpts = [2, 4, 6, 8, 10].map(r => `<option value="${r}"${r === J.reps ? ' selected' : ''}>${r} saltos</option>`).join('');
+    if (J.mode !== 'series') {
+      const fromOpts = dice(J.from) + FROM_NOTES.map(w => `<option value="${w}"${w === J.from ? ' selected' : ''}>${fullName(w)}</option>`).join('');
+      const repOpts = dice(J.reps) + REPS_LIST.map(r => `<option value="${r}"${r === J.reps ? ' selected' : ''}>${r} saltos</option>`).join('');
       extra =
         `<div class="lcfg" style="margin-top:8px">` +
           `<label>Desde<select id="jFrom">${fromOpts}</select></label>` +
@@ -1207,28 +1225,32 @@
         `<div class="seg" id="jDir" style="margin-top:8px">` +
           `<button data-v="up" class="${J.dir === 'up' ? 'sel' : ''}">⬆ Subiendo</button>` +
           `<button data-v="down" class="${J.dir === 'down' ? 'sel' : ''}">⬇ Bajando</button>` +
+          `<button data-v="rnd" class="${isR(J.dir) ? 'sel' : ''}">🎲</button>` +
         `</div>`;
     }
     el.innerHTML =
       `<div class="seg" id="jMode">` +
         `<button data-v="two" class="${J.mode === 'two' ? 'sel' : ''}">Dos notas</button>` +
         `<button data-v="series" class="${J.mode === 'series' ? 'sel' : ''}">Serie al azar</button>` +
+        `<button data-v="rnd" class="${isR(J.mode) ? 'sel' : ''}">🎲</button>` +
       `</div>` +
       `<div class="lcfg" style="margin-top:8px">` +
         `<label>Intervalo<select id="jIv">${ivOpts}</select></label>` +
         `<label>Sostener cada nota<select id="lSecs">${secsOpts}</select></label>` +
       `</div>` + extra +
       `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
-      (J.mode === 'series' || J.iv === 'rnd' ? `<button class="btn2" id="jNew" style="width:100%">🔀 Otras notas</button>` : '') +
+      (isR(J.secs) || isR(J.mode) ? `<div class="muted" style="margin-bottom:8px">🎲 Tocó: ${jumpMode === 'two' ? 'dos notas' : 'serie'} · ${jumpSecs} s por nota</div>` : '') +
+      (J.mode !== 'two' || [J.iv, J.from, J.dir, J.reps, J.secs].some(isR) ? `<button class="btn2" id="jNew" style="width:100%">🔀 Otras notas</button>` : '') +
       `<div class="lstat" style="margin-top:10px"><span>Mejor tiempo</span><b>${best ? fmtLong(best) : '—'}</b></div>` +
       `<button class="btn1" id="lGo">Empezar saltos</button>`;
     const set = (k, v) => { S.jumps[k] = v; saveS(); jumpSeq = null; renderLadder(); };
     $('jMode').onclick = e => { const b = e.target.closest('button'); if (b) set('mode', b.dataset.v); };
     $('jIv').onchange = e => set('iv', e.target.value);
-    $('lSecs').onchange = e => set('secs', Number(e.target.value));
-    if (J.mode === 'two') {
-      $('jFrom').onchange = e => set('from', Number(e.target.value));
-      $('jReps').onchange = e => set('reps', Number(e.target.value));
+    const nv = v => isR(v) ? v : Number(v);
+    $('lSecs').onchange = e => set('secs', nv(e.target.value));
+    if (J.mode !== 'series') {
+      $('jFrom').onchange = e => set('from', nv(e.target.value));
+      $('jReps').onchange = e => set('reps', nv(e.target.value));
       $('jDir').onclick = e => { const b = e.target.closest('button'); if (b) set('dir', b.dataset.v); };
     }
     if ($('jNew')) $('jNew').onclick = () => { jumpSeq = null; renderLadder(); };
@@ -1240,7 +1262,7 @@
     if (chalMode) { chalMode = false; renderChallenge(); }
     const sh = INSTR[S.instr].shift;
     const seq = jumpSeq || genJumps();
-    ladder = { seq, notes: seq.map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey(), shownIdx: -1 };
+    ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey(), shownIdx: -1 };
     jumpEnd = null;
     if (track) track.ladderDone = true; // la nota que ya venías tocando no cuenta
     $('jEnd').style.display = 'none';
@@ -1258,7 +1280,7 @@
     if (!ladder) return;
     if (track.ladderDone || track.midi !== ladder.notes[ladder.idx]) return;
     // cuenta desde que empezó la serie, no antes
-    if (now - Math.max(track.start, ladder.start) < S.jumps.secs * 1000) return;
+    if (now - Math.max(track.start, ladder.start) < ladder.secs * 1000) return;
     track.ladderDone = true;
     ladder.idx++;
     if (ladder.idx >= ladder.notes.length) {
@@ -1267,7 +1289,7 @@
       const rec = !prev || total < prev;
       if (rec) { ladderBest[ladder.key] = total; store(KEY_L, ladderBest); }
       let pts = 0;
-      if (!P.ladders[ladder.key]) { P.ladders[ladder.key] = true; pts = S.jumps.secs * PTS.ladderPerSec; }
+      if (!P.ladders[ladder.key]) { P.ladders[ladder.key] = true; pts = ladder.secs * PTS.ladderPerSec; }
       else if (rec) pts = PTS.ladderBest;
       if (pts) addPoints(pts);
       playFanfare(track.midi);
@@ -1282,7 +1304,7 @@
   const ARC = 289; // 2·π·46
   function renderJumpView(now) {
     if (!ladder) return;
-    const i = ladder.idx, n = ladder.seq.length, secs = S.jumps.secs;
+    const i = ladder.idx, n = ladder.seq.length, secs = ladder.secs;
     const w = ladder.seq[i], target = ladder.notes[i];
     if (ladder.shownIdx !== i) {
       ladder.shownIdx = i;
@@ -1508,6 +1530,12 @@
   $('openSettings').addEventListener('click', () => dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''));
   $('closeSettings').addEventListener('click', () => dlg.close ? dlg.close() : dlg.removeAttribute('open'));
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  $('wipeAll').addEventListener('click', () => {
+    if (!confirm('¿Borrar TODO el historial? Puntajes, récords, nivel, puntos, racha y saltos vuelven a cero. No se puede deshacer.')) return;
+    if (!confirm('¿Seguro? Última confirmación.')) return;
+    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    location.reload();
+  });
   $('testPip').addEventListener('click', () => playPip(track ? track.midi : 67)); // Sol4 real
 
   $('startBtn').addEventListener('click', () => running ? stop() : start());
