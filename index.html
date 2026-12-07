@@ -98,6 +98,22 @@
   #raceInfo { font-size:13px; color:var(--muted); margin-top:6px; text-align:left; min-height:16px; }
   #ladderBanner { display:none; margin:0 0 10px; padding:8px 12px; border-radius:12px; background:var(--ok-bg); color:var(--ok); font-weight:700; }
   #ladderBanner.on { display:block; }
+  .tuner { position:relative; padding-top:52px !important; }
+  .corner { position:absolute; top:12px; height:34px; min-width:34px; padding:0 10px; border-radius:999px;
+    border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:14px; font-weight:800; cursor:pointer;
+    display:flex; align-items:center; gap:4px; }
+  #lvlChip { left:12px; }
+  #lvlChip small { font-size:11px; font-weight:600; color:var(--muted); }
+  #chalChip { right:12px; font-size:17px; }
+  #chalChip.pending { border-color:#f59e0b; animation:pulse 2s ease-in-out infinite; }
+  #chalChip.done { opacity:.75; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 5px rgba(245,158,11,.25); } }
+  #chalBanner { display:none; margin:0 0 10px; padding:8px 8px 8px 12px; border-radius:12px; background:#fef3c7; color:#92400e;
+    font-weight:700; align-items:center; justify-content:space-between; gap:8px; }
+  [data-theme="dark"] #chalBanner { background:#422c06; color:#fbbf24; }
+  #chalBanner.on { display:flex; }
+  #chalBanner button { background:none; border:0; color:inherit; font-size:18px; cursor:pointer; padding:0 6px; }
+  .btn1.gold { background:#f59e0b; color:#3b2300; }
 
   #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translate(-50%,-150%);
     background:var(--text); color:var(--bg); padding:12px 18px; border-radius:14px; font-weight:700; font-size:16px;
@@ -140,10 +156,14 @@
   .xbar { margin-top:12px; height:10px; border-radius:5px; background:var(--track); overflow:hidden; }
   .xbar div { height:100%; background:#f59e0b; transition:width .3s; }
   .xlab { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; gap:8px; }
-  .xstats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center; margin-top:12px;
-    padding-top:10px; border-top:1px solid var(--line); }
-  .xstats b { display:block; font-size:18px; font-variant-numeric:tabular-nums; }
-  .xstats span { font-size:12px; color:var(--muted); }
+  .lvl .t1 { font-size:20px; }
+  .xlab b { color:var(--text); }
+  .goal { margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--track); font-size:15px; }
+  .duel { margin-top:10px; font-size:14px; color:var(--muted); text-align:center; }
+  .duel b { color:var(--text); }
+  .how { margin-top:10px; font-size:13px; color:var(--muted); line-height:1.7; }
+  .how summary { cursor:pointer; text-align:center; text-decoration:underline; list-style:none; }
+  .how summary::-webkit-details-marker { display:none; }
   #ptsLine { display:flex; justify-content:space-between; font-size:13px; margin-top:6px; color:var(--muted); }
   #ptsLine b { color:#d97706; font-variant-numeric:tabular-nums; }
   [data-theme="dark"] #ptsLine b { color:#fbbf24; }
@@ -204,6 +224,9 @@
   </header>
 
   <div class="card tuner">
+    <button class="corner" id="lvlChip" aria-label="Ver nivel"></button>
+    <button class="corner" id="chalChip" aria-label="Desafío del día">🎯</button>
+    <div id="chalBanner"><span id="chalText"></span><button id="chalExit" aria-label="Salir del desafío">✕</button></div>
     <div id="ladderBanner"></div>
     <div id="noteBox" class="idle"><span id="note">—</span><span id="octave"></span></div>
     <div id="concert"></div>
@@ -415,16 +438,26 @@
 
   // ---------- Puntos y niveles ----------
   const KEY_P = 'notasLargas.points';
-  const P = Object.assign({ total: 0, byDay: {}, msDay: {} }, load(KEY_P, {}));
+  // Solo se gana por logros NUEVOS: lo que ya se logró una vez no vuelve a dar puntos
+  // (aunque borres los puntajes). P.best guarda la mejor marca que ya pagó puntos.
+  const P = Object.assign({ v: 2, total: 0, byDay: {}, notes: {}, medals: {}, best: {}, streakMax: 0, ladders: {} }, load(KEY_P, {}));
   const savePoints = () => store(KEY_P, P);
-  const PTS = { record: 50, medal: 100, challenge: 75, ladder: 100 };
-  const DOUBLE_AFTER = 18000;   // ×2 desde los 18 s de una nota (bronce)
-  const STREAK_BONUS_DAYS = 3;  // ×1,5 con racha de 3+ días
+  const needsMigration = load(KEY_P, {}).v !== 2; // los puntos viejos no tenían versión
+  const PTS = {
+    newNote: 20,              // primera vez que sostenés una nota 5 s
+    perSecond: 5,             // por cada segundo que superás tu mejor marca (desde los 5 s)
+    medals: [50, 100, 150, 250], // 🥉 🥈 🥇 💎, una vez por nota
+    challenge: 75,            // desafío del día
+    ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
+    ladderBest: 25            // mejorar tu tiempo en una escalera
+  };
+  const NEW_NOTE_MS = 5000;
+  const STREAK_MILESTONES = [[3, 50], [7, 100], [14, 200], [30, 400], [60, 600], [100, 1000]];
   const TITLES = [[1, 'Primer soplido'], [2, 'Buen aire'], [3, 'Nota firme'], [4, 'Aire constante'],
     [5, 'Sonido redondo'], [6, 'Respiración profunda'], [7, 'Pulmón de acero'], [8, 'Embocadura firme'],
     [9, 'Afinación fina'], [10, 'Sostenido de oro'], [12, 'Columna de aire'], [15, 'Maestro de notas largas'],
     [20, 'Leyenda del metal']];
-  const levelCost = n => 100 + 50 * (n - 1);         // puntos para pasar del nivel n al n+1
+  const levelCost = n => 100 * n;                   // puntos para pasar del nivel n al n+1
   function levelInfo(total) {
     let lvl = 1, base = 0;
     while (total >= base + levelCost(lvl)) { base += levelCost(lvl); lvl++; }
@@ -636,7 +669,7 @@
     const prevBest = scores[midi] ? scores[midi].best : 0;
     track = { midi, start: now, lastGood: now, locked: false, nextPip: 0,
               prevBest, beat: false, medalIdx: MEDALS.filter(m => prevBest >= m.ms).length, ladderDone: false,
-              ptsAt: now, pts: 0, streakMult: streakCount() >= STREAK_BONUS_DAYS ? 1.5 : 1 };
+              pts: 0 };
     $('ptsNote').textContent = '+0'; $('ptsMult').innerHTML = '';
     renderScores();
   }
@@ -656,6 +689,15 @@
       history[d] = history[d] || {};
       if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
       saveHistory();
+      const paid = Math.max(P.best[k] || 0, NEW_NOTE_MS);
+      if (dur > paid) {
+        const pts = Math.round((dur - paid) / 1000 * PTS.perSecond);
+        P.best[k] = dur;
+        if (pts > 0) {
+          toast('📈 ' + fullName(written(k)) + ': nueva mejor marca ' + fmt(dur) + ' · +' + pts);
+          addPoints(pts);
+        }
+      }
     }
     track = null;
     savePoints();
@@ -664,56 +706,84 @@
     renderChart();
   }
 
-  // puntos por tiempo afinado (se llama en cada cuadro)
-  function accruePoints(now, held) {
-    const dt = now - track.ptsAt;
-    track.ptsAt = now;
-    if (dt <= 0 || dt > 500 || now - track.lastGood > 60) return; // solo mientras estás en la nota
-    const mult = (held >= DOUBLE_AFTER ? 2 : 1) * track.streakMult;
-    const p = dt / 1000 * mult;
-    track.pts += p;
-    const d = dayStr();
-    P.msDay[d] = (P.msDay[d] || 0) + dt;
-    addPoints(p, true);
-    if (now - lastLevelRender > 1000) { lastLevelRender = now; renderLevel(); savePoints(); }
-    $('ptsNote').textContent = '+' + Math.floor(track.pts);
-    $('ptsMult').innerHTML = mult > 1 ? `<span class="mult">×${String(mult).replace('.', ',')}</span>` : '';
+  // marcador en vivo: bonos ya ganados en esta nota + lo que vale superar tu mejor marca
+  function livePoints(held) {
+    const paid = Math.max(P.best[track.midi] || 0, NEW_NOTE_MS);
+    const pending = held > paid ? Math.floor((held - paid) / 1000 * PTS.perSecond) : 0;
+    $('ptsNote').textContent = '+' + (track.pts + pending);
+    $('ptsMult').innerHTML = pending > 0 ? '<span class="mult">mejor marca</span>' : '';
+  }
+
+  function checkStreakMilestones() {
+    const n = streakCount();
+    for (const [days, pts] of STREAK_MILESTONES) {
+      if (n >= days && P.streakMax < days) {
+        P.streakMax = days;
+        toast('🔥 ¡Racha de ' + days + ' días! +' + pts);
+        addPoints(pts);
+      }
+    }
   }
 
   function renderLevel() {
     const { lvl, into, need } = levelInfo(P.total);
     const d = dayStr();
-    const ms = P.msDay[d] || 0;
-    const mm = Math.floor(ms / 60000), ss = Math.floor(ms / 1000) % 60;
-    const n = streakCount();
+    const today = Math.floor(P.byDay[d] || 0);
+    const bestDay = Math.floor(Math.max(0, ...Object.entries(P.byDay).filter(([k]) => k !== d).map(([, v]) => v)));
+    const duel = !bestDay ? (today ? `Hoy <b>+${today}</b> · ¡tu primer día!` : 'Hoy todavía no sumaste. ¡Arrancá!')
+      : today > bestDay ? `Hoy <b>+${today}</b> · 🏆 ¡tu mejor día!`
+      : `Hoy <b>+${today}</b> · tu mejor día fue +${bestDay}`;
+    $('lvlChip').innerHTML = `<small>Nv</small>${lvl}`;
     $('level').innerHTML =
       `<div class="lvl"><div class="badge">${lvl}</div><div>` +
-        `<div class="t1">Nivel ${lvl} · ${titleOf(lvl)}</div>` +
-        `<div class="t2">${Math.floor(P.total).toLocaleString('es')} puntos en total</div></div></div>` +
+        `<div class="t1">${titleOf(lvl)}</div>` +
+        `<div class="t2">Nivel ${lvl}</div></div></div>` +
       `<div class="xbar"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>` +
-      `<div class="xlab"><span>${Math.floor(into)} / ${need}</span><span>${Math.ceil(need - into)} para nivel ${lvl + 1} · ${titleOf(lvl + 1)}</span></div>` +
-      `<div class="xstats">` +
-        `<div><b>+${Math.floor(P.byDay[d] || 0)}</b><span>hoy</span></div>` +
-        `<div><b>${mm}:${String(ss).padStart(2, '0')}</b><span>min afinado hoy</span></div>` +
-        `<div><b>${n >= STREAK_BONUS_DAYS ? '×1,5' : '×1'}</b><span>${n >= STREAK_BONUS_DAYS ? 'bono racha 🔥' : 'racha ' + n + '/' + STREAK_BONUS_DAYS + ' para ×1,5'}</span></div>` +
-      `</div>` +
-      `<div class="muted" style="margin-top:10px">1 pt por segundo afinado · ×2 pasados los 18 s · +${PTS.record} récord · +${PTS.medal} medalla · +${PTS.challenge} desafío · +${PTS.ladder} escalera</div>`;
+      `<div class="xlab"><span>Faltan <b>${Math.ceil(need - into)}</b> para ${titleOf(lvl + 1) !== titleOf(lvl) ? titleOf(lvl + 1) : 'nivel ' + (lvl + 1)}</span></div>` +
+      `<div class="goal">${nextGoal()}</div>` +
+      `<div class="duel">${duel}</div>` +
+      `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
+        `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
+        `<br>🥉🥈🥇💎 Medallas +50 / +100 / +150 / +250<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🪜 Escaleras nuevas</details>`;
+  }
+
+  // el próximo logro más cercano, para tentarte
+  function nextGoal() {
+    const c = todayChallenge();
+    if (!c.done) return `🎯 Desafío de hoy: sostené <b>${fullName(written(c.midi))}</b> ${fmt(c.target)} → +${PTS.challenge}`;
+    let best = null;
+    for (const k of Object.keys(P.best)) {
+      const i = P.medals[k] || 0;
+      if (i >= MEDALS.length || !P.notes[k]) continue;
+      const gap = MEDALS[i].ms - P.best[k];
+      if (!best || gap < best.gap) best = { k: Number(k), i, gap };
+    }
+    if (best) return `${MEDALS[best.i].icon} Sostené <b>${fullName(written(best.k))}</b> ${MEDALS[best.i].ms / 1000} s → +${PTS.medals[best.i]}`;
+    return `🆕 Sostené una nota nueva 5 s → +${PTS.newNote}`;
   }
 
   // logros que se disparan mientras sostenés la nota
   function checkAchievements(held) {
     const name = fullName(written(track.midi));
     let party = false;
+    const k = track.midi;
+    if (!P.notes[k] && held >= NEW_NOTE_MS) {
+      P.notes[k] = true;
+      toast('🆕 ¡Nota nueva: ' + name + '! +' + PTS.newNote);
+      track.pts += PTS.newNote; addPoints(PTS.newNote);
+    }
     if (!track.beat && track.prevBest >= RECORD_MIN && held > track.prevBest) {
       track.beat = true; party = true;
-      toast('🎉 ¡Nuevo récord en ' + name + '! +' + PTS.record);
-      addPoints(PTS.record);
+      toast('🎉 ¡Nuevo récord en ' + name + '!');
     }
     while (track.medalIdx < MEDALS.length && held >= MEDALS[track.medalIdx].ms) {
-      const m = MEDALS[track.medalIdx++];
+      const i = track.medalIdx++, m = MEDALS[i];
       party = true;
-      toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '! +' + PTS.medal);
-      addPoints(PTS.medal);
+      if ((P.medals[k] || 0) <= i) {   // esta medalla todavía no dio puntos en esta nota
+        P.medals[k] = i + 1;
+        toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '! +' + PTS.medals[i]);
+        track.pts += PTS.medals[i]; addPoints(PTS.medals[i]);
+      } else toast(m.icon + ' Medalla de ' + m.name + ' en ' + name);
     }
     const c = todayChallenge();
     if (!c.done && c.midi === track.midi && held >= c.target) {
@@ -723,7 +793,8 @@
       const sc = streakCount();
       toast('🎯 ¡Desafío cumplido! +' + PTS.challenge + ' · 🔥 ' + sc + (sc === 1 ? ' día' : ' días'));
       renderChallenge();
-      addPoints(PTS.challenge);
+      track.pts += PTS.challenge; addPoints(PTS.challenge);
+      checkStreakMilestones();
     }
     if (party) playFanfare(track.midi);
   }
@@ -768,6 +839,7 @@
       $('holdLabel').classList.remove('locked');
       $('timer').textContent = '0.0 s';
       $('race').classList.remove('on');
+      if (chalMode) renderChalBanner(0);
       return;
     }
     const held = now - track.start;
@@ -788,8 +860,9 @@
     $('holdLabel').classList.toggle('locked', track.locked);
     $('timer').textContent = fmt(held);
 
-    accruePoints(now, held);
     checkAchievements(held);
+    livePoints(held);
+    if (chalMode && track) renderChalBanner(track.midi === todayChallenge().midi ? held : 0);
     if (track) updateLadder(held, now);
     if (track) renderRace(held);
   }
@@ -937,11 +1010,43 @@
     $('challenge').innerHTML =
       `<div class="chal${c.done ? ' done' : ''}">` +
         `<div class="big">${fullName(written(c.midi))}</div>` +
-        `<div class="info">${c.done ? '✅ ¡Cumplido! Volvé mañana por otro.' : `Sostené esta nota afinada <b>${fmt(c.target)}</b>`}</div>` +
+        `<div class="info">${c.done ? '✅ ¡Cumplido! Volvé mañana por otro.' : `Sostené esta nota afinada <b>${fmt(c.target)}</b> · +${PTS.challenge}`}</div>` +
       `</div>` +
+      (c.done ? '' : `<button class="btn1 gold" id="chalGo">${chalMode ? 'Desafío en curso…' : '¡Hacer desafío!'}</button>`) +
       `<div class="streak">🔥 Racha: <b>${n} ${n === 1 ? 'día' : 'días'}</b> seguidos</div>` +
       `<div class="dots" title="últimos 7 días">${dots}</div>`;
+    if (!c.done) $('chalGo').onclick = startChallenge;
+    const chip = $('chalChip');
+    chip.textContent = c.done ? '✅' : '🎯';
+    chip.className = 'corner ' + (c.done ? 'done' : 'pending');
+    if (c.done && chalMode) { chalMode = false; }
+    renderChalBanner(0);
   }
+
+  // ---------- Modo desafío ----------
+  let chalMode = false;
+  async function startChallenge() {
+    const c = todayChallenge();
+    if (c.done) { document.querySelector('[data-card=desafio]').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (!running) { await start(); if (!running) return; }
+    if (ladder) { ladder = null; renderLadder(); }
+    chalMode = true;
+    renderChallenge();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function renderChalBanner(held) {
+    const b = $('chalBanner');
+    if (!chalMode) { b.classList.remove('on'); return; }
+    const c = todayChallenge();
+    b.classList.add('on');
+    $('chalText').textContent = `🎯 Sostené ${fullName(written(c.midi))} · ${(held / 1000).toFixed(1)} / ${(c.target / 1000).toFixed(1)} s`;
+  }
+  $('chalExit').onclick = () => { chalMode = false; renderChallenge(); };
+  $('chalChip').onclick = startChallenge;
+  $('lvlChip').onclick = () => {
+    if (S.collapsed.nivel) document.querySelector('[data-card=nivel] .htoggle').click();
+    document.querySelector('[data-card=nivel]').scrollIntoView({ behavior: 'smooth' });
+  };
 
   // ---------- Escalera ----------
   const LADDER_STARTS = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72]; // escritas
@@ -992,6 +1097,7 @@
   async function startLadder() {
     if (!running) { await start(); if (!running) return; }
     const sh = INSTR[S.instr].shift;
+    if (chalMode) { chalMode = false; renderChallenge(); }
     ladder = { notes: ladderWritten().map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey() };
     if (track) track.ladderDone = true; // la nota que ya venías tocando no cuenta
     renderLadder();
@@ -1010,8 +1116,11 @@
       const prev = ladderBest[ladder.key];
       const rec = !prev || total < prev;
       if (rec) { ladderBest[ladder.key] = total; store(KEY_L, ladderBest); }
-      toast((rec ? `🏁 ¡Escalera en ${fmtLong(total)}! Nuevo récord` : `🏁 Escalera completa en ${fmtLong(total)}`) + ' +' + PTS.ladder);
-      addPoints(PTS.ladder);
+      let pts = 0;
+      if (!P.ladders[ladder.key]) { P.ladders[ladder.key] = true; pts = S.ladder.secs * PTS.ladderPerSec; }
+      else if (rec) pts = PTS.ladderBest;
+      toast((rec ? `🏁 ¡Escalera en ${fmtLong(total)}! Nuevo récord` : `🏁 Escalera completa en ${fmtLong(total)}`) + (pts ? ' +' + pts : ''));
+      if (pts) addPoints(pts);
       playFanfare(track.midi);
       ladder = null;
     } else {
@@ -1210,6 +1319,24 @@
   initCards();
   saveS();
   renderScores();
+  if (needsMigration) {
+    // los puntos viejos (por tiempo) se reemplazan por los logros ya conseguidos
+    Object.assign(P, { v: 2, total: 0, byDay: {}, notes: {}, medals: {}, best: {}, streakMax: 0, ladders: {} });
+    delete P.msDay;
+    for (const k of Object.keys(scores)) {
+      const best = scores[k].best || 0;
+      if (best >= NEW_NOTE_MS) { P.notes[k] = true; P.total += PTS.newNote; }
+      if (best > NEW_NOTE_MS) { P.total += Math.round((best - NEW_NOTE_MS) / 1000 * PTS.perSecond); }
+      P.best[k] = best;
+      const nm = MEDALS.filter(m => best >= m.ms).length;
+      if (nm) { P.medals[k] = nm; for (let i = 0; i < nm; i++) P.total += PTS.medals[i]; }
+    }
+    P.total += streakDays.length * PTS.challenge;
+    for (const key of Object.keys(ladderBest)) { P.ladders[key] = true; P.total += Number(key.split('|')[2]) * PTS.ladderPerSec; }
+    const n = streakCount();
+    for (const [days, pts] of STREAK_MILESTONES) if (n >= days) { P.streakMax = days; P.total += pts; }
+    savePoints();
+  }
   renderLevel();
   renderChallenge();
   renderLadder();
