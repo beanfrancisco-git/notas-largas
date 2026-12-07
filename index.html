@@ -486,12 +486,12 @@
   const KEY_S = 'notasLargas.settings', KEY_SC = 'notasLargas.scores';
 
   const DEFAULTS = { instr:'bb', a4:440, hold:1.5, interval:1.5, timbre:'campana',
-                     octave:0, pipLen:0.8, volume:0.5, sens:5, theme:'auto', v:2 };
+                     octave:0, pipLen:0.8, volume:0.7, sens:5, theme:'auto', v:3 };
 
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const saved = load(KEY_S, {});
-  // cambió la escala de volumen: quien tenía ajustes viejos arranca en 50%
-  if (saved.v !== 2) { delete saved.volume; saved.v = 2; }
+  // cambió la escala de volumen: quien tenía ajustes viejos arranca en 70%
+  if (saved.v !== 3) { delete saved.volume; saved.v = 3; }
   const S = Object.assign({}, DEFAULTS, saved);
   const scores = load(KEY_SC, {});   // { concertMidi: { best:ms, count:n } }
   const session = {};                // { concertMidi: bestMs }
@@ -691,25 +691,45 @@
   function ensureCtx() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      // volumen → limitador (solo actúa si se pasa del máximo) → parlante. Sonido limpio, sin saturar.
+      // Cadena pensada para el parlante del celular y para que se oiga sobre la trompeta:
+      // volumen → saca graves que el parlante no reproduce → realce de presencia (2–3 kHz)
+      // → compresor (mantiene el pip al máximo todo el tiempo) → ganancia → limitador final.
       outGain = ctx.createGain();
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 280; hp.Q.value = 0.7;
+      const pres = ctx.createBiquadFilter();
+      pres.type = 'peaking'; pres.frequency.value = 2600; pres.Q.value = 0.8; pres.gain.value = 6;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -30; comp.knee.value = 6; comp.ratio.value = 12;
+      comp.attack.value = 0.003; comp.release.value = 0.15;
+      const makeup = ctx.createGain(); makeup.gain.value = MAKEUP;
       const lim = ctx.createDynamicsCompressor();
-      lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20;
-      lim.attack.value = 0.002; lim.release.value = 0.05;
-      outGain.connect(lim);
-      lim.connect(ctx.destination);
+      lim.threshold.value = -0.5; lim.knee.value = 0; lim.ratio.value = 20;
+      lim.attack.value = 0.001; lim.release.value = 0.05;
+      outGain.connect(hp); hp.connect(pres); pres.connect(comp); comp.connect(makeup); makeup.connect(lim);
+      const ceil = ctx.createGain(); ceil.gain.value = 0.8; // techo: que nunca pase de 1 (sin distorsión)
+      lim.connect(ceil); ceil.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
     setVolume();
   }
-  const PIP_BOOST = 1.8; // al 50% el pip ya sale casi al máximo limpio; arriba de 50% lo sostiene el limitador
-  function setVolume() { if (outGain) outGain.gain.value = S.volume * PIP_BOOST; }
+  const PIP_BOOST = 2.2, MAKEUP = 4;  // al 70% el pip ya sale al máximo; arriba de eso lo sostiene el limitador
+  function setVolume() { if (outGain) outGain.gain.value = S.volume * S.volume * PIP_BOOST; }
+  // Armónicos de refuerzo (misma nota): el parlante del celu casi no da graves,
+  // así el oído escucha la altura igual y el pip corta por encima de la trompeta.
+  function brillo(f, t, d, L, keep) {
+    osc('sine', f * 2, t, d, .005, .5, keep, L);
+    osc('sine', f * 3, t, d, .005, .28, keep, L);
+    if (f * 4 < 9000) osc('sine', f * 4, t, d, .005, .18, keep, L);
+  }
+  const BRILLO_KEEP = { puro: 1, organo: 1, campana: .5, madera: .3, marimba: .3, suave: 1 };
 
   function playPip(concertMidi) {
     ensureCtx();
     const f = midiToFreq(concertMidi) * (S.octave ? 2 : 1);
     const t = ctx.currentTime + 0.01;
     const dur = (TIMBRES[S.timbre] || TIMBRES.puro)(f, t, outGain, S.pipLen);
+    if (S.timbre in BRILLO_KEEP) brillo(f, t, outGain, S.pipLen, BRILLO_KEEP[S.timbre]);
     // micrófono "sordo" durante el pip + cola de la sala
     muteUntil = performance.now() + dur * 1000 + 180;
     const nb = $('noteBox');
