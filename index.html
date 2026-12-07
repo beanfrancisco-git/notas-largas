@@ -296,7 +296,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1 class="brand"><svg class="logo" viewBox="0 0 170 170" aria-hidden="true"><rect width="170" height="170" rx="38" fill="#16294d"/><g fill="#f2b84b"><rect x="20" y="78" width="62" height="7" rx="2"/><rect x="14" y="75" width="8" height="13" rx="2"/><path d="M80 78 C100 78 112 64 124 51.5 L124 111.5 C112 99 100 85 80 85 Z"/><rect x="40" y="64" width="7" height="16" rx="2"/><rect x="52" y="64" width="7" height="16" rx="2"/><rect x="64" y="64" width="7" height="16" rx="2"/><rect x="39" y="60" width="9" height="5" rx="1.5"/><rect x="51" y="60" width="9" height="5" rx="1.5"/><rect x="63" y="60" width="9" height="5" rx="1.5"/></g><path d="M134 63 Q143 81.5 134 100" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round"/><path d="M146 53 Q159 81.5 146 110" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg><span><b>Fiato</b><small>notas largas</small></span></h1>
+    <h1 class="brand"><svg class="logo" viewBox="0 0 170 170" aria-hidden="true"><rect width="170" height="170" rx="38" fill="#16294d"/><g fill="#f2b84b"><rect x="20" y="78" width="62" height="7" rx="2"/><rect x="14" y="75" width="8" height="13" rx="2"/><path d="M80 78 C100 78 112 64 124 51.5 L124 111.5 C112 99 100 85 80 85 Z"/><rect x="40" y="64" width="7" height="16" rx="2"/><rect x="52" y="64" width="7" height="16" rx="2"/><rect x="64" y="64" width="7" height="16" rx="2"/><rect x="39" y="60" width="9" height="5" rx="1.5"/><rect x="51" y="60" width="9" height="5" rx="1.5"/><rect x="63" y="60" width="9" height="5" rx="1.5"/></g><path d="M134 63 Q143 81.5 134 100" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round"/><path d="M146 53 Q159 81.5 146 110" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg><span><b>Fiato</b><small>Práctica de trompeta</small></span></h1>
     <button class="icon-btn" id="openSettings" aria-label="Ajustes">⚙</button>
   </header>
 
@@ -617,7 +617,9 @@
   const TITLES = [[1, 'Primer soplido'], [2, 'Buen aire'], [3, 'Nota firme'], [4, 'Aire constante'],
     [5, 'Sonido redondo'], [6, 'Respiración profunda'], [7, 'Pulmón de acero'], [8, 'Embocadura firme'],
     [9, 'Afinación fina'], [10, 'Sostenido de oro'], [12, 'Columna de aire'], [15, 'Maestro de notas largas'],
-    [20, 'Leyenda del metal']];
+    [20, 'Leyenda del metal'],
+    [25, 'Virtuoso del aire'], [30, 'Maestro del bronce'], [35, 'Trompeta dorada'], [40, 'Aliento infinito'],
+    [50, 'Leyenda viva'], [60, 'Mito del metal'], [75, 'Inmortal'], [100, 'Fiato supremo']];
   const levelCost = n => 100 * n;                   // puntos para pasar del nivel n al n+1
   function levelInfo(total) {
     let lvl = 1, base = 0;
