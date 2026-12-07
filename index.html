@@ -1229,8 +1229,10 @@
   // ajustes (migra los de la versión anterior)
   if (!S.jumps || !S.jumps.mode) {
     const old = S.jumps || {};
-    S.jumps = { mode: 'two', iv: old.type === 'mix' ? 'rnd' : (old.type || '7'), secs: old.secs || 4, from: 60, dir: 'up', reps: 4 };
+    S.jumps = { mode: 'two', iv: 'rnd', secs: old.secs || 4, from: 60, dir: 'up', reps: 4 };
   }
+  // el intervalo pasa a ser al azar por defecto (una sola vez para quien ya tenía otro)
+  if (!S.jumps.ivDef) { S.jumps.iv = 'rnd'; S.jumps.ivDef = 1; saveS(); }
   delete S.ladder;
   let ladder = null;      // en curso: { seq:[escritas], notes:[concert], idx, start, key }
   let jumpSeq = null;     // serie que se muestra antes de empezar
