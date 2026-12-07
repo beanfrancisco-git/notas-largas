@@ -156,10 +156,12 @@
   .dots span.on { background:#f59e0b; }
 
   /* saltos */
-  #jumpView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
+  #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
     text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
-  #jumpView.on { display:flex; }
-  #jumpView > div { width:100%; max-width:480px; }
+  #jumpView.on, #atkView.on { display:flex; }
+  #jumpView > div, #atkView > div { width:100%; max-width:480px; }
+  .jdots.adots span { width:22px; height:22px; }
+  #aArc { transition:stroke-dashoffset .25s ease-out; }
   .jtop { display:flex; justify-content:space-between; align-items:center; font-weight:700; color:var(--muted); }
   .ring { position:relative; width:min(72vw, 300px); aspect-ratio:1; margin:8px auto 0; }
   .ring svg { width:100%; height:100%; }
@@ -171,10 +173,10 @@
   .jmeter .bar { position:absolute; left:0; right:0; top:10px; height:6px; border-radius:4px; background:var(--track); }
   .jmeter .zone { position:absolute; top:7px; height:12px; left:40%; width:20%; background:var(--ok-bg); border:2px solid var(--ok); border-radius:5px; }
   .jmeter .tick { position:absolute; top:4px; left:50%; width:2px; height:18px; margin-left:-1px; background:var(--ok); }
-  #jNeedle { position:absolute; top:0; left:50%; width:4px; height:26px; margin-left:-2px; border-radius:3px;
+  #jNeedle, #aNeedle { position:absolute; top:0; left:50%; width:4px; height:26px; margin-left:-2px; border-radius:3px;
     background:var(--needle); transition:left .08s linear, opacity .2s; opacity:.25; }
-  #jNeedle.ok { background:var(--ok); opacity:1; }
-  #jNeedle.bad { background:var(--bad); opacity:1; }
+  #jNeedle.ok, #aNeedle.ok { background:var(--ok); opacity:1; }
+  #jNeedle.bad, #aNeedle.bad { background:var(--bad); opacity:1; }
   .jstat { font-size:16px; font-weight:700; margin-top:8px; color:var(--muted); }
   .jstat.ok { color:var(--ok); }
   .jstat.bad { color:var(--bad); }
@@ -374,8 +376,39 @@
     <h2><button class="htoggle">🦘 Saltos <span class="chev">▾</span></button></h2>
     <div class="cbody" id="ladder"></div>
   </div>
+
+  <div class="card" data-card="ataque">
+    <h2><button class="htoggle">⚡ Ataques <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="attack"></div>
+  </div>
 </div>
 <div id="toast"></div>
+
+<div id="atkView" role="dialog" aria-label="Ataques">
+  <div class="jtop"><span id="aCount"></span><button class="btn2" id="aExit">✕ Salir</button></div>
+  <div id="aPlay">
+    <div class="muted" style="margin-top:8px">Atacá esta nota 3 veces seguidas</div>
+    <div class="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="var(--track)" stroke-width="6"/>
+        <circle id="aArc" cx="50" cy="50" r="46" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round"
+          stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 50 50)"/>
+      </svg>
+      <div class="in"><div class="jnote" id="aNote"></div><div class="jmeter" aria-hidden="true"><div class="bar"></div><div class="zone"></div><div class="tick c"></div><div id="aNeedle"></div></div><div class="jstat" id="aStat"></div></div>
+    </div>
+    <div class="jdots adots" id="aDots"></div>
+    <div class="jnext">Cortá el aire entre ataque y ataque</div>
+    <button class="btn1 alt" id="aListen" style="max-width:320px">🔊 Escuchar la nota</button>
+  </div>
+  <div id="aEnd" style="display:none">
+    <div style="font-size:64px;margin-top:40px">⚡</div>
+    <div style="font-size:18px;color:var(--muted)">¡3 ataques afinados!</div>
+    <div class="jnote" id="aEndNote" style="font-size:64px;margin-top:8px"></div>
+    <div id="aEndPts" style="font-size:16px;color:var(--gold);font-weight:700;margin-top:10px"></div>
+    <button class="btn1" id="aNext" style="margin-top:28px">Siguiente nota</button>
+    <button class="btn1 alt" id="aClose">Cerrar</button>
+  </div>
+</div>
 
 <div id="jumpView" role="dialog" aria-label="Saltos">
   <div class="jtop"><span id="jCount"></span><button class="btn2" id="jExit">✕ Salir</button></div>
@@ -572,7 +605,8 @@
   const PTS = {
     newNote: 20,              // primera vez que sostenés una nota 5 s
     perSecond: 5,             // por cada segundo que superás tu mejor marca (desde los 5 s)
-    medals: [50, 100, 150, 250], // 🥉 🥈 🥇 💎, una vez por nota
+    medals: [50, 100, 150, 400], // 🥉 🥈 🥇 💎, una vez por nota
+    attack: 10,               // ataques: la primera vez que lográs cada nota en cada nivel
     challenge: 75,            // desafío del día
     ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
     ladderBest: 25            // mejorar tu tiempo en una escalera
@@ -865,6 +899,32 @@
     $('ptsMult').innerHTML = pending > 0 ? '<span class="mult">mejor marca</span>' : '';
   }
 
+  // Racha al revés: cada día sin practicar resta, y cuantos más días seguidos, más resta.
+  // Un día "practicado" = guardaste al menos una nota de 5 s. Nunca te baja de nivel.
+  const DECAY_STEP = 5, DECAY_MAX = 25;
+  function applyDecay() {
+    const yest = addDays(dayStr(), -1);
+    if (!P.decayDone) { P.decayDone = yest; savePoints(); return; } // empieza a contar desde hoy
+    if (P.decayDone >= yest) return;
+    const active = Object.keys(history).sort();
+    let last = active.filter(d => d <= P.decayDone).pop() || null; // último día practicado conocido
+    let pen = 0, missed = 0;
+    for (let d = addDays(P.decayDone, 1); d <= yest; d = addDays(d, 1)) {
+      if (history[d]) { last = d; continue; }
+      if (!last) continue;
+      const n = Math.round((new Date(d) - new Date(last)) / 864e5); // días seguidos sin tocar
+      pen += Math.min(DECAY_STEP * n, DECAY_MAX); missed++;
+    }
+    P.decayDone = yest;
+    if (pen) {
+      const { into } = levelInfo(P.total);
+      const take = Math.min(pen, Math.floor(into));
+      P.total -= take;
+      if (take) setTimeout(() => toast(`😴 ${missed} ${missed === 1 ? 'día' : 'días'} sin practicar: −${take} puntos`), 800);
+    }
+    savePoints();
+  }
+
   function checkStreakMilestones() {
     const n = streakCount();
     for (const [days, pts] of STREAK_MILESTONES) {
@@ -897,7 +957,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇💎 Medallas +50 / +100 / +150 / +250<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: la primera vez con cada tipo y tiempo, y cada vez que mejorás tu tiempo</details>`;
+        `<br>🥉🥈🥇💎 Medallas +${PTS.medals.join(' / +')}<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: la primera vez con cada tipo y tiempo, y cada vez que mejorás tu tiempo<br>⚡ Ataques: la primera vez que lográs cada nota +${PTS.attack}<br><br>😴 Cada día sin practicar resta: −5 el primero, −10 el segundo, −15… (máx −25 por día). Nunca bajás de nivel.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1002,7 +1062,8 @@
     const held = now - track.start;
     const holdMs = S.hold * 1000;
     const intMs = Math.max(S.interval * 1000, S.pipLen * 1000 + 500); // nunca se pisan dos pips
-    if (!track.locked && held >= holdMs) {
+    if (atk) { /* en ataques no suenan pips */ }
+    else if (!track.locked && held >= holdMs) {
       track.locked = true;
       playPip(track.midi);
       track.nextPip = now + intMs;
@@ -1108,7 +1169,7 @@
     $('podium').innerHTML = p + '</div>';
 
     let h = '<table><thead><tr><th>#</th><th>Nota</th><th>Récord</th><th></th><th>Hoy</th></tr></thead><tbody>';
-    keys.forEach((k, i) => {
+    keys.slice(0, 10).forEach((k, i) => {   // solo las 10 mejores
       const sc = scores[k];
       const cur = track && track.midi === k ? ' class="cur"' : '';
       const st = i < 3 ? ` <span class="st">${STARS[i]}</span>` : '';
@@ -1336,6 +1397,7 @@
     if (!running) { await start(); if (!running) return; }
     if (chalMode) { chalMode = false; renderChallenge(); }
     const sh = INSTR[S.instr].shift;
+    if (atk) stopAttack();
     const seq = jumpSeq || genJumps();
     ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey(), shownIdx: -1 };
     jumpEnd = null;
@@ -1432,7 +1494,111 @@
   $('jClose').onclick = stopJumps;
   $('jAgain').onclick = () => { jumpSeq = null; startLadder(); };
 
+  // ---------- Ataques ----------
+  // La app toca una nota y te dice cuál es. Tenés que atacarla afinada 3 veces seguidas:
+  // lo primero que suena en cada ataque tiene que estar dentro de ±10 cents.
+  const ATK_LEVELS = {
+    facil:  { name: 'Fácil',      desc: 'Do4 a Do5',              notes: [60, 62, 64, 65, 67, 69, 70, 71, 72] },
+    medio:  { name: 'Intermedio', desc: 'Sol3–Si3 y Do♯5–Mi5',    notes: [55, 56, 57, 58, 59, 73, 74, 75, 76] },
+    dificil:{ name: 'Difícil',    desc: 'Fa♯3 y Fa5–Do6',         notes: [54, 77, 78, 79, 80, 81, 82, 83, 84] }
+  };
+  const ATK_NEED = 3, ATK_SILENCE = 120, ATK_FRAMES = 4;
+  if (!S.atk) S.atk = { lvl: 'facil' };
+  if (!P.attacks) P.attacks = {};
+  let atk = null; // { lvl, w, target, streak, phase, samples, silentAt, last, done }
+
+  function renderAttack() {
+    const el = $('attack');
+    const L = S.atk.lvl;
+    const got = Object.keys(P.attacks).filter(k => k.startsWith(L + '|')).length;
+    el.innerHTML =
+      `<div class="muted" style="margin-bottom:8px">La app toca una nota: atacala afinada <b>3 veces seguidas</b>. Cuenta lo primero que suena en cada ataque.</div>` +
+      `<div class="seg" id="aLvl">` + Object.entries(ATK_LEVELS).map(([k, v]) =>
+        `<button data-v="${k}" class="${k === L ? 'sel' : ''}">${v.name}</button>`).join('') + `</div>` +
+      `<div class="lstat" style="margin-top:10px"><span>Notas: ${ATK_LEVELS[L].desc}</span><b>${got}/${ATK_LEVELS[L].notes.length} logradas</b></div>` +
+      `<button class="btn1" id="aGo">Empezar ataques</button>`;
+    $('aLvl').onclick = e => { const b = e.target.closest('button'); if (b) { S.atk.lvl = b.dataset.v; saveS(); renderAttack(); } };
+    $('aGo').onclick = startAttack;
+  }
+
+  async function startAttack() {
+    if (!running) { await start(); if (!running) return; }
+    if (chalMode) { chalMode = false; renderChallenge(); }
+    if (ladder) stopJumps();
+    atk = { lvl: S.atk.lvl, w: null, count: 0 };
+    newAttackNote();
+    $('atkView').classList.add('on');
+  }
+  function newAttackNote() {
+    const pool = ATK_LEVELS[atk.lvl].notes.filter(w => w !== atk.w);
+    atk.w = pool[Math.floor(Math.random() * pool.length)];
+    atk.target = atk.w - INSTR[S.instr].shift;
+    Object.assign(atk, { streak: 0, phase: 'quiet', samples: [], silentAt: null, last: null, done: false });
+    $('aPlay').style.display = ''; $('aEnd').style.display = 'none';
+    const n = $('aNote'); n.innerHTML = `${noteName(atk.w)}<small>${noteOct(atk.w)}</small>`;
+    n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
+    renderAtkView();
+    setTimeout(() => { if (atk) { playPip(atk.target); atk.phase = 'quiet'; } }, 350);
+  }
+  function stopAttack() { atk = null; $('atkView').classList.remove('on'); renderAttack(); }
+
+  // se llama en cada cuadro con la lectura cruda del micrófono (null si no hay nota)
+  function attackFeed(freq, now, muted) {
+    if (!atk || atk.done) return;
+    if (muted) { atk.phase = 'quiet'; atk.samples = []; return; } // mientras suena la nota de referencia
+    if (!freq) {
+      if (atk.silentAt === null) atk.silentAt = now;
+      if (now - atk.silentAt >= ATK_SILENCE) { atk.phase = 'wait'; atk.samples = []; }
+      return;
+    }
+    atk.silentAt = null;
+    if (atk.phase === 'quiet') return;           // hay sonido sin corte previo: esperar silencio
+    if (atk.phase === 'wait') { atk.phase = 'onset'; atk.samples = []; }
+    if (atk.phase === 'onset') {
+      atk.samples.push(freq);
+      if (atk.samples.length < ATK_FRAMES) return;
+      const f = median(atk.samples.slice(1));    // lo primero que suena (sin el primer golpe)
+      const mf = 69 + 12 * Math.log2(f / S.a4);
+      const c = (mf - atk.target) * 100;
+      const ok = Math.abs(c) <= ENTER;
+      atk.last = { c, midi: Math.round(mf), ok };
+      atk.streak = ok ? atk.streak + 1 : 0;
+      atk.phase = 'quiet';
+      if (atk.streak >= ATK_NEED) attackDone();
+      renderAtkView();
+    }
+  }
+  function attackDone() {
+    atk.done = true; atk.count++;
+    const key = atk.lvl + '|' + atk.w;
+    let pts = 0;
+    if (!P.attacks[key]) { P.attacks[key] = 1; pts = PTS.attack; addPoints(pts); }
+    playFanfare(atk.target);
+    $('aEndNote').textContent = fullName(atk.w);
+    $('aEndPts').textContent = pts ? `+${pts} puntos · ¡nota nueva!` : '';
+    setTimeout(() => { if (atk && atk.done) { $('aPlay').style.display = 'none'; $('aEnd').style.display = ''; } }, 500);
+  }
+  function renderAtkView() {
+    if (!atk) return;
+    $('aCount').textContent = `${ATK_LEVELS[atk.lvl].name} · ${atk.count} ${atk.count === 1 ? 'nota lograda' : 'notas logradas'}`;
+    $('aArc').style.strokeDashoffset = ARC * (1 - atk.streak / ATK_NEED);
+    $('aDots').innerHTML = Array.from({ length: ATK_NEED }, (_, i) => `<span class="${i < atk.streak ? 'done' : ''}"></span>`).join('');
+    const nd = $('aNeedle'), st = $('aStat'), r = atk.last;
+    if (!r) { nd.style.left = '50%'; nd.className = ''; st.textContent = 'Escuchá y atacá'; st.className = 'jstat'; return; }
+    nd.style.left = (50 + Math.max(-50, Math.min(50, r.c))) + '%';
+    nd.className = r.ok ? 'ok' : 'bad';
+    const cs = (r.c > 0 ? '+' : '−') + Math.abs(Math.round(r.c));
+    if (r.ok) { st.textContent = `✔ Afinado (${cs}) · ${atk.streak}/${ATK_NEED}`; st.className = 'jstat ok'; }
+    else if (r.midi === atk.target || Math.abs(r.c) < 50) { st.textContent = r.c > 0 ? `♯ Alto ${cs} · de nuevo` : `♭ Bajo ${cs} · de nuevo`; st.className = 'jstat bad'; }
+    else { st.textContent = `Tocaste ${fullName(written(r.midi))} · de nuevo`; st.className = 'jstat bad'; }
+  }
+  $('aExit').onclick = stopAttack;
+  $('aClose').onclick = stopAttack;
+  $('aNext').onclick = newAttackNote;
+  $('aListen').onclick = () => { if (atk) playPip(atk.target); };
+
   // ---------- Progreso (resumen general) ----------
+  let showAllNotes = false;
   function renderChart() {
     const days = Object.keys(history).sort();
     const today = dayStr();
@@ -1497,17 +1663,25 @@
     });
     h += `<div class="psub">Tu nota más larga de cada día</div>` + s + `</svg>`;
 
-    // 3) todas tus notas, de grave a agudo
+    // 3) tus notas: por defecto las 5 más destacadas (las que mejoraron esta semana y tus mejores);
+    //    con el botón se ven todas, de grave a agudo
     const mx = Math.max(...keys.map(k => best[k]));
-    h += `<div class="psub">Todas tus notas</div><div class="pnotes">` + keys.map(k => {
+    const gainOf = k => bestBefore[k] ? best[k] - bestBefore[k] : (days.some(d => d >= weekAgo && history[d][k]) ? best[k] : 0);
+    const SHORT = 5;
+    const shown = showAllNotes || keys.length <= SHORT ? keys
+      : [...keys].sort((a, b) => (gainOf(b) > 50) - (gainOf(a) > 50) || best[b] - best[a]).slice(0, SHORT).sort((a, b) => a - b);
+    h += `<div class="psub">${shown.length < keys.length ? 'Tus notas destacadas' : 'Todas tus notas'}</div><div class="pnotes">` + shown.map(k => {
       const v = best[k], m = medalFor(v), gain = bestBefore[k] ? v - bestBefore[k] : 0;
       const isNew = !bestBefore[k] && days.some(d => d >= weekAgo && history[d][k]);
       return `<div class="pn"><span class="pnn">${fullName(written(k))}</span>` +
         `<span class="pnb"><i style="width:${Math.max(4, v / mx * 100)}%"></i></span>` +
         `<span class="pnv">${m ? m.icon + ' ' : ''}${secs(v)} s</span>` +
         `<span class="pnd">${gain > 50 ? '▲ ' + (gain / 1000).toFixed(1) : isNew ? 'nueva' : ''}</span></div>`;
-    }).join('') + `</div><div class="muted" style="font-size:12px;margin-top:6px">▲ = cuánto mejoraste esa nota esta semana</div>`;
+    }).join('') + `</div>` +
+      (keys.length > SHORT ? `<button class="btn2" id="pAll" style="width:100%;margin-top:10px">${showAllNotes ? 'Ver menos ▴' : 'Ver las ' + keys.length + ' notas ▾'}</button>` : '') +
+      `<div class="muted" style="font-size:12px;margin-top:6px">▲ = cuánto mejoraste esa nota esta semana</div>`;
     $('chart').innerHTML = h;
+    if ($('pAll')) $('pAll').onclick = e => { e.stopPropagation(); showAllNotes = !showAllNotes; renderChart(); };
   }
 
   // ---------- Loop ----------
@@ -1519,8 +1693,11 @@
     if (now < muteUntil) {
       // mientras suena el pip no escuchamos: la nota se considera sostenida
       if (track) track.lastGood = now;
+      attackFeed(null, now, true);
     } else {
-      handleReading(detectPitch(buf, ctx.sampleRate), now);
+      const fq = detectPitch(buf, ctx.sampleRate);
+      handleReading(fq, now);
+      attackFeed(fq, now, false);
     }
     updateHold(now);
     renderJumpView(now);
@@ -1656,7 +1833,7 @@
   });
 
   // si la app queda abierta y cambia el día, renueva el desafío
-  setInterval(() => { if (challenge && challenge.date !== dayStr()) renderChallenge(); }, 60000);
+  setInterval(() => { applyDecay(); if (challenge && challenge.date !== dayStr()) renderChallenge(); }, 60000);
 
   applyTheme();
   initCards();
@@ -1680,9 +1857,16 @@
     for (const [days, pts] of STREAK_MILESTONES) if (n >= days) { P.streakMax = days; P.total += pts; }
     savePoints();
   }
+  // el diamante pasó de 250 a 400: quien ya lo tenía recibe la diferencia una vez
+  if (!P.dia400) {
+    const n = Object.values(P.medals).filter(v => v >= 4).length;
+    P.total += n * (400 - 250); P.dia400 = 1; savePoints();
+  }
+  applyDecay();
   renderLevel();
   renderChallenge();
   renderLadder();
+  renderAttack();
   renderChart();
   updateHold(performance.now());
 
