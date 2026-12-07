@@ -167,6 +167,14 @@
   .ring .in { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
   .jnote { font-size:clamp(64px, 22vw, 110px); font-weight:800; line-height:1; }
   .jnote small { font-size:.35em; color:var(--muted); margin-left:2px; }
+  .jmeter { position:relative; width:62%; height:26px; margin-top:10px; }
+  .jmeter .bar { position:absolute; left:0; right:0; top:10px; height:6px; border-radius:4px; background:var(--track); }
+  .jmeter .zone { position:absolute; top:7px; height:12px; left:40%; width:20%; background:var(--ok-bg); border:2px solid var(--ok); border-radius:5px; }
+  .jmeter .tick { position:absolute; top:4px; left:50%; width:2px; height:18px; margin-left:-1px; background:var(--ok); }
+  #jNeedle { position:absolute; top:0; left:50%; width:4px; height:26px; margin-left:-2px; border-radius:3px;
+    background:var(--needle); transition:left .08s linear, opacity .2s; opacity:.25; }
+  #jNeedle.ok { background:var(--ok); opacity:1; }
+  #jNeedle.bad { background:var(--bad); opacity:1; }
   .jstat { font-size:16px; font-weight:700; margin-top:8px; color:var(--muted); }
   .jstat.ok { color:var(--ok); }
   .jstat.bad { color:var(--bad); }
@@ -379,7 +387,7 @@
         <circle id="jArc" cx="50" cy="50" r="46" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"
           stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 50 50)"/>
       </svg>
-      <div class="in"><div class="jnote" id="jNote"></div><div class="jstat" id="jStat"></div></div>
+      <div class="in"><div class="jnote" id="jNote"></div><div class="jmeter" aria-hidden="true"><div class="bar"></div><div class="zone"></div><div class="tick c"></div><div id="jNeedle"></div></div><div class="jstat" id="jStat"></div></div>
     </div>
     <div class="jnext" id="jNextLbl"></div>
     <div class="jnextnote" id="jNext"></div>
@@ -1393,6 +1401,13 @@
     const arc = $('jArc');
     arc.style.strokeDashoffset = ARC * (1 - p);
     arc.style.stroke = p > 0 ? 'var(--ok)' : 'var(--accent)';
+    // barrita: cuánto te falta para la nota que toca (si estás lejos, queda pegada al borde del lado que corresponde)
+    const nd = $('jNeedle');
+    if (dispMidi !== null) {
+      const c = Math.max(-50, Math.min(50, (dispMidi - target) * 100 + dispCents));
+      nd.style.left = (50 + c) + '%';
+      nd.className = Math.abs(c) <= 10 ? 'ok' : 'bad';
+    } else { nd.style.left = '50%'; nd.className = ''; }
     const st = $('jStat');
     if (p > 0) { st.textContent = `OK · ${(p * secs).toFixed(1)} / ${secs} s`; st.className = 'jstat ok'; }
     else if (dispMidi !== null && dispMidi === target) {
