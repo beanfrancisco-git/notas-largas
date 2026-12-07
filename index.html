@@ -86,6 +86,20 @@
   .collapsed .cbody, .collapsed .hextra { display:none; }
   .cbody { margin-top:12px; }
 
+  /* mosaico de 2 por fila: cerradas muestran un resumen, abiertas ocupan todo el ancho */
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; grid-auto-flow:dense; }
+  .grid2 .card { margin:0; min-width:0; }
+  .grid2 .card:not(.collapsed) { grid-column:1 / -1; }
+  .tile.collapsed { cursor:pointer; padding:14px; }
+  .tile.collapsed h2 { font-size:14px; }
+  .tile.collapsed .chev { display:none; }
+  .sum { display:none; margin-top:6px; }
+  .collapsed .sum { display:block; }
+  .sum .s1 { font-size:22px; font-weight:800; line-height:1.15; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sum .s2 { font-size:12px; color:var(--muted); margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sum .mini { height:6px; border-radius:3px; background:var(--track); overflow:hidden; margin-top:8px; }
+  .sum .mini div { height:100%; background:#f59e0b; }
+
   /* carrera contra el récord */
   .race { margin-top:12px; display:none; }
   .race.on { display:block; }
@@ -133,6 +147,30 @@
   .dots span.on { background:#f59e0b; }
 
   /* saltos */
+  #jumpView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
+    text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
+  #jumpView.on { display:flex; }
+  #jumpView > div { width:100%; max-width:480px; }
+  .jtop { display:flex; justify-content:space-between; align-items:center; font-weight:700; color:var(--muted); }
+  .ring { position:relative; width:min(72vw, 300px); aspect-ratio:1; margin:8px auto 0; }
+  .ring svg { width:100%; height:100%; }
+  #jArc { transition:stroke-dashoffset .1s linear, stroke .2s; }
+  .ring .in { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .jnote { font-size:clamp(64px, 22vw, 110px); font-weight:800; line-height:1; }
+  .jnote small { font-size:.35em; color:var(--muted); margin-left:2px; }
+  .jstat { font-size:16px; font-weight:700; margin-top:8px; color:var(--muted); }
+  .jstat.ok { color:var(--ok); }
+  .jstat.bad { color:var(--bad); }
+  .jnext { margin-top:20px; font-size:16px; color:var(--muted); font-weight:600; }
+  .jnextnote { display:inline-block; margin-top:8px; padding:8px 30px; border:3px dashed var(--line); border-radius:16px;
+    font-size:clamp(38px, 12vw, 58px); font-weight:800; color:var(--muted); }
+  .jdots { display:flex; gap:6px; margin-top:22px; flex-wrap:wrap; justify-content:center; }
+  .jdots span { width:12px; height:12px; border-radius:50%; background:var(--track); }
+  .jdots span.done { background:var(--ok); }
+  .jdots span.cur { background:var(--accent); }
+  .jtime { margin-top:12px; color:var(--muted); font-variant-numeric:tabular-nums; font-size:14px; }
+  .pop { animation:pop .35s ease-out; }
+  @keyframes pop { 0% { transform:scale(.75); opacity:.3; } 100% { transform:scale(1); opacity:1; } }
   .seg-wrap { flex-wrap:wrap; }
   .seg-wrap button { flex:1 1 30%; }
   .arrow { color:var(--muted); align-self:center; font-size:13px; }
@@ -263,21 +301,25 @@
     <div id="msg"></div>
   </div>
 
-  <div class="card" data-card="nivel">
+  <div class="grid2">
+  <div class="card tile" data-card="nivel">
     <h2><button class="htoggle">⭐ Nivel <span class="chev">▾</span></button></h2>
+    <div class="sum" id="sum-nivel"></div>
     <div class="cbody" id="level"></div>
   </div>
 
-  <div class="card" data-card="desafio">
-    <h2><button class="htoggle">🎯 Desafío del día <span class="chev">▾</span></button></h2>
+  <div class="card tile" data-card="desafio">
+    <h2><button class="htoggle">🎯 Desafío <span class="chev">▾</span></button></h2>
+    <div class="sum" id="sum-desafio"></div>
     <div class="cbody" id="challenge"></div>
   </div>
 
-  <div class="card" data-card="puntajes">
+  <div class="card tile" data-card="puntajes">
     <h2>
-      <button class="htoggle">🏆 Puntajes por nota <span class="chev">▾</span></button>
+      <button class="htoggle">🏆 Puntajes <span class="chev">▾</span></button>
       <button class="link hextra" id="clearScores">Borrar</button>
     </h2>
+    <div class="sum" id="sum-puntajes"></div>
     <div class="cbody">
       <div id="podium"></div>
       <div id="scores"></div>
@@ -285,12 +327,14 @@
     </div>
   </div>
 
-  <div class="card" data-card="progreso">
+  <div class="card tile" data-card="progreso">
     <h2><button class="htoggle">📈 Progreso <span class="chev">▾</span></button></h2>
+    <div class="sum" id="sum-progreso"></div>
     <div class="cbody">
       <select id="chartNote"></select>
       <div id="chart"></div>
     </div>
+  </div>
   </div>
 
   <div class="card" data-card="escalera">
@@ -299,6 +343,34 @@
   </div>
 </div>
 <div id="toast"></div>
+
+<div id="jumpView" role="dialog" aria-label="Saltos">
+  <div class="jtop"><span id="jCount"></span><button class="btn2" id="jExit">✕ Salir</button></div>
+  <div id="jPlay">
+    <div class="muted" style="margin-top:8px">Ahora</div>
+    <div class="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="var(--track)" stroke-width="6"/>
+        <circle id="jArc" cx="50" cy="50" r="46" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"
+          stroke-dasharray="289" stroke-dashoffset="289" transform="rotate(-90 50 50)"/>
+      </svg>
+      <div class="in"><div class="jnote" id="jNote"></div><div class="jstat" id="jStat"></div></div>
+    </div>
+    <div class="jnext" id="jNextLbl"></div>
+    <div class="jnextnote" id="jNext"></div>
+    <div class="jdots" id="jDots"></div>
+    <div class="jtime" id="jTime"></div>
+  </div>
+  <div id="jEnd" style="display:none">
+    <div style="font-size:64px;margin-top:40px">🏁</div>
+    <div style="font-size:18px;color:var(--muted)">¡Saltos completos!</div>
+    <div class="jnote" id="jEndTime" style="font-size:56px;margin-top:8px"></div>
+    <div id="jEndMsg" style="font-size:17px;font-weight:700;margin-top:8px"></div>
+    <div id="jEndPts" style="font-size:16px;color:#d97706;font-weight:700;margin-top:6px"></div>
+    <button class="btn1" id="jAgain" style="margin-top:28px">Otra vez</button>
+    <button class="btn1 alt" id="jClose">Cerrar</button>
+  </div>
+</div>
 
 <dialog id="settings">
   <div class="dlg">
@@ -416,6 +488,8 @@
   // tarjetas plegadas (por defecto: escalera y progreso cerradas)
   if (!S.collapsed) S.collapsed = { escalera: true, progreso: true, puntajes: !!S.scoresHidden };
   delete S.scoresHidden;
+  // las 4 tarjetas del mosaico arrancan cerradas (muestran su resumen)
+  if (!S.tiles) { Object.assign(S.collapsed, { nivel: true, desafio: true, puntajes: true, progreso: true }); S.tiles = true; }
 
   // historial diario: { 'aaaa-mm-dd': { concertMidi: bestMs } }
   const KEY_H = 'notasLargas.history', KEY_C = 'notasLargas.challenge',
@@ -737,6 +811,8 @@
       : today > bestDay ? `Hoy <b>+${today}</b> · 🏆 ¡tu mejor día!`
       : `Hoy <b>+${today}</b> · tu mejor día fue +${bestDay}`;
     $('lvlChip').innerHTML = `<small>Nv</small>${lvl}`;
+    $('sum-nivel').innerHTML = `<div class="s1">Nv ${lvl}</div><div class="s2">${titleOf(lvl)}</div>` +
+      `<div class="mini"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>`;
     $('level').innerHTML =
       `<div class="lvl"><div class="badge">${lvl}</div><div>` +
         `<div class="t1">${titleOf(lvl)}</div>` +
@@ -932,6 +1008,9 @@
     // ranking: la nota sostenida más tiempo va primero
     const keys = Object.keys(scores).map(Number).filter(k => scores[k].best > 0)
       .sort((a, b) => scores[b].best - scores[a].best);
+    $('sum-puntajes').innerHTML = keys.length
+      ? `<div class="s1">★ ${fullName(written(keys[0]))}</div><div class="s2">${fmt(scores[keys[0]].best)} · ${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}</div>`
+      : `<div class="s1">—</div><div class="s2">Sin notas todavía</div>`;
     if (!keys.length) {
       $('podium').innerHTML = '';
       $('scores').innerHTML = '<div class="empty">Todavía no hay notas largas registradas.</div>';
@@ -970,7 +1049,10 @@
         card.classList.toggle('collapsed', !!S.collapsed[id]);
         btn.setAttribute('aria-expanded', String(!S.collapsed[id]));
       };
-      btn.addEventListener('click', () => { S.collapsed[id] = !S.collapsed[id]; saveS(); paint(); if (id === 'progreso') renderChart(); });
+      const toggle = () => { S.collapsed[id] = !S.collapsed[id]; saveS(); paint(); if (id === 'progreso') renderChart(); };
+      btn.addEventListener('click', toggle);
+      // en el mosaico, tocar cualquier parte de la tarjeta cerrada la abre
+      card.addEventListener('click', e => { if (S.collapsed[id] && !e.target.closest('.htoggle')) toggle(); });
       paint();
     });
   }
@@ -1019,6 +1101,9 @@
       `<div class="streak">🔥 Racha: <b>${n} ${n === 1 ? 'día' : 'días'}</b> seguidos</div>` +
       `<div class="dots" title="últimos 7 días">${dots}</div>`;
     if (!c.done) $('chalGo').onclick = startChallenge;
+    $('sum-desafio').innerHTML = c.done
+      ? `<div class="s1">✅ ${fullName(written(c.midi))}</div><div class="s2">🔥 ${n} ${n === 1 ? 'día' : 'días'} de racha</div>`
+      : `<div class="s1">${fullName(written(c.midi))}</div><div class="s2">${fmt(c.target)} · +${PTS.challenge}</div>`;
     const chip = $('chalChip');
     chip.textContent = c.done ? '✅' : '🎯';
     chip.className = 'corner ' + (c.done ? 'done' : 'pending');
@@ -1032,7 +1117,7 @@
     const c = todayChallenge();
     if (c.done) { document.querySelector('[data-card=desafio]').scrollIntoView({ behavior: 'smooth' }); return; }
     if (!running) { await start(); if (!running) return; }
-    if (ladder) { ladder = null; renderLadder(); }
+    if (ladder) stopJumps();
     chalMode = true;
     renderChallenge();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1052,23 +1137,42 @@
   };
 
   // ---------- Saltos ----------
-  // Una serie de notas: sostenés una, saltás a la otra y la sostenés, y así hasta el final.
-  const JUMP_TYPES = { '4': ['Terceras', [4]], '5': ['Cuartas', [5]], '7': ['Quintas', [7]], '12': ['Octavas', [12]],
-                       'mix': ['Mezclados', [3, 4, 5, 7, 9, 12]] };
-  const JUMP_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // escritas, Do4–Sol5
-  const JUMP_MIN = 55, JUMP_MAX = 82, JUMP_COUNT = 6;                  // Sol3–Si♭5, 6 notas = 5 saltos
-  if (!S.jumps) S.jumps = { type: '5', secs: 4 };
+  // Dos modos: "Dos notas" (ida y vuelta entre dos notas) y "Serie" (6 notas al azar).
+  // Mientras se hace, se abre una pantalla completa con la nota actual y la que viene.
+  const INTERVALS = [
+    [1, '2da menor'], [2, '2da mayor'], [3, '3ra menor'], [4, '3ra mayor'], [5, '4ta justa'], [6, 'Tritono'],
+    [7, '5ta justa'], [8, '6ta menor'], [9, '6ta mayor'], [10, '7ma menor'], [11, '7ma mayor'], [12, 'Octava'],
+    [13, '9na menor'], [14, '9na mayor'], [15, '10ma menor'], [16, '10ma mayor']
+  ];
+  const ivName = d => (INTERVALS.find(([s]) => s === d) || [0, d + ' semitonos'])[1];
+  const JUMP_MIN = 55, JUMP_MAX = 84, SERIES_LEN = 6;   // escritas: Sol3–Do6
+  const FROM_NOTES = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79];
+  // ajustes (migra los de la versión anterior)
+  if (!S.jumps || !S.jumps.mode) {
+    const old = S.jumps || {};
+    S.jumps = { mode: 'two', iv: old.type === 'mix' ? 'rnd' : (old.type || '7'), secs: old.secs || 4, from: 60, dir: 'up', reps: 4 };
+  }
   delete S.ladder;
-  let ladder = null;      // serie en curso: { notes:[concert], seq:[escritas], idx, start, key }
+  let ladder = null;      // en curso: { seq:[escritas], notes:[concert], idx, start, key }
   let jumpSeq = null;     // serie que se muestra antes de empezar
+  let jumpEnd = null;     // resultado al terminar { total, rec, pts }
   const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
-  const ladderKey = () => `saltos|${S.jumps.type}|${S.jumps.secs}`;
+  const ladderKey = () => { const J = S.jumps; return `saltos|${J.mode}|${J.secs}|${J.iv}|${J.mode === 'two' ? J.from + J.dir + J.reps : ''}`; };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const pickIv = () => S.jumps.iv === 'rnd' ? rnd(INTERVALS)[0] : Number(S.jumps.iv);
+
   function genJumps() {
-    const ivs = JUMP_TYPES[S.jumps.type][1];
-    const seq = [rnd(JUMP_NOTES)];
-    while (seq.length < JUMP_COUNT) {
-      const prev = seq[seq.length - 1], iv = rnd(ivs);
+    const J = S.jumps;
+    if (J.mode === 'two') {
+      const iv = pickIv();
+      const a = J.from, b = J.from + (J.dir === 'up' ? iv : -iv);
+      const seq = [];
+      for (let i = 0; i <= J.reps; i++) seq.push(i % 2 ? b : a);
+      return seq;
+    }
+    const seq = [rnd([60, 62, 64, 65, 67, 69, 71, 72])];
+    while (seq.length < SERIES_LEN) {
+      const prev = seq[seq.length - 1], iv = pickIv();
       let next = prev + (Math.random() < 0.5 ? iv : -iv);
       if (next < JUMP_MIN || next > JUMP_MAX) next = prev + (next < JUMP_MIN ? iv : -iv);
       seq.push(next);
@@ -1076,55 +1180,82 @@
     return seq;
   }
   const chipRow = (ws, cls) => ws.map((w, i) => `<span class="chip ${cls(i)}">${fullName(w)}</span>`).join('<span class="arrow">→</span>');
+
   function renderLadder() {
     const el = $('ladder');
-    if (!ladder) {
-      if (!jumpSeq) jumpSeq = genJumps();
-      const typeBtns = Object.entries(JUMP_TYPES).map(([v, [n]]) =>
-        `<button data-v="${v}" class="${S.jumps.type === v ? 'sel' : ''}">${n}</button>`).join('');
-      const secsOpts = [3, 4, 5, 6, 8, 10].map(s => `<option value="${s}"${s === S.jumps.secs ? ' selected' : ''}>${s} s</option>`).join('');
-      const best = ladderBest[ladderKey()];
-      el.innerHTML =
-        `<div class="seg seg-wrap" id="jType">${typeBtns}</div>` +
-        `<div class="lcfg" style="margin-top:8px">` +
-          `<label>Sostener cada nota<select id="lSecs">${secsOpts}</select></label>` +
-          `<label>&nbsp;<button class="btn2" id="jNew">🔀 Otras notas</button></label>` +
-        `</div>` +
-        `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
-        `<div class="lstat"><span>Mejor tiempo</span><b>${best ? fmtLong(best) : '—'}</b></div>` +
-        `<button class="btn1" id="lGo">Empezar saltos</button>`;
-      $('jType').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.jumps.type = b.dataset.v; saveS(); jumpSeq = null; renderLadder(); };
-      $('lSecs').onchange = e => { S.jumps.secs = Number(e.target.value); saveS(); renderLadder(); };
-      $('jNew').onclick = () => { jumpSeq = null; renderLadder(); };
-      $('lGo').onclick = startLadder;
-      $('ladderBanner').classList.remove('on');
+    if (ladder) {
+      el.innerHTML = `<div class="muted" style="text-align:center">Saltos en curso…</div>` +
+        `<button class="btn1" id="jBack">Volver a los saltos</button>`;
+      $('jBack').onclick = () => $('jumpView').classList.add('on');
       return;
     }
-    const ws = ladder.seq;
+    const J = S.jumps;
+    if (!jumpSeq) jumpSeq = genJumps();
+    const ivOpts = `<option value="rnd"${J.iv === 'rnd' ? ' selected' : ''}>🎲 Aleatorio</option>` +
+      INTERVALS.map(([s, n]) => `<option value="${s}"${String(s) === String(J.iv) ? ' selected' : ''}>${n}</option>`).join('');
+    const secsOpts = [2, 3, 4, 5, 6, 8, 10].map(s => `<option value="${s}"${s === J.secs ? ' selected' : ''}>${s} s</option>`).join('');
+    const best = ladderBest[ladderKey()];
+    let extra = '';
+    if (J.mode === 'two') {
+      const fromOpts = FROM_NOTES.map(w => `<option value="${w}"${w === J.from ? ' selected' : ''}>${fullName(w)}</option>`).join('');
+      const repOpts = [2, 4, 6, 8, 10].map(r => `<option value="${r}"${r === J.reps ? ' selected' : ''}>${r} saltos</option>`).join('');
+      extra =
+        `<div class="lcfg" style="margin-top:8px">` +
+          `<label>Desde<select id="jFrom">${fromOpts}</select></label>` +
+          `<label>Cuántos<select id="jReps">${repOpts}</select></label>` +
+        `</div>` +
+        `<div class="seg" id="jDir" style="margin-top:8px">` +
+          `<button data-v="up" class="${J.dir === 'up' ? 'sel' : ''}">⬆ Subiendo</button>` +
+          `<button data-v="down" class="${J.dir === 'down' ? 'sel' : ''}">⬇ Bajando</button>` +
+        `</div>`;
+    }
     el.innerHTML =
-      `<div class="chips">${chipRow(ws, i => i < ladder.idx ? 'done' : i === ladder.idx ? 'cur' : '')}</div>` +
-      `<div class="lstat"><span>Tiempo</span><b id="lTime">0.0 s</b></div>` +
-      `<div class="lstat"><span>Mejor tiempo</span><b>${ladderBest[ladder.key] ? fmtLong(ladderBest[ladder.key]) : '—'}</b></div>` +
-      `<button class="btn1 alt" id="lStop">Abandonar</button>`;
-    $('lStop').onclick = () => { ladder = null; renderLadder(); };
-    $('ladderBanner').classList.add('on');
-    $('ladderBanner').textContent = ladder.idx === 0
-      ? `🦘 Empezá en ${fullName(ws[0])} · ${S.jumps.secs} s  (1/${ws.length})`
-      : `🦘 Saltá a ${fullName(ws[ladder.idx])} · ${S.jumps.secs} s  (${ladder.idx + 1}/${ws.length})`;
+      `<div class="seg" id="jMode">` +
+        `<button data-v="two" class="${J.mode === 'two' ? 'sel' : ''}">Dos notas</button>` +
+        `<button data-v="series" class="${J.mode === 'series' ? 'sel' : ''}">Serie al azar</button>` +
+      `</div>` +
+      `<div class="lcfg" style="margin-top:8px">` +
+        `<label>Intervalo<select id="jIv">${ivOpts}</select></label>` +
+        `<label>Sostener cada nota<select id="lSecs">${secsOpts}</select></label>` +
+      `</div>` + extra +
+      `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
+      (J.mode === 'series' || J.iv === 'rnd' ? `<button class="btn2" id="jNew" style="width:100%">🔀 Otras notas</button>` : '') +
+      `<div class="lstat" style="margin-top:10px"><span>Mejor tiempo</span><b>${best ? fmtLong(best) : '—'}</b></div>` +
+      `<button class="btn1" id="lGo">Empezar saltos</button>`;
+    const set = (k, v) => { S.jumps[k] = v; saveS(); jumpSeq = null; renderLadder(); };
+    $('jMode').onclick = e => { const b = e.target.closest('button'); if (b) set('mode', b.dataset.v); };
+    $('jIv').onchange = e => set('iv', e.target.value);
+    $('lSecs').onchange = e => set('secs', Number(e.target.value));
+    if (J.mode === 'two') {
+      $('jFrom').onchange = e => set('from', Number(e.target.value));
+      $('jReps').onchange = e => set('reps', Number(e.target.value));
+      $('jDir').onclick = e => { const b = e.target.closest('button'); if (b) set('dir', b.dataset.v); };
+    }
+    if ($('jNew')) $('jNew').onclick = () => { jumpSeq = null; renderLadder(); };
+    $('lGo').onclick = startLadder;
   }
+
   async function startLadder() {
     if (!running) { await start(); if (!running) return; }
     if (chalMode) { chalMode = false; renderChallenge(); }
     const sh = INSTR[S.instr].shift;
     const seq = jumpSeq || genJumps();
-    ladder = { seq, notes: seq.map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey() };
+    ladder = { seq, notes: seq.map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey(), shownIdx: -1 };
+    jumpEnd = null;
     if (track) track.ladderDone = true; // la nota que ya venías tocando no cuenta
+    $('jEnd').style.display = 'none';
+    $('jPlay').style.display = '';
+    $('jumpView').classList.add('on');
     renderLadder();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  function stopJumps() {
+    ladder = null;
+    $('jumpView').classList.remove('on');
+    renderLadder();
+  }
+
   function updateLadder(held, now) {
     if (!ladder) return;
-    const t = $('lTime'); if (t) t.textContent = fmtLong(now - ladder.start);
     if (track.ladderDone || track.midi !== ladder.notes[ladder.idx]) return;
     // cuenta desde que empezó la serie, no antes
     if (now - Math.max(track.start, ladder.start) < S.jumps.secs * 1000) return;
@@ -1138,20 +1269,75 @@
       let pts = 0;
       if (!P.ladders[ladder.key]) { P.ladders[ladder.key] = true; pts = S.jumps.secs * PTS.ladderPerSec; }
       else if (rec) pts = PTS.ladderBest;
-      toast((rec ? `🏁 ¡Saltos en ${fmtLong(total)}! Nuevo récord` : `🏁 Saltos completos en ${fmtLong(total)}`) + (pts ? ' +' + pts : ''));
       if (pts) addPoints(pts);
       playFanfare(track.midi);
+      jumpEnd = { total, rec, prev, pts };
       ladder = null; jumpSeq = null;
-    } else {
-      toast('✔ ' + fullName(written(track.midi)) + ' — ¡saltá a ' + fullName(written(ladder.notes[ladder.idx])) + '!');
+      showJumpEnd();
+      renderLadder();
     }
-    renderLadder();
   }
+
+  // ---------- Pantalla completa de saltos ----------
+  const ARC = 289; // 2·π·46
+  function renderJumpView(now) {
+    if (!ladder) return;
+    const i = ladder.idx, n = ladder.seq.length, secs = S.jumps.secs;
+    const w = ladder.seq[i], target = ladder.notes[i];
+    if (ladder.shownIdx !== i) {
+      ladder.shownIdx = i;
+      $('jCount').textContent = `Nota ${i + 1} de ${n}`;
+      $('jNote').innerHTML = `${noteName(w)}<small>${noteOct(w)}</small>`;
+      const jn = $('jNote'); jn.classList.remove('pop'); void jn.offsetWidth; jn.classList.add('pop');
+      if (i + 1 < n) {
+        const d = ladder.seq[i + 1] - w;
+        $('jNextLbl').textContent = `Siguiente: ${d > 0 ? '⬆ subís' : '⬇ bajás'} una ${ivName(Math.abs(d))}`;
+        $('jNext').textContent = fullName(ladder.seq[i + 1]);
+        $('jNext').style.visibility = 'visible';
+      } else {
+        $('jNextLbl').textContent = '🏁 ¡Última nota!';
+        $('jNext').style.visibility = 'hidden';
+      }
+      $('jDots').innerHTML = ladder.seq.map((_, k) => `<span class="${k < i ? 'done' : k === i ? 'cur' : ''}"></span>`).join('');
+    }
+    let p = 0;
+    if (track && track.midi === target && !track.ladderDone)
+      p = Math.min(1, (now - Math.max(track.start, ladder.start)) / (secs * 1000));
+    const arc = $('jArc');
+    arc.style.strokeDashoffset = ARC * (1 - p);
+    arc.style.stroke = p > 0 ? 'var(--ok)' : 'var(--accent)';
+    const st = $('jStat');
+    if (p > 0) { st.textContent = `OK · ${(p * secs).toFixed(1)} / ${secs} s`; st.className = 'jstat ok'; }
+    else if (dispMidi !== null && dispMidi === target) {
+      st.textContent = dispCents > 0 ? '♯ Un poco alta' : '♭ Un poco baja'; st.className = 'jstat bad';
+    } else if (dispMidi !== null) {
+      st.textContent = 'Estás en ' + fullName(written(dispMidi)); st.className = 'jstat bad';
+    } else { st.textContent = 'Tocá la nota'; st.className = 'jstat'; }
+    const best = ladderBest[ladder.key];
+    $('jTime').textContent = `Tiempo ${fmtLong(now - ladder.start)} · mejor ${best ? fmtLong(best) : '—'}`;
+  }
+  function showJumpEnd() {
+    const r = jumpEnd;
+    $('jPlay').style.display = 'none';
+    $('jEnd').style.display = '';
+    $('jEndTime').textContent = fmtLong(r.total);
+    $('jEndMsg').textContent = !r.prev ? '¡Primera vez!' : r.rec ? `🏆 ¡Nuevo récord! (antes ${fmtLong(r.prev)})` : `Tu récord: ${fmtLong(r.prev)}`;
+    $('jEndPts').textContent = r.pts ? `+${r.pts} puntos` : '';
+  }
+  $('jExit').onclick = stopJumps;
+  $('jClose').onclick = stopJumps;
+  $('jAgain').onclick = () => { jumpSeq = null; startLadder(); };
 
   // ---------- Gráfico de progreso ----------
   function renderChart() {
-    if (S.collapsed.progreso) return;
     const days = Object.keys(history).sort();
+    {
+      const d = dayStr(), today = history[d] ? Object.values(history[d]) : [];
+      $('sum-progreso').innerHTML = days.length
+        ? `<div class="s1">${days.length} ${days.length === 1 ? 'día' : 'días'}</div><div class="s2">${today.length ? 'Hoy: ' + today.length + ' ' + (today.length === 1 ? 'nota' : 'notas') : 'de práctica'}</div>`
+        : `<div class="s1">—</div><div class="s2">Sin días todavía</div>`;
+    }
+    if (S.collapsed.progreso) return;
     const notes = new Set();
     for (const d of days) for (const k of Object.keys(history[d])) notes.add(Number(k));
     const sel = $('chartNote');
@@ -1205,6 +1391,7 @@
       handleReading(detectPitch(buf, ctx.sampleRate), now);
     }
     updateHold(now);
+    renderJumpView(now);
   }
 
   // ---------- Start / Stop ----------
