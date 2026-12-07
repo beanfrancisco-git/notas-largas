@@ -132,7 +132,10 @@
   .dots span { flex:1; height:8px; border-radius:4px; background:var(--track); }
   .dots span.on { background:#f59e0b; }
 
-  /* escalera */
+  /* saltos */
+  .seg-wrap { flex-wrap:wrap; }
+  .seg-wrap button { flex:1 1 30%; }
+  .arrow { color:var(--muted); align-self:center; font-size:13px; }
   .lcfg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .lcfg label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
@@ -291,7 +294,7 @@
   </div>
 
   <div class="card" data-card="escalera">
-    <h2><button class="htoggle">🪜 Escalera <span class="chev">▾</span></button></h2>
+    <h2><button class="htoggle">🦘 Saltos <span class="chev">▾</span></button></h2>
     <div class="cbody" id="ladder"></div>
   </div>
 </div>
@@ -744,7 +747,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇💎 Medallas +50 / +100 / +150 / +250<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🪜 Escaleras nuevas</details>`;
+        `<br>🥉🥈🥇💎 Medallas +50 / +100 / +150 / +250<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: la primera vez con cada tipo y tiempo, y cada vez que mejorás tu tiempo</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1048,57 +1051,73 @@
     document.querySelector('[data-card=nivel]').scrollIntoView({ behavior: 'smooth' });
   };
 
-  // ---------- Escalera ----------
-  const LADDER_STARTS = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72]; // escritas
-  const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12];
-  if (!S.ladder) S.ladder = { start: 60, dir: 'up', secs: 8 };
-  let ladder = null; // { notes:[concert], idx, start, key }
+  // ---------- Saltos ----------
+  // Una serie de notas: sostenés una, saltás a la otra y la sostenés, y así hasta el final.
+  const JUMP_TYPES = { '4': ['Terceras', [4]], '5': ['Cuartas', [5]], '7': ['Quintas', [7]], '12': ['Octavas', [12]],
+                       'mix': ['Mezclados', [3, 4, 5, 7, 9, 12]] };
+  const JUMP_NOTES = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // escritas, Do4–Sol5
+  const JUMP_MIN = 55, JUMP_MAX = 82, JUMP_COUNT = 6;                  // Sol3–Si♭5, 6 notas = 5 saltos
+  if (!S.jumps) S.jumps = { type: '5', secs: 4 };
+  delete S.ladder;
+  let ladder = null;      // serie en curso: { notes:[concert], seq:[escritas], idx, start, key }
+  let jumpSeq = null;     // serie que se muestra antes de empezar
   const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
-  const ladderKey = () => `${S.ladder.start}|${S.ladder.dir}|${S.ladder.secs}|${S.instr}`;
-  function ladderWritten() {
-    const up = MAJOR.map(i => S.ladder.start + i);
-    return S.ladder.dir === 'updown' ? up.concat(up.slice(0, -1).reverse()) : up;
+  const ladderKey = () => `saltos|${S.jumps.type}|${S.jumps.secs}`;
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  function genJumps() {
+    const ivs = JUMP_TYPES[S.jumps.type][1];
+    const seq = [rnd(JUMP_NOTES)];
+    while (seq.length < JUMP_COUNT) {
+      const prev = seq[seq.length - 1], iv = rnd(ivs);
+      let next = prev + (Math.random() < 0.5 ? iv : -iv);
+      if (next < JUMP_MIN || next > JUMP_MAX) next = prev + (next < JUMP_MIN ? iv : -iv);
+      seq.push(next);
+    }
+    return seq;
   }
+  const chipRow = (ws, cls) => ws.map((w, i) => `<span class="chip ${cls(i)}">${fullName(w)}</span>`).join('<span class="arrow">→</span>');
   function renderLadder() {
     const el = $('ladder');
     if (!ladder) {
-      const opts = LADDER_STARTS.map(w => `<option value="${w}"${w === S.ladder.start ? ' selected' : ''}>${fullName(w)}</option>`).join('');
-      const secsOpts = [4, 6, 8, 10, 12, 15, 18, 20, 25, 30].map(s => `<option value="${s}"${s === S.ladder.secs ? ' selected' : ''}>${s} s</option>`).join('');
+      if (!jumpSeq) jumpSeq = genJumps();
+      const typeBtns = Object.entries(JUMP_TYPES).map(([v, [n]]) =>
+        `<button data-v="${v}" class="${S.jumps.type === v ? 'sel' : ''}">${n}</button>`).join('');
+      const secsOpts = [3, 4, 5, 6, 8, 10].map(s => `<option value="${s}"${s === S.jumps.secs ? ' selected' : ''}>${s} s</option>`).join('');
       const best = ladderBest[ladderKey()];
       el.innerHTML =
-        `<div class="lcfg">` +
-          `<label>Escala mayor desde<select id="lStart">${opts}</select></label>` +
-          `<label>Cada nota<select id="lSecs">${secsOpts}</select></label>` +
+        `<div class="seg seg-wrap" id="jType">${typeBtns}</div>` +
+        `<div class="lcfg" style="margin-top:8px">` +
+          `<label>Sostener cada nota<select id="lSecs">${secsOpts}</select></label>` +
+          `<label>&nbsp;<button class="btn2" id="jNew">🔀 Otras notas</button></label>` +
         `</div>` +
-        `<div class="seg" id="lDir" style="margin-top:8px">` +
-          `<button data-v="up" class="${S.ladder.dir === 'up' ? 'sel' : ''}">Subir</button>` +
-          `<button data-v="updown" class="${S.ladder.dir === 'updown' ? 'sel' : ''}">Subir y bajar</button>` +
-        `</div>` +
-        `<div class="chips">${ladderWritten().map(w => `<span class="chip">${fullName(w)}</span>`).join('')}</div>` +
+        `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
         `<div class="lstat"><span>Mejor tiempo</span><b>${best ? fmtLong(best) : '—'}</b></div>` +
-        `<button class="btn1" id="lGo">Empezar escalera</button>`;
-      $('lStart').onchange = e => { S.ladder.start = Number(e.target.value); saveS(); renderLadder(); };
-      $('lSecs').onchange = e => { S.ladder.secs = Number(e.target.value); saveS(); renderLadder(); };
-      $('lDir').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.ladder.dir = b.dataset.v; saveS(); renderLadder(); };
+        `<button class="btn1" id="lGo">Empezar saltos</button>`;
+      $('jType').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.jumps.type = b.dataset.v; saveS(); jumpSeq = null; renderLadder(); };
+      $('lSecs').onchange = e => { S.jumps.secs = Number(e.target.value); saveS(); renderLadder(); };
+      $('jNew').onclick = () => { jumpSeq = null; renderLadder(); };
       $('lGo').onclick = startLadder;
       $('ladderBanner').classList.remove('on');
       return;
     }
-    const ws = ladderWritten();
+    const ws = ladder.seq;
     el.innerHTML =
-      `<div class="chips">${ws.map((w, i) => `<span class="chip ${i < ladder.idx ? 'done' : i === ladder.idx ? 'cur' : ''}">${fullName(w)}</span>`).join('')}</div>` +
+      `<div class="chips">${chipRow(ws, i => i < ladder.idx ? 'done' : i === ladder.idx ? 'cur' : '')}</div>` +
       `<div class="lstat"><span>Tiempo</span><b id="lTime">0.0 s</b></div>` +
       `<div class="lstat"><span>Mejor tiempo</span><b>${ladderBest[ladder.key] ? fmtLong(ladderBest[ladder.key]) : '—'}</b></div>` +
       `<button class="btn1 alt" id="lStop">Abandonar</button>`;
     $('lStop').onclick = () => { ladder = null; renderLadder(); };
     $('ladderBanner').classList.add('on');
-    $('ladderBanner').textContent = `🪜 Tocá ${fullName(ws[ladder.idx])} · ${S.ladder.secs} s  (${ladder.idx + 1}/${ws.length})`;
+    $('ladderBanner').textContent = ladder.idx === 0
+      ? `🦘 Empezá en ${fullName(ws[0])} · ${S.jumps.secs} s  (1/${ws.length})`
+      : `🦘 Saltá a ${fullName(ws[ladder.idx])} · ${S.jumps.secs} s  (${ladder.idx + 1}/${ws.length})`;
   }
   async function startLadder() {
     if (!running) { await start(); if (!running) return; }
-    const sh = INSTR[S.instr].shift;
     if (chalMode) { chalMode = false; renderChallenge(); }
-    ladder = { notes: ladderWritten().map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey() };
+    const sh = INSTR[S.instr].shift;
+    const seq = jumpSeq || genJumps();
+    ladder = { seq, notes: seq.map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey() };
     if (track) track.ladderDone = true; // la nota que ya venías tocando no cuenta
     renderLadder();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1107,8 +1126,8 @@
     if (!ladder) return;
     const t = $('lTime'); if (t) t.textContent = fmtLong(now - ladder.start);
     if (track.ladderDone || track.midi !== ladder.notes[ladder.idx]) return;
-    // cuenta desde que empezó la escalera, no antes
-    if (now - Math.max(track.start, ladder.start) < S.ladder.secs * 1000) return;
+    // cuenta desde que empezó la serie, no antes
+    if (now - Math.max(track.start, ladder.start) < S.jumps.secs * 1000) return;
     track.ladderDone = true;
     ladder.idx++;
     if (ladder.idx >= ladder.notes.length) {
@@ -1117,14 +1136,14 @@
       const rec = !prev || total < prev;
       if (rec) { ladderBest[ladder.key] = total; store(KEY_L, ladderBest); }
       let pts = 0;
-      if (!P.ladders[ladder.key]) { P.ladders[ladder.key] = true; pts = S.ladder.secs * PTS.ladderPerSec; }
+      if (!P.ladders[ladder.key]) { P.ladders[ladder.key] = true; pts = S.jumps.secs * PTS.ladderPerSec; }
       else if (rec) pts = PTS.ladderBest;
-      toast((rec ? `🏁 ¡Escalera en ${fmtLong(total)}! Nuevo récord` : `🏁 Escalera completa en ${fmtLong(total)}`) + (pts ? ' +' + pts : ''));
+      toast((rec ? `🏁 ¡Saltos en ${fmtLong(total)}! Nuevo récord` : `🏁 Saltos completos en ${fmtLong(total)}`) + (pts ? ' +' + pts : ''));
       if (pts) addPoints(pts);
       playFanfare(track.midi);
-      ladder = null;
+      ladder = null; jumpSeq = null;
     } else {
-      toast('✔ ' + fullName(written(track.midi)) + ' — ahora ' + fullName(written(ladder.notes[ladder.idx])));
+      toast('✔ ' + fullName(written(track.midi)) + ' — ¡saltá a ' + fullName(written(ladder.notes[ladder.idx])) + '!');
     }
     renderLadder();
   }
