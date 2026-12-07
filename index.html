@@ -81,10 +81,58 @@
 
   h2 { font-size:16px; margin:0; display:flex; justify-content:space-between; align-items:center; }
   .htoggle { background:none; border:0; color:var(--text); font:inherit; font-weight:700; padding:4px 0; cursor:pointer; }
-  #chev { display:inline-block; color:var(--muted); transition:transform .2s; }
-  .collapsed #chev { transform:rotate(-90deg); }
-  .collapsed #scoresBody, .collapsed #clearScores { display:none; }
-  #scoresBody { margin-top:12px; }
+  .chev { display:inline-block; color:var(--muted); transition:transform .2s; }
+  .collapsed .chev { transform:rotate(-90deg); }
+  .collapsed .cbody, .collapsed .hextra { display:none; }
+  .cbody { margin-top:12px; }
+
+  /* carrera contra el récord */
+  .race { margin-top:12px; display:none; }
+  .race.on { display:block; }
+  .rbar { position:relative; height:14px; border-radius:7px; background:var(--track); }
+  #rfill { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:7px; background:var(--accent); transition:width .08s linear; }
+  #rfill.beat { background:#f59e0b; }
+  #ghost { position:absolute; top:-5px; width:3px; height:24px; margin-left:-1px; background:var(--text); opacity:.55; border-radius:2px; display:none; }
+  .mtick { position:absolute; top:-18px; font-size:13px; transform:translateX(-50%); line-height:1; }
+  .mtick::after { content:''; position:absolute; left:50%; top:16px; width:1px; height:16px; background:var(--muted); opacity:.5; }
+  #raceInfo { font-size:13px; color:var(--muted); margin-top:6px; text-align:left; min-height:16px; }
+  #ladderBanner { display:none; margin:0 0 10px; padding:8px 12px; border-radius:12px; background:var(--ok-bg); color:var(--ok); font-weight:700; }
+  #ladderBanner.on { display:block; }
+
+  #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translate(-50%,-150%);
+    background:var(--text); color:var(--bg); padding:12px 18px; border-radius:14px; font-weight:700; font-size:16px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25); transition:transform .3s; z-index:10; max-width:92vw; text-align:center; }
+  #toast.show { transform:translate(-50%,0); }
+
+  /* desafío */
+  .chal { display:flex; align-items:center; gap:14px; }
+  .chal .big { font-size:34px; font-weight:800; }
+  .chal .info { flex:1; font-size:15px; }
+  .chal .info b { font-variant-numeric:tabular-nums; }
+  .chal.done .big { color:var(--ok); }
+  .streak { margin-top:10px; font-size:14px; color:var(--muted); }
+  .streak b { color:var(--text); }
+  .dots { display:flex; gap:5px; margin-top:6px; }
+  .dots span { flex:1; height:8px; border-radius:4px; background:var(--track); }
+  .dots span.on { background:#f59e0b; }
+
+  /* escalera */
+  .lcfg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .lcfg label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+  .chip { padding:6px 10px; border-radius:999px; background:var(--track); font-weight:700; font-size:14px; }
+  .chip.done { background:var(--ok-bg); color:var(--ok); }
+  .chip.cur { background:var(--accent); color:var(--accent-text); }
+  .btn1 { width:100%; padding:14px; font-size:17px; font-weight:700; border:0; border-radius:12px;
+    background:var(--accent); color:var(--accent-text); cursor:pointer; margin-top:10px; }
+  .btn1.alt { background:var(--track); color:var(--text); }
+  .lstat { display:flex; justify-content:space-between; font-size:15px; margin-top:4px; }
+  .lstat b { font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); font-size:13px; }
+
+  /* gráfico */
+  #chart svg { width:100%; height:auto; display:block; }
+  .med { font-size:16px; }
 
   .podium { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end; margin-bottom:14px; }
   .step { text-align:center; }
@@ -136,6 +184,7 @@
   </header>
 
   <div class="card tuner">
+    <div id="ladderBanner"></div>
     <div id="noteBox" class="idle"><span id="note">—</span><span id="octave"></span></div>
     <div id="concert"></div>
     <div id="freq">— Hz</div>
@@ -157,24 +206,47 @@
     <div class="hold">
       <div class="pbar"><div id="pfill"></div></div>
       <div class="row"><span id="holdLabel">Tocá una nota larga</span><span id="timer">0.0 s</span></div>
-      <div id="record"></div>
+      <div class="race" id="race">
+        <div class="rbar"><div id="rfill"></div><div id="ghost"></div><div id="mticks"></div></div>
+        <div id="raceInfo"></div>
+      </div>
     </div>
 
     <button id="startBtn">Empezar</button>
     <div id="msg"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-card="desafio">
+    <h2><button class="htoggle">🎯 Desafío del día <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="challenge"></div>
+  </div>
+
+  <div class="card" data-card="escalera">
+    <h2><button class="htoggle">🪜 Escalera <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="ladder"></div>
+  </div>
+
+  <div class="card" data-card="puntajes">
     <h2>
-      <button class="htoggle" id="toggleScores" aria-expanded="true">🏆 Puntajes por nota <span id="chev">▾</span></button>
-      <button class="link" id="clearScores">Borrar</button>
+      <button class="htoggle">🏆 Puntajes por nota <span class="chev">▾</span></button>
+      <button class="link hextra" id="clearScores">Borrar</button>
     </h2>
-    <div id="scoresBody">
+    <div class="cbody">
       <div id="podium"></div>
       <div id="scores"></div>
+      <div class="muted" style="margin-top:10px">Medallas: 🥉 18 s · 🥈 30 s · 🥇 42 s · 💎 60 s</div>
+    </div>
+  </div>
+
+  <div class="card" data-card="progreso">
+    <h2><button class="htoggle">📈 Progreso <span class="chev">▾</span></button></h2>
+    <div class="cbody">
+      <select id="chartNote"></select>
+      <div id="chart"></div>
     </div>
   </div>
 </div>
+<div id="toast"></div>
 
 <dialog id="settings">
   <div class="dlg">
@@ -288,6 +360,32 @@
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const saveS = () => store(KEY_S, S);
   const saveScores = () => store(KEY_SC, scores);
+
+  // tarjetas plegadas (por defecto: escalera y progreso cerradas)
+  if (!S.collapsed) S.collapsed = { escalera: true, progreso: true, puntajes: !!S.scoresHidden };
+  delete S.scoresHidden;
+
+  // historial diario: { 'aaaa-mm-dd': { concertMidi: bestMs } }
+  const KEY_H = 'notasLargas.history', KEY_C = 'notasLargas.challenge',
+        KEY_ST = 'notasLargas.streak', KEY_L = 'notasLargas.ladder';
+  const history = load(KEY_H, {});
+  let challenge = load(KEY_C, null);            // { date, midi, target, done }
+  const streakDays = load(KEY_ST, []);          // fechas con desafío cumplido
+  const ladderBest = load(KEY_L, {});           // { claveConfig: ms }
+  const saveHistory = () => store(KEY_H, history);
+
+  const MEDALS = [
+    { ms: 18000, icon: '🥉', name: 'bronce' },
+    { ms: 30000, icon: '🥈', name: 'plata' },
+    { ms: 42000, icon: '🥇', name: 'oro' },
+    { ms: 60000, icon: '💎', name: 'diamante' }
+  ];
+  const medalFor = ms => { let m = null; for (const x of MEDALS) if (ms >= x.ms) m = x; return m; };
+  const RECORD_MIN = 5000; // la fanfarria de récord solo si el récord anterior era de 5 s o más
+
+  const dayStr = (d = new Date()) =>
+    d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
 
   const mod = (n, m) => ((n % m) + m) % m;
   const noteName = m => NOTE_NAMES[mod(m, 12)];
@@ -437,6 +535,35 @@
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch {} }
   }
 
+  // Fanfarria sutil: arpegio mayor suave sobre la nota que estás tocando
+  function playFanfare(concertMidi) {
+    ensureCtx();
+    const now = performance.now();
+    // si está sonando un pip, espera a que termine
+    const delay = Math.max(0, muteUntil - 180 - now) / 1000;
+    const t0 = ctx.currentTime + 0.02 + delay;
+    const base = concertMidi + (S.octave ? 12 : 0);
+    const steps = [0, 4, 7, 12];
+    let end = 0;
+    steps.forEach((iv, i) => {
+      const t = t0 + i * 0.11;
+      const last = i === steps.length - 1;
+      end = t + osc('sine', midiToFreq(base + iv), t, outGain, .01, last ? .45 : .32, last ? .4 : .6, last ? .35 : .08);
+    });
+    const endMs = now + (end - ctx.currentTime) * 1000 + 180;
+    muteUntil = Math.max(muteUntil, endMs);
+    if (track && track.locked) track.nextPip = Math.max(track.nextPip, endMs + 300);
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
   // ---------- Lógica de notas largas ----------
   function median(a) {
     const s = [...a].sort((x, y) => x - y);
@@ -444,7 +571,9 @@
   }
 
   function startTrack(midi, now) {
-    track = { midi, start: now, lastGood: now, locked: false, nextPip: 0 };
+    const prevBest = scores[midi] ? scores[midi].best : 0;
+    track = { midi, start: now, lastGood: now, locked: false, nextPip: 0,
+              prevBest, beat: false, medalIdx: MEDALS.filter(m => prevBest >= m.ms).length, ladderDone: false };
     renderScores();
   }
 
@@ -459,9 +588,38 @@
       scores[k] = sc;
       if (!session[k] || dur > session[k]) session[k] = dur;
       saveScores();
+      const d = dayStr();
+      history[d] = history[d] || {};
+      if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
+      saveHistory();
     }
     track = null;
     renderScores();
+    renderChart();
+  }
+
+  // logros que se disparan mientras sostenés la nota
+  function checkAchievements(held) {
+    const name = fullName(written(track.midi));
+    let party = false;
+    if (!track.beat && track.prevBest >= RECORD_MIN && held > track.prevBest) {
+      track.beat = true; party = true;
+      toast('🎉 ¡Nuevo récord en ' + name + '!');
+    }
+    while (track.medalIdx < MEDALS.length && held >= MEDALS[track.medalIdx].ms) {
+      const m = MEDALS[track.medalIdx++];
+      party = true;
+      toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '!');
+    }
+    const c = todayChallenge();
+    if (!c.done && c.midi === track.midi && held >= c.target) {
+      c.done = true; store(KEY_C, c);
+      if (!streakDays.includes(c.date)) { streakDays.push(c.date); store(KEY_ST, streakDays); }
+      party = true;
+      toast('🎯 ¡Desafío del día cumplido! 🔥 ' + streakCount() + ' días');
+      renderChallenge();
+    }
+    if (party) playFanfare(track.midi);
   }
 
   function handleReading(freq, now) {
@@ -503,7 +661,7 @@
       $('holdLabel').textContent = running ? 'Tocá una nota larga' : 'Apretá Empezar';
       $('holdLabel').classList.remove('locked');
       $('timer').textContent = '0.0 s';
-      $('record').textContent = '';
+      $('race').classList.remove('on');
       return;
     }
     const held = now - track.start;
@@ -523,8 +681,34 @@
     $('holdLabel').textContent = track.locked ? '¡En la nota!' : 'Mantené…';
     $('holdLabel').classList.toggle('locked', track.locked);
     $('timer').textContent = fmt(held);
-    const rec = scores[track.midi];
-    $('record').textContent = rec && rec.best ? 'Récord en ' + fullName(written(track.midi)) + ': ' + fmt(rec.best) : '';
+
+    checkAchievements(held);
+    if (track) updateLadder(held, now);
+    if (track) renderRace(held);
+  }
+
+  // barra de carrera: vos contra tu récord (el "fantasma") y las medallas
+  function renderRace(held) {
+    const rec = track.prevBest;
+    const next = MEDALS.find(m => m.ms > held);
+    const scaleMax = Math.max(rec * 1.12, next ? next.ms * 1.05 : held * 1.1, held * 1.05, 20000);
+    const pct = v => Math.min(100, v / scaleMax * 100) + '%';
+    $('race').classList.add('on');
+    $('rfill').style.width = pct(held);
+    $('rfill').classList.toggle('beat', track.beat);
+    const g = $('ghost');
+    if (rec > 0) { g.style.display = 'block'; g.style.left = pct(rec); } else g.style.display = 'none';
+    const key = Math.round(scaleMax);
+    if ($('mticks').dataset.k !== String(key)) {
+      $('mticks').dataset.k = key;
+      $('mticks').innerHTML = MEDALS.filter(m => m.ms <= scaleMax)
+        .map(m => `<span class="mtick" style="left:${pct(m.ms)}">${m.icon}</span>`).join('');
+    }
+    const parts = [];
+    if (rec > 0) parts.push(track.beat ? '🎉 Récord superado (' + fmt(rec) + ')' : '👻 Récord ' + fmt(rec) + ' · faltan ' + fmt(Math.max(0, rec - held)));
+    else parts.push('Primera vez en esta nota');
+    if (next) parts.push('próxima ' + next.icon + ' ' + (next.ms / 1000) + ' s');
+    $('raceInfo').textContent = parts.join(' · ');
   }
 
   // ---------- Pantalla ----------
@@ -582,21 +766,194 @@
     }
     $('podium').innerHTML = p + '</div>';
 
-    let h = '<table><thead><tr><th>#</th><th>Nota</th><th>Récord</th><th>Hoy</th></tr></thead><tbody>';
+    let h = '<table><thead><tr><th>#</th><th>Nota</th><th>Récord</th><th></th><th>Hoy</th></tr></thead><tbody>';
     keys.forEach((k, i) => {
       const sc = scores[k];
       const cur = track && track.midi === k ? ' class="cur"' : '';
       const st = i < 3 ? ` <span class="st">${STARS[i]}</span>` : '';
+      const md = medalFor(sc.best);
       h += `<tr${cur}><td class="pos">${i + 1}°${st}</td><td>${fullName(written(k))}</td><td>${fmt(sc.best)}</td>` +
-           `<td>${session[k] ? fmt(session[k]) : '—'}</td></tr>`;
+           `<td class="med">${md ? md.icon : ''}</td><td>${session[k] ? fmt(session[k]) : '—'}</td></tr>`;
     });
     $('scores').innerHTML = h + '</tbody></table>';
   }
 
-  function applyScoresVisibility() {
-    const card = $('toggleScores').closest('.card');
-    card.classList.toggle('collapsed', !!S.scoresHidden);
-    $('toggleScores').setAttribute('aria-expanded', String(!S.scoresHidden));
+  // ---------- Tarjetas plegables ----------
+  function initCards() {
+    document.querySelectorAll('.card[data-card]').forEach(card => {
+      const id = card.dataset.card;
+      const btn = card.querySelector('.htoggle');
+      const paint = () => {
+        card.classList.toggle('collapsed', !!S.collapsed[id]);
+        btn.setAttribute('aria-expanded', String(!S.collapsed[id]));
+      };
+      btn.addEventListener('click', () => { S.collapsed[id] = !S.collapsed[id]; saveS(); paint(); if (id === 'progreso') renderChart(); });
+      paint();
+    });
+  }
+
+  // ---------- Desafío del día ----------
+  function hashStr(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function todayChallenge() {
+    const d = dayStr();
+    if (challenge && challenge.date === d) return challenge;
+    // nota del día: entre las que ya practicaste (si hay 3+), si no, del registro medio (Do4–Sol5 escrito)
+    let pool = Object.keys(scores).map(Number).filter(k => scores[k].best > 0);
+    if (pool.length < 3) {
+      pool = [];
+      const sh = INSTR[S.instr].shift;
+      for (const w of [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]) pool.push(w - sh);
+    }
+    pool.sort((a, b) => a - b);
+    const midi = pool[hashStr(d) % pool.length];
+    const rec = scores[midi] ? scores[midi].best : 0;
+    let target = rec ? Math.max(rec * 1.1, rec + 1000) : 10000;
+    target = Math.ceil(target / 500) * 500;
+    challenge = { date: d, midi, target, done: false };
+    store(KEY_C, challenge);
+    return challenge;
+  }
+  function streakCount() {
+    const set = new Set(streakDays);
+    let d = dayStr();
+    if (!set.has(d)) d = addDays(d, -1);
+    let n = 0;
+    while (set.has(d)) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  function renderChallenge() {
+    const c = todayChallenge();
+    const set = new Set(streakDays);
+    let dots = '';
+    for (let i = 6; i >= 0; i--) dots += `<span class="${set.has(addDays(dayStr(), -i)) ? 'on' : ''}"></span>`;
+    const n = streakCount();
+    $('challenge').innerHTML =
+      `<div class="chal${c.done ? ' done' : ''}">` +
+        `<div class="big">${fullName(written(c.midi))}</div>` +
+        `<div class="info">${c.done ? '✅ ¡Cumplido! Volvé mañana por otro.' : `Sostené esta nota afinada <b>${fmt(c.target)}</b>`}</div>` +
+      `</div>` +
+      `<div class="streak">🔥 Racha: <b>${n} ${n === 1 ? 'día' : 'días'}</b> seguidos</div>` +
+      `<div class="dots" title="últimos 7 días">${dots}</div>`;
+  }
+
+  // ---------- Escalera ----------
+  const LADDER_STARTS = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72]; // escritas
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12];
+  if (!S.ladder) S.ladder = { start: 60, dir: 'up', secs: 8 };
+  let ladder = null; // { notes:[concert], idx, start, key }
+  const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
+  const ladderKey = () => `${S.ladder.start}|${S.ladder.dir}|${S.ladder.secs}|${S.instr}`;
+  function ladderWritten() {
+    const up = MAJOR.map(i => S.ladder.start + i);
+    return S.ladder.dir === 'updown' ? up.concat(up.slice(0, -1).reverse()) : up;
+  }
+  function renderLadder() {
+    const el = $('ladder');
+    if (!ladder) {
+      const opts = LADDER_STARTS.map(w => `<option value="${w}"${w === S.ladder.start ? ' selected' : ''}>${fullName(w)}</option>`).join('');
+      const secsOpts = [4, 6, 8, 10, 12, 15, 18, 20, 25, 30].map(s => `<option value="${s}"${s === S.ladder.secs ? ' selected' : ''}>${s} s</option>`).join('');
+      const best = ladderBest[ladderKey()];
+      el.innerHTML =
+        `<div class="lcfg">` +
+          `<label>Escala mayor desde<select id="lStart">${opts}</select></label>` +
+          `<label>Cada nota<select id="lSecs">${secsOpts}</select></label>` +
+        `</div>` +
+        `<div class="seg" id="lDir" style="margin-top:8px">` +
+          `<button data-v="up" class="${S.ladder.dir === 'up' ? 'sel' : ''}">Subir</button>` +
+          `<button data-v="updown" class="${S.ladder.dir === 'updown' ? 'sel' : ''}">Subir y bajar</button>` +
+        `</div>` +
+        `<div class="chips">${ladderWritten().map(w => `<span class="chip">${fullName(w)}</span>`).join('')}</div>` +
+        `<div class="lstat"><span>Mejor tiempo</span><b>${best ? fmtLong(best) : '—'}</b></div>` +
+        `<button class="btn1" id="lGo">Empezar escalera</button>`;
+      $('lStart').onchange = e => { S.ladder.start = Number(e.target.value); saveS(); renderLadder(); };
+      $('lSecs').onchange = e => { S.ladder.secs = Number(e.target.value); saveS(); renderLadder(); };
+      $('lDir').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.ladder.dir = b.dataset.v; saveS(); renderLadder(); };
+      $('lGo').onclick = startLadder;
+      $('ladderBanner').classList.remove('on');
+      return;
+    }
+    const ws = ladderWritten();
+    el.innerHTML =
+      `<div class="chips">${ws.map((w, i) => `<span class="chip ${i < ladder.idx ? 'done' : i === ladder.idx ? 'cur' : ''}">${fullName(w)}</span>`).join('')}</div>` +
+      `<div class="lstat"><span>Tiempo</span><b id="lTime">0.0 s</b></div>` +
+      `<div class="lstat"><span>Mejor tiempo</span><b>${ladderBest[ladder.key] ? fmtLong(ladderBest[ladder.key]) : '—'}</b></div>` +
+      `<button class="btn1 alt" id="lStop">Abandonar</button>`;
+    $('lStop').onclick = () => { ladder = null; renderLadder(); };
+    $('ladderBanner').classList.add('on');
+    $('ladderBanner').textContent = `🪜 Tocá ${fullName(ws[ladder.idx])} · ${S.ladder.secs} s  (${ladder.idx + 1}/${ws.length})`;
+  }
+  async function startLadder() {
+    if (!running) { await start(); if (!running) return; }
+    const sh = INSTR[S.instr].shift;
+    ladder = { notes: ladderWritten().map(w => w - sh), idx: 0, start: performance.now(), key: ladderKey() };
+    if (track) track.ladderDone = true; // la nota que ya venías tocando no cuenta
+    renderLadder();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function updateLadder(held, now) {
+    if (!ladder) return;
+    const t = $('lTime'); if (t) t.textContent = fmtLong(now - ladder.start);
+    if (track.ladderDone || track.midi !== ladder.notes[ladder.idx]) return;
+    // cuenta desde que empezó la escalera, no antes
+    if (now - Math.max(track.start, ladder.start) < S.ladder.secs * 1000) return;
+    track.ladderDone = true;
+    ladder.idx++;
+    if (ladder.idx >= ladder.notes.length) {
+      const total = now - ladder.start;
+      const prev = ladderBest[ladder.key];
+      const rec = !prev || total < prev;
+      if (rec) { ladderBest[ladder.key] = total; store(KEY_L, ladderBest); }
+      toast(rec ? `🏁 ¡Escalera en ${fmtLong(total)}! Nuevo récord` : `🏁 Escalera completa en ${fmtLong(total)}`);
+      playFanfare(track.midi);
+      ladder = null;
+    } else {
+      toast('✔ ' + fullName(written(track.midi)) + ' — ahora ' + fullName(written(ladder.notes[ladder.idx])));
+    }
+    renderLadder();
+  }
+
+  // ---------- Gráfico de progreso ----------
+  function renderChart() {
+    if (S.collapsed.progreso) return;
+    const days = Object.keys(history).sort();
+    const notes = new Set();
+    for (const d of days) for (const k of Object.keys(history[d])) notes.add(Number(k));
+    const sel = $('chartNote');
+    const list = [...notes].sort((a, b) => a - b);
+    if (!list.length) {
+      sel.style.display = 'none';
+      $('chart').innerHTML = '<div class="empty">Cuando practiques algunos días vas a ver acá cómo mejora tu récord en cada nota.</div>';
+      return;
+    }
+    sel.style.display = '';
+    if (!list.includes(Number(S.chartNote))) S.chartNote = list.reduce((a, b) => (scores[b] && scores[a] && scores[b].best > scores[a].best) ? b : a);
+    sel.innerHTML = list.map(k => `<option value="${k}"${k === Number(S.chartNote) ? ' selected' : ''}>${fullName(written(k))}</option>`).join('');
+    const k = Number(S.chartNote);
+    const pts = days.filter(d => history[d][k]).map(d => ({ d, v: history[d][k] / 1000 }));
+
+    const W = 340, H = 190, L = 34, R = 12, T = 14, B = 26;
+    const maxV = Math.max(20, ...pts.map(p => p.v)) * 1.12;
+    const x = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
+    const y = v => T + (1 - v / maxV) * (H - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Récord diario en ${fullName(written(k))}">`;
+    // grilla
+    const step = maxV > 60 ? 20 : 10;
+    for (let v = 0; v <= maxV; v += step)
+      s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>` +
+           `<text x="${L - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${v}s</text>`;
+    // medallas
+    for (const m of MEDALS) if (m.ms / 1000 <= maxV)
+      s += `<line x1="${L}" x2="${W - R}" y1="${y(m.ms / 1000)}" y2="${y(m.ms / 1000)}" stroke="var(--muted)" stroke-dasharray="3 4" stroke-width="1" opacity=".6"/>` +
+           `<text x="${L + 3}" y="${y(m.ms / 1000) - 3}" font-size="11" text-anchor="start">${m.icon}</text>`;
+    // línea y puntos
+    if (pts.length > 1) s += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p, i) => x(i) + ',' + y(p.v)).join(' ')}"/>`;
+    pts.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === pts.length - 1 ? 4.5 : 3}" fill="var(--accent)" stroke="var(--card)" stroke-width="1.5"/>`; });
+    const last = pts[pts.length - 1];
+    s += `<text x="${Math.min(x(pts.length - 1), W - R - 20)}" y="${y(last.v) - 9}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--text)">${last.v.toFixed(1)}s</text>`;
+    const lbl = d => d.slice(8) + '/' + d.slice(5, 7);
+    s += `<text x="${x(0)}" y="${H - 8}" font-size="10" text-anchor="${pts.length === 1 ? 'middle' : 'start'}" fill="var(--muted)">${lbl(pts[0].d)}</text>`;
+    if (pts.length > 1) s += `<text x="${x(pts.length - 1)}" y="${H - 8}" font-size="10" text-anchor="end" fill="var(--muted)">${lbl(last.d)}</text>`;
+    $('chart').innerHTML = s + '</svg>';
   }
 
   // ---------- Loop ----------
@@ -688,7 +1045,7 @@
     el.value = S[key];
     el.addEventListener('change', () => { S[key] = num ? Number(el.value) : el.value; saveS(); after && after(); });
   }
-  bindSelect('instr', 'instr', false, () => { renderScores(); });
+  bindSelect('instr', 'instr', false, () => { renderScores(); renderChallenge(); if (!ladder) renderLadder(); renderChart(); });
   bindSelect('a4', 'a4', true);
   bindSelect('timbre', 'timbre', false);
 
@@ -732,19 +1089,22 @@
 
   $('startBtn').addEventListener('click', () => running ? stop() : start());
   $('clearScores').addEventListener('click', () => {
-    if (!confirm('¿Borrar todos los puntajes guardados?')) return;
-    for (const k of Object.keys(scores)) delete scores[k];
-    for (const k of Object.keys(session)) delete session[k];
-    saveScores(); renderScores();
+    if (!confirm('¿Borrar todos los puntajes, medallas y el historial del gráfico? (La racha del desafío se mantiene.)')) return;
+    for (const o of [scores, session, history]) for (const k of Object.keys(o)) delete o[k];
+    saveScores(); saveHistory(); renderScores(); renderChart();
   });
+  $('chartNote').addEventListener('change', e => { S.chartNote = Number(e.target.value); saveS(); renderChart(); });
 
-  $('toggleScores').addEventListener('click', () => {
-    S.scoresHidden = !S.scoresHidden; saveS(); applyScoresVisibility();
-  });
+  // si la app queda abierta y cambia el día, renueva el desafío
+  setInterval(() => { if (challenge && challenge.date !== dayStr()) renderChallenge(); }, 60000);
 
   applyTheme();
-  applyScoresVisibility();
+  initCards();
+  saveS();
   renderScores();
+  renderChallenge();
+  renderLadder();
+  renderChart();
   updateHold(performance.now());
 
   // expuesto solo para pruebas
