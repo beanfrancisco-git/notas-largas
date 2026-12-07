@@ -79,6 +79,7 @@
   .hold .row { display:flex; justify-content:space-between; margin-top:8px; font-size:15px; }
   #holdLabel { color:var(--muted); }
   #holdLabel.locked { color:var(--ok); font-weight:700; }
+  #holdLabel.last, #timer.last { color:var(--gold); font-weight:700; }
   #timer { font-weight:700; font-variant-numeric:tabular-nums; }
   #record { font-size:13px; color:var(--muted); margin-top:4px; text-align:right; min-height:16px; }
 
@@ -785,9 +786,12 @@
     renderScores();
   }
 
+  let lastNote = null; // última nota hecha, se muestra unos segundos en lugar de "Tocá una nota larga"
+  const LAST_SHOW_MS = 3000;
   function endTrack() {
     if (!track) return;
     const dur = track.lastGood - track.start;
+    if (dur >= MIN_RECORD) lastNote = { midi: track.midi, dur, rec: dur > (track.prevBest || 0), at: performance.now() };
     if (dur >= MIN_RECORD) {
       const k = track.midi;
       const sc = scores[k] || { best: 0, count: 0 };
@@ -948,9 +952,13 @@
     if (!track) {
       $('pfill').style.width = '0%';
       $('pfill').classList.remove('locked');
-      $('holdLabel').textContent = running ? 'Tocá una nota larga' : 'Apretá Empezar';
+      const showLast = running && lastNote && now - lastNote.at < LAST_SHOW_MS;
+      $('holdLabel').textContent = showLast ? `Última: ${fullName(written(lastNote.midi))}${lastNote.rec ? ' 🏆' : ''}`
+        : running ? 'Tocá una nota larga' : 'Apretá Empezar';
       $('holdLabel').classList.remove('locked');
-      $('timer').textContent = '0.0 s';
+      $('holdLabel').classList.toggle('last', !!showLast);
+      $('timer').textContent = showLast ? fmt(lastNote.dur) : '0.0 s';
+      $('timer').classList.toggle('last', !!showLast);
       $('race').classList.remove('on');
       if (chalMode) renderChalBanner(0);
       return;
@@ -969,6 +977,7 @@
     const pct = track.locked ? 100 : Math.min(100, held / holdMs * 100);
     $('pfill').style.width = pct + '%';
     $('pfill').classList.toggle('locked', track.locked);
+    $('holdLabel').classList.remove('last'); $('timer').classList.remove('last');
     $('holdLabel').textContent = track.locked ? '¡En la nota!' : 'Mantené…';
     $('holdLabel').classList.toggle('locked', track.locked);
     $('timer').textContent = fmt(held);
