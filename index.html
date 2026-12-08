@@ -156,6 +156,9 @@
   .dots span { flex:1; height:8px; border-radius:4px; background:var(--track); }
   .dots span.on { background:#f59e0b; }
 
+  .exwipe { display:flex; flex-direction:column; gap:6px; }
+  .exwipe button { width:100%; color:var(--bad); border-color:var(--bad); display:flex; justify-content:space-between; }
+  .exwipe small { color:var(--muted); font-weight:600; }
   /* saltos */
   #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
     text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
@@ -537,6 +540,16 @@
     </div>
 
     <div class="set danger">
+      <div class="top"><span>Borrar un ejercicio</span></div>
+      <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra el avance de ese ejercicio y resta los puntos que ganaste con él.</div>
+      <div class="exwipe">
+        <button class="btn2" data-ex="note">🗑 Ataques</button>
+        <button class="btn2" data-ex="iv">🗑 Intervalos</button>
+        <button class="btn2" data-ex="jump">🗑 Saltos</button>
+      </div>
+    </div>
+
+    <div class="set danger">
       <div class="top"><span>Empezar de cero</span></div>
       <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra puntajes, récords, nivel, puntos, racha y saltos. Tus ajustes se mantienen.</div>
       <button class="btn2" id="wipeAll" style="width:100%;color:var(--bad);border-color:var(--bad)">🗑 Borrar todo el historial</button>
@@ -648,9 +661,10 @@
   const iconOf = lvl => { let t = '🌱'; for (const [l] of TITLES) if (lvl >= l && TITLE_ICONS[l]) t = TITLE_ICONS[l]; return t; };
   const titleOf = lvl => { let t = TITLES[0][1]; for (const [l, n] of TITLES) if (lvl >= l) t = n; return t; };
   let lastLevelRender = 0;
-  function addPoints(p, quiet) {
+  function addPoints(p, quiet, ex) {
     const before = levelInfo(P.total).lvl;
     P.total += p;
+    if (ex) { if (!P.ex) P.ex = {}; P.ex[ex] = (P.ex[ex] || 0) + p; }   // puntos ganados en cada ejercicio
     const d = dayStr();
     P.byDay[d] = (P.byDay[d] || 0) + p;
     const after = levelInfo(P.total).lvl;
@@ -1548,7 +1562,7 @@
       }
     }
     const pts = jumpPoints(L.notes.length, L.secs) + PTS.attackBonus[L.lvl] + (rec && prev ? PTS.ladderBest : 0);
-    addPoints(pts);
+    addPoints(pts, false, 'jump');
     playFanfare(L.notes[L.notes.length - 1]);
     jumpEnd = { total, rec, prev, pts, n, tries: L.tries };
     (L.timers || []).forEach(clearTimeout);
@@ -1798,7 +1812,7 @@
       ps.forEach(p => delete P.attacks[p.key]);
       P.attackCycle[ck] = cycle + 1; restarted = true;
     }
-    addPoints(pts);
+    addPoints(pts, false, atk.kind);
     const doneNeed = atk.need, R = roundInfo(atk.kind, atk.lvl);
     playFanfare(atk.kind === 'iv' ? atk.target2 : atk.target);
     $('aEndTitle').textContent = `¡${doneNeed} ${atk.kind === 'iv' ? 'intervalos afinados' : 'ataques afinados'} seguidos!`;
@@ -2060,6 +2074,31 @@
     [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     location.reload();
   });
+  const EX_NAMES = { note: 'Ataques', iv: 'Intervalos', jump: 'Saltos' };
+  function renderExWipe() {
+    document.querySelectorAll('.exwipe button').forEach(b => {
+      const n = (P.ex || {})[b.dataset.ex] || 0;
+      b.innerHTML = `<span>🗑 Borrar ${EX_NAMES[b.dataset.ex]}</span><small>${n ? '−' + n + ' pts' : 'sin puntos'}</small>`;
+    });
+  }
+  document.querySelectorAll('.exwipe button').forEach(b => b.addEventListener('click', () => {
+    const ex = b.dataset.ex, name = EX_NAMES[ex], pts = Math.min(P.total, (P.ex || {})[ex] || 0);
+    if (!confirm(`¿Borrar todo el historial de ${name}? Se pierde el avance de las rondas${ex === 'jump' ? ' y los récords de tiempo' : ''} y se restan ${pts} puntos. No se puede deshacer.`)) return;
+    if (ex === 'jump') {
+      P.jumpReps = {}; P.ladders = {};
+      for (const k of Object.keys(ladderBest)) delete ladderBest[k];
+      store(KEY_L, ladderBest);
+    } else {
+      for (const k of Object.keys(P.attacks)) if (k.startsWith('iv2|') === (ex === 'iv')) delete P.attacks[k];
+      for (const k of Object.keys(P.attackCycle || {})) if (k.startsWith(ex + '|')) delete P.attackCycle[k];
+    }
+    P.total -= pts;
+    if (P.ex) P.ex[ex] = 0;
+    savePoints();
+    renderLevel(); renderLadder(); renderAttack(); renderExWipe();
+    toast(`🗑 Historial de ${name} borrado${pts ? ' · −' + pts + ' puntos' : ''}`);
+  }));
+  $('openSettings').addEventListener('click', renderExWipe);
   $('testPip').addEventListener('click', () => playPip(track ? track.midi : 67)); // Sol4 real
 
   $('startBtn').addEventListener('click', () => running ? stop() : start());
@@ -2098,6 +2137,25 @@
   if (!P.dia400) {
     const n = Object.values(P.medals).filter(v => v >= 4).length;
     P.total += n * (400 - 250); P.dia400 = 1; savePoints();
+  }
+  if (!P.ex) {
+    const ex = { note: 0, iv: 0, jump: 0 };
+    const cyc = P.attackCycle || {};
+    for (const kind of ['note', 'iv']) for (const lvl of Object.keys(ATK_LEVELS)) {
+      const ps = patternsOf(kind, lvl), c = cyc[kind + '|' + lvl] || 0;
+      const run = n => { let s = 0; for (let i = 0; i < n; i++) s += PTS.streak(Math.min(ATK_MAX, ATK_START + i)) + PTS.attackBonus[lvl]; return s; };
+      const full = run(ATK_MAX - ATK_START + 1);
+      ps.forEach(p => {
+        const n = doneOf(p.key);
+        ex[kind] += c * full + run(n) + (c || n ? PTS.attackNew : 0);
+      });
+    }
+    for (const [k, v] of Object.entries(P.ladders || {})) {
+      const parts = k.split('|'), lvl = JUMP_LV[parts[1]] ? parts[1] : null;
+      const secs = Number(parts[lvl ? 3 : 2]) || 4, n = v === true ? 1 : Number(v) || 0;
+      ex.jump += n * (jumpPoints(lvl ? JUMP_LV[lvl].len : 5, secs) + (lvl ? PTS.attackBonus[lvl] : 0));
+    }
+    P.ex = ex; savePoints();
   }
   applyDecay();
   renderLevel();
