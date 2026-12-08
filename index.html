@@ -562,7 +562,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-07a';
+  const APP_VERSION = '2026-12-07b';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -652,7 +652,8 @@
     streak: n => 10 * n * (n + 1) / 2, // ataques e intervalos: racha de 3 → 60, 4 → 100 … 8 → 360
     attackNew: 50,               // extra la primera vez que lográs esa nota o ese intervalo
     attackBonus: { facil: 0, medio: 50, dificil: 100 }, // extra por categoría
-    challenge: 75,            // desafío del día
+    challenge: 75,
+    ivMult: 3,                // Intervalos es más difícil: todo vale el triple            // desafío del día
     ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
     ladderBest: 25            // mejorar tu tiempo en una escalera
   };
@@ -1009,7 +1010,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇💎 Medallas +${PTS.medals.join(' / +')}<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: cuanto más larga la serie, más puntos (3 notas de 4 s +150, 5 notas +250…); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques y 🎵 Intervalos, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota o intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (también en Saltos)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
+        `<br>🥉🥈🥇💎 Medallas +${PTS.medals.join(' / +')}<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: cuanto más larga la serie, más puntos (3 notas de 4 s +150, 5 notas +250…); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 3 seguidos +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300; también en Saltos)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1818,7 +1819,7 @@
     if (!P.attackCycle) P.attackCycle = {};
     const ck = atk.kind + '|' + atk.lvl, cycle = P.attackCycle[ck] || 0;
     // cuanto más larga la racha, más puntos (+50 la primera vez que lográs un patrón)
-    const pts = PTS.streak(atk.need) + (n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl];
+    const pts = (PTS.streak(atk.need) + (n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl]) * (atk.kind === 'iv' ? PTS.ivMult : 1);
     // ¿completaste toda la categoría en 8 seguidos? → vuelve a empezar desde 3 (los puntos quedan)
     const ps = patternsOf(atk.kind, atk.lvl);
     let restarted = false;
@@ -2161,7 +2162,7 @@
       const full = run(ATK_MAX - ATK_START + 1);
       ps.forEach(p => {
         const n = doneOf(p.key);
-        ex[kind] += c * full + run(n) + (c || n ? PTS.attackNew : 0);
+        ex[kind] += (c * full + run(n) + (c || n ? PTS.attackNew : 0)) * (kind === 'iv' ? PTS.ivMult : 1);
       });
     }
     for (const [k, v] of Object.entries(P.ladders || {})) {
@@ -2169,7 +2170,11 @@
       const secs = Number(parts[lvl ? 3 : 2]) || 4, n = v === true ? 1 : Number(v) || 0;
       ex.jump += n * (jumpPoints(lvl ? JUMP_LV[lvl].len : 5, secs) + (lvl ? PTS.attackBonus[lvl] : 0));
     }
-    P.ex = ex; savePoints();
+    P.ex = ex; P.iv3 = 1; savePoints();   // la estimación ya cuenta Intervalos al triple
+  }
+  if (!P.iv3) {
+    const extra = (P.ex.iv || 0) * (PTS.ivMult - 1); P.total += extra; P.ex.iv = (P.ex.iv || 0) + extra;
+    P.iv3 = 1; savePoints();
   }
   applyDecay();
   renderLevel();
