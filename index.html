@@ -1359,8 +1359,7 @@
           if (!isR(J.from) && w !== J.from) continue;
           if (!isR(J.dir) && d !== J.dir) continue;
           const b = w + (d === 'up' ? iv : -iv);
-          const nat = x => [0, 2, 4, 5, 7, 9, 11].includes(mod(x, 12));
-          if (b >= LV.lo && b <= LV.hi && (J.lvl !== 'facil' || (nat(w) && nat(b)))) opts.push([w, d]);
+          if (b >= LV.lo && b <= LV.hi && true) opts.push([w, d]);
         }
         [from, dir] = opts.length ? rnd(opts) : [isR(J.from) ? LV.lo : J.from, isR(J.dir) ? 'up' : J.dir];
       }
@@ -1540,6 +1539,14 @@
     const n = (P.ladders[L.key] === true ? 1 : (P.ladders[L.key] || 0)) + 1;
     P.ladders[L.key] = n;
     if (L.pat) P.jumpReps[L.pat] = repsOf(L.pat) + 1;
+    {
+      // todos los intervalos de la dificultad completados con 10 saltos → vuelven a empezar
+      const LV = JUMP_LV[L.lvl], top = (10 - LV.reps[0]) / 2;
+      if (LV.ivs.every(d => repsOf(`j|${L.lvl}|${d}`) > top)) {
+        Object.keys(P.jumpReps).filter(k => k.startsWith(`j|${L.lvl}|`)).forEach(k => delete P.jumpReps[k]);
+        setTimeout(() => toast(`🔄 ¡Completaste todos los saltos de ${LEVELS[L.lvl]} al máximo! Vuelven a empezar`), 1500);
+      }
+    }
     const pts = jumpPoints(L.notes.length, L.secs) + PTS.attackBonus[L.lvl] + (rec && prev ? PTS.ladderBest : 0);
     addPoints(pts);
     playFanfare(L.notes[L.notes.length - 1]);
@@ -1624,12 +1631,12 @@
   // Intervalos: la app toca dos notas; atacá la primera afinada y saltá a la segunda (400 ms para afinar),
   // 3 veces seguidas.
   const ATK_LEVELS = {
-    facil:  { name: 'Fácil',      desc: 'Do4 a Do5',              notes: [60, 62, 64, 65, 67, 69, 70, 71, 72] },
+    facil:  { name: 'Fácil',      desc: 'Do4 a Do5 (13 notas)',   notes: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72] },
     medio:  { name: 'Intermedio', desc: 'Sol3–Si3 y Do♯5–Mi5',    notes: [55, 56, 57, 58, 59, 73, 74, 75, 76] },
     dificil:{ name: 'Difícil',    desc: 'Fa♯3 y Fa5–Do6',         notes: [54, 77, 78, 79, 80, 81, 82, 83, 84] }
   };
   const IV_LEVELS = {
-    facil:  { name: 'Fácil',      desc: '2da a 5ta, Do4–Do5',        ivs: [2, 3, 4, 5, 7],           lo: 60, hi: 72, nat: true },
+    facil:  { name: 'Fácil',      desc: '2da a 5ta, Do4–Do5',        ivs: [2, 3, 4, 5, 7],           lo: 60, hi: 72 },
     medio:  { name: 'Intermedio', desc: 'Hasta la octava, Sol3–Mi5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76 },
     dificil:{ name: 'Difícil',    desc: '5ta a 10ma, Fa♯3–Do6',      ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],   lo: 54, hi: 84 }
   };
@@ -1650,7 +1657,7 @@
         : 'La app toca una nota: atacala afinada. Todas las notas empiezan en <b>3 seguidos</b>; cuando completás todas, la ronda siguiente pide uno más, hasta 8. Cuenta lo primero que suena.') + `</div>` +
       `<div class="seg" id="${p}Lvl">` + Object.entries(LV).map(([k, v]) =>
         `<button data-v="${k}" class="${k === L ? 'sel' : ''}">${v.name}</button>`).join('') + `</div>` +
-      `<div class="lstat" style="margin-top:10px"><span>${LV[L].desc}</span><b>${R.maxed ? '🏆 todo en 8 seguidos' : `Ronda de ${R.need}: ${R.done}/${R.total}`}</b></div>` +
+      `<div class="lstat" style="margin-top:10px"><span>${LV[L].desc}</span><b>Ronda de ${R.need}: ${R.done}/${R.total}${(P.attackCycle || {})[kind + '|' + L] ? ` · vuelta ${P.attackCycle[kind + '|' + L] + 1}` : ''}</b></div>` +
       `<button class="btn1" id="${p}Go">${iv ? 'Empezar intervalos' : 'Empezar ataques'}</button>`;
     $(p + 'Lvl').onclick = e => { const b = e.target.closest('button'); if (b) { st.lvl = b.dataset.v; saveS(); renderAttackCard(kind); } };
     $(p + 'Go').onclick = () => startAttack(kind);
@@ -1682,7 +1689,7 @@
     const sh = INSTR[S.instr].shift;
     const ps = patternsOf(atk.kind, atk.lvl);
     const m = Math.min(...ps.map(p => doneOf(p.key)));
-    let pool = ATK_START + m >= ATK_MAX ? ps : ps.filter(p => doneOf(p.key) === m);   // los de la ronda actual
+    let pool = ps.filter(p => doneOf(p.key) === m);   // los de la ronda actual (también en la de 8)
     if (pool.length > 1) pool = pool.filter(p => p.key !== atk.key);
     const pat = rnd(pool);
     atk.key = pat.key;
@@ -1780,8 +1787,17 @@
     const key = atk.key;
     const n = doneOf(key) + 1;                     // cuántas veces completaste este patrón
     P.attacks[key] = n;
-    // cuanto más larga la racha, más puntos
-    const pts = PTS.streak(atk.need) + (n === 1 ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl];
+    if (!P.attackCycle) P.attackCycle = {};
+    const ck = atk.kind + '|' + atk.lvl, cycle = P.attackCycle[ck] || 0;
+    // cuanto más larga la racha, más puntos (+50 la primera vez que lográs un patrón)
+    const pts = PTS.streak(atk.need) + (n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl];
+    // ¿completaste toda la categoría en 8 seguidos? → vuelve a empezar desde 3 (los puntos quedan)
+    const ps = patternsOf(atk.kind, atk.lvl);
+    let restarted = false;
+    if (ps.every(p => doneOf(p.key) > ATK_MAX - ATK_START)) {
+      ps.forEach(p => delete P.attacks[p.key]);
+      P.attackCycle[ck] = cycle + 1; restarted = true;
+    }
     addPoints(pts);
     const doneNeed = atk.need, R = roundInfo(atk.kind, atk.lvl);
     playFanfare(atk.kind === 'iv' ? atk.target2 : atk.target);
@@ -1789,9 +1805,9 @@
     $('aEndNote').textContent = atk.kind === 'iv' ? `${fullName(atk.w)} → ${fullName(atk.w2)}` : fullName(atk.w);
     $('aEndNote').style.fontSize = atk.kind === 'iv' ? '40px' : '64px';
     $('aEndPts').style.whiteSpace = 'pre-line';
-    $('aEndPts').textContent = `+${pts} puntos` + (n === 1 ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
-      (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : ' · ¡racha máxima!') +
-      (R.maxed ? '' : `\nRonda de ${R.need} seguidos: ${R.done}/${R.total}`);
+    $('aEndPts').textContent = `+${pts} puntos` + (n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
+      (restarted ? `\n🔄 ¡Completaste toda la categoría en 8 seguidos! Vuelve a empezar desde 3 (vuelta ${cycle + 2})`
+        : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nRonda de ${R.need} seguidos: ${R.done}/${R.total}`);
     setTimeout(() => { if (atk && atk.done) { $('aPlay').style.display = 'none'; $('aEnd').style.display = ''; } }, 500);
   }
   function renderAtkView() {
