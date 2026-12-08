@@ -581,7 +581,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08f';
+  const APP_VERSION = '2026-12-08g';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1784,7 +1784,7 @@
     dificil:{ name: 'Difícil',    desc: 'Fa♯3 y Fa5–Do6',         notes: [54, 77, 78, 79, 80, 81, 82, 83, 84] }
   };
   const IV_LEVELS = {
-    facil:  { name: 'Fácil',      desc: '2da a 5ta, Do4–Do5',        ivs: [2, 3, 4, 5, 7],           lo: 60, hi: 72 },
+    facil:  { name: 'Fácil',      desc: 'Todos (2da menor a octava), Do4–Do5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 60, hi: 72 },
     medio:  { name: 'Intermedio', desc: 'Hasta la octava, Sol3–Mi5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76 },
     dificil:{ name: 'Difícil',    desc: '5ta a 10ma, Fa♯3–Do6',      ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],   lo: 54, hi: 84 }
   };
