@@ -560,6 +560,20 @@
 <script>
 (() => {
   'use strict';
+  // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
+  // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
+  const APP_VERSION = '2026-12-07a';
+  async function checkUpdate() {
+    try {
+      const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
+      const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
+      if (!m || m[1] === APP_VERSION) return;
+      if (typeof running !== 'undefined' && running) return;   // no cortar una práctica
+      location.replace(location.pathname + '?v=' + m[1]);
+    } catch (e) {}
+  }
+  setTimeout(checkUpdate, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   const $ = id => document.getElementById(id);
 
   // ---------- Constantes ----------
