@@ -159,6 +159,12 @@
   .exwipe { display:flex; flex-direction:column; gap:6px; }
   .exwipe button { width:100%; color:var(--bad); border-color:var(--bad); display:flex; justify-content:space-between; }
   .exwipe small { color:var(--muted); font-weight:600; }
+  /* afinación: rojo abajo si está baja, arriba si está alta */
+  .tint::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1;
+    background:
+      linear-gradient(to top, rgb(229 57 53 / calc(var(--lo, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--lo, 0) * 35%)),
+      linear-gradient(to bottom, rgb(229 57 53 / calc(var(--hi, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--hi, 0) * 35%)); }
+  #atkView.tint::after, #jumpView.tint::after { position:fixed; }
   /* saltos */
   #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
     text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
@@ -320,7 +326,7 @@
     <button class="icon-btn" id="openSettings" aria-label="Ajustes">⚙</button>
   </header>
 
-  <div class="card tuner">
+  <div class="card tuner tint" id="tunerCard">
     <button class="corner" id="lvlChip" aria-label="Ver nivel"></button>
     <button class="corner" id="chalChip" aria-label="Desafío del día">🎯</button>
     <div id="chalBanner"><span id="chalText"></span><button id="chalExit" aria-label="Salir del desafío">✕</button></div>
@@ -409,7 +415,7 @@
 </div>
 <div id="toast"></div>
 
-<div id="atkView" role="dialog" aria-label="Ataques">
+<div id="atkView" class="tint" role="dialog" aria-label="Ataques">
   <div class="jtop"><span id="aCount"></span><button class="btn2" id="aExit">✕ Salir</button></div>
   <div id="aPlay">
     <div class="muted" style="margin-top:8px" id="aTop"></div>
@@ -437,7 +443,7 @@
   </div>
 </div>
 
-<div id="jumpView" role="dialog" aria-label="Saltos">
+<div id="jumpView" class="tint" role="dialog" aria-label="Saltos">
   <div class="jtop"><span id="jCount"></span><button class="btn2" id="jExit">✕ Salir</button></div>
   <div id="jPlay">
     <div class="muted" style="margin-top:8px">Ahora</div>
@@ -572,7 +578,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08c';
+  const APP_VERSION = '2026-12-08d';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -658,7 +664,7 @@
   const PTS = {
     newNote: 20,              // primera vez que sostenés una nota 5 s
     perSecond: 5,             // por cada segundo que superás tu mejor marca (desde los 5 s)
-    medals: [50, 100, 150, 800], // 🥉 🥈 🥇 una vez por nota; 💎 cada vez que llegás
+    medals: [75, 150, 300, 800], // 🥉 🥈 🥇 una vez por día en cada nota; 💎 cada vez que llegás
     streak: n => 10 * n * (n + 1) / 2, // ataques e intervalos: racha de 3 → 60, 4 → 100 … 8 → 360
     attackNew: 50,               // extra la primera vez que lográs esa nota o ese intervalo
     attackBonus: { facil: 0, medio: 50, dificil: 100 }, // extra por categoría
@@ -876,6 +882,7 @@
   }
 
   // Fanfarria sutil: arpegio mayor suave sobre la nota que estás tocando
+  let fanfareUntil = 0;
   function playFanfare(concertMidi) {
     ensureCtx();
     const now = performance.now();
@@ -892,6 +899,7 @@
     });
     const endMs = now + (end - ctx.currentTime) * 1000 + 180;
     muteUntil = Math.max(muteUntil, endMs);
+    fanfareUntil = endMs;
     if (track && track.locked) track.nextPip = Math.max(track.nextPip, endMs + 300);
   }
 
@@ -917,7 +925,7 @@
   function startTrack(midi, now) {
     const prevBest = scores[midi] ? scores[midi].best : 0;
     track = { midi, start: now, lastGood: now, locked: false, nextPip: 0,
-              prevBest, beat: false, medalIdx: MEDALS.filter(m => prevBest >= m.ms).length, ladderDone: false,
+              prevBest, beat: false, medalIdx: 0, ladderDone: false,
               pts: 0 };
     $('ptsNote').textContent = '+0'; $('ptsMult').innerHTML = '';
     renderScores();
@@ -1026,7 +1034,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota + 100 por cada segundo arriba de 2 (3 notas de 2 s +300, 5 notas de 4 s +700, 11 notas de 6 s +1500); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 3 seguidos +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota + 100 por cada segundo arriba de 2 (3 notas de 2 s +300, 5 notas de 4 s +700, 11 notas de 6 s +1500); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 3 seguidos +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1060,15 +1068,22 @@
       track.beat = true; party = true;
       toast('🎉 ¡Nuevo récord en ' + name + '!');
     }
+    const today = dayStr();
+    if (!P.medalDay || P.medalDay.date !== today) P.medalDay = { date: today, got: {} };
     while (track.medalIdx < MEDALS.length && held >= MEDALS[track.medalIdx].ms) {
       const i = track.medalIdx++, m = MEDALS[i];
-      party = true;
-      const dia = i === MEDALS.length - 1;   // el diamante paga cada vez
-      if ((P.medals[k] || 0) <= i || dia) {   // esta medalla todavía no dio puntos en esta nota
-        P.medals[k] = Math.max(P.medals[k] || 0, i + 1);
+      const dia = i === MEDALS.length - 1;            // el diamante paga cada vez
+      const isNew = (P.medals[k] || 0) <= i;           // primera vez en esta nota → con sonido
+      const paidToday = (P.medalDay.got[k] || 0) > i;  // las otras pagan una vez por día
+      P.medalDay.got[k] = Math.max(P.medalDay.got[k] || 0, i + 1);
+      if (isNew) {
+        P.medals[k] = i + 1; party = true;
         toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '! +' + PTS.medals[i]);
         track.pts += PTS.medals[i]; addPoints(PTS.medals[i]);
-      } else toast(m.icon + ' Medalla de ' + m.name + ' en ' + name);
+      } else if (dia || !paidToday) {
+        toast(m.icon + ' ' + m.name[0].toUpperCase() + m.name.slice(1) + ' de hoy en ' + name + ' +' + PTS.medals[i]);
+        track.pts += PTS.medals[i]; addPoints(PTS.medals[i]);
+      }
     }
     const c = todayChallenge();
     if (!c.done && c.type === 'nota' && c.midi === track.midi && held >= c.target) {
@@ -1129,7 +1144,12 @@
     const held = now - track.start;
     const holdMs = S.hold * 1000;
     const intMs = Math.max(S.interval * 1000, S.pipLen * 1000 + 500); // nunca se pisan dos pips
+    checkAchievements(held);
+    if (!track) return;
     if (atk || ladder) { /* en ataques y saltos no suenan pips */ }
+    else if (track.locked && now >= track.nextPip && now < fanfareUntil + 400) {
+      track.nextPip = Math.max(track.nextPip + intMs, now + intMs * 0.5);   // la fanfarria reemplaza este pip
+    }
     else if (!track.locked && held >= holdMs) {
       track.locked = true;
       playPip(track.midi);
@@ -1146,7 +1166,6 @@
     $('holdLabel').classList.toggle('locked', track.locked);
     $('timer').textContent = fmt(held);
 
-    checkAchievements(held);
     livePoints(held);
     if (chalMode && track) renderChalBanner(track.midi === todayChallenge().midi ? held : 0);
     if (track) renderRace(held);
@@ -1191,6 +1210,7 @@
     const c = dispCents;
     $('needle').style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
     $('cents').textContent = (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(Math.round(c)) + ' cents';
+    tint($('tunerCard'), c);
 
     const tol = inTrack ? EXIT : ENTER;
     const st = $('status');
@@ -1199,7 +1219,14 @@
     else { st.textContent = '♭ Baja'; st.className = 'bad'; }
   }
 
+  // intensidad del rojo: nada si está afinada; máxima a 50 cents o más
+  function tint(el, c) {
+    const v = c === null || Math.abs(c) <= ENTER ? 0 : Math.min(1, (Math.abs(c) - ENTER) / 40);
+    el.style.setProperty('--lo', c !== null && c < 0 ? v.toFixed(2) : 0);
+    el.style.setProperty('--hi', c !== null && c > 0 ? v.toFixed(2) : 0);
+  }
   function showIdle() {
+    tint($('tunerCard'), null);
     $('noteBox').classList.add('idle');
     $('freq').textContent = '— Hz';
     $('concert').textContent = '';
@@ -1657,6 +1684,7 @@
   // ---------- Medidor (igual al de la pantalla principal) ----------
   function paintMeter(p, c) {
     const nd = $(p + 'Needle'), ce = $(p + 'Cents'), st = $(p + 'Status');
+    tint($(p === 'a' ? 'atkView' : 'jumpView'), c);
     if (c === null) { nd.style.left = '50%'; ce.textContent = ''; st.textContent = '—'; st.className = 'xstatus'; return; }
     nd.style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
     const a = Math.abs(c);
@@ -2224,6 +2252,11 @@
   if (!P.dia800) {
     const n = Object.values(P.medals).filter(v => v >= 4).length;
     P.total += n * (800 - 400); P.dia800 = 1; savePoints();
+  }
+  // medallas nuevas: bronce 50→75, plata 100→150, oro 150→300 (la diferencia, una vez)
+  if (!P.med2) {
+    for (const v of Object.values(P.medals)) P.total += (v >= 1 ? 25 : 0) + (v >= 2 ? 50 : 0) + (v >= 3 ? 150 : 0);
+    P.med2 = 1; savePoints();
   }
   if (!P.ex) {
     const ex = { note: 0, iv: 0, jump: 0 };
