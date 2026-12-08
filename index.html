@@ -165,8 +165,7 @@
       linear-gradient(to top, rgb(229 57 53 / calc(var(--lo, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--lo, 0) * 35%)),
       linear-gradient(to bottom, rgb(229 57 53 / calc(var(--hi, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--hi, 0) * 35%)); }
   #atkView.tint::after, #jumpView.tint::after { position:fixed; }
-  .xbtns { display:flex; gap:8px; max-width:360px; margin:0 auto; }
-  .xbtns .btn1 { flex:1; margin-top:0; }
+  .xskip { display:block; margin:44px auto 0; padding:10px 22px; font-size:15px; }
   /* saltos */
   #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
     text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
@@ -433,7 +432,8 @@
     <div class="jnext" id="aIvName" style="margin-top:4px"></div>
     <div class="jdots adots" id="aDots"></div>
     <div class="jnext">Cortá el aire entre ataque y ataque</div>
-    <div class="xbtns"><button class="btn1 alt" id="aListen">🔊 Escuchar</button><button class="btn1 alt" id="aSkip">⏭ Cambiar</button></div>
+    <button class="btn1 alt" id="aListen" style="max-width:320px">🔊 Escuchar</button>
+    <button class="btn2 xskip" id="aSkip">⏭ Cambiar a otro</button>
   </div>
   <div id="aEnd" style="display:none">
     <div style="font-size:64px;margin-top:40px">⚡</div>
@@ -462,7 +462,8 @@
     <div class="jnextnote" id="jNext"></div>
     <div class="jdots" id="jDots"></div>
     <div class="jtime" id="jTime"></div>
-    <div class="xbtns" style="margin-top:12px"><button class="btn1 alt" id="jListen">🔊 Escuchar</button><button class="btn1 alt" id="jSkip">⏭ Cambiar</button></div>
+    <button class="btn1 alt" id="jListen" style="max-width:320px;margin-top:12px">🔊 Escuchar</button>
+    <button class="btn2 xskip" id="jSkip">⏭ Cambiar a otra serie</button>
   </div>
   <div id="jEnd" style="display:none">
     <div style="font-size:64px;margin-top:40px">🏁</div>
@@ -580,7 +581,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08e';
+  const APP_VERSION = '2026-12-08f';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
