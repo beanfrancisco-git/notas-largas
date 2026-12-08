@@ -572,7 +572,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08a';
+  const APP_VERSION = '2026-12-08b';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -662,12 +662,14 @@
     streak: n => 10 * n * (n + 1) / 2, // ataques e intervalos: racha de 3 → 60, 4 → 100 … 8 → 360
     attackNew: 50,               // extra la primera vez que lográs esa nota o ese intervalo
     attackBonus: { facil: 0, medio: 50, dificil: 100 }, // extra por categoría
-    challenge: 75,            // desafío del día
+    challenge: 75,            // desafío del día (de 10 s; los más largos dan más: chalPerSec)
+    chalPerSec: 7.5,
     ivMult: 3,                // Intervalos es más difícil: todo vale el triple
     ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
     ladderBest: 25            // mejorar tu tiempo en una escalera
   };
   const NEW_NOTE_MS = 5000;
+  const CHAL_START = 10000, CHAL_STEP = 500;   // desafío: 10 s y +0,5 s por cada uno cumplido
   const STREAK_MILESTONES = [[3, 50], [7, 100], [14, 200], [30, 400], [60, 600], [100, 1000]];
   const TITLES = [[1, 'Primer soplido'], [2, 'Buen aire'], [3, 'Nota firme'], [4, 'Aire constante'],
     [5, 'Sonido redondo'], [6, 'Respiración profunda'], [7, 'Pulmón de acero'], [8, 'Embocadura firme'],
@@ -675,7 +677,7 @@
     [20, 'Leyenda del metal'],
     [25, 'Virtuoso del aire'], [30, 'Maestro del bronce'], [35, 'Trompeta dorada'], [40, 'Aliento infinito'],
     [50, 'Leyenda viva'], [60, 'Mito del metal'], [75, 'Inmortal'], [100, 'Fiato supremo']];
-  const levelCost = n => 100 * n;                   // puntos para pasar del nivel n al n+1
+  const levelCost = n => 100 * n + 10 * n * n;      // puntos para pasar del nivel n al n+1 (nivel 100 ≈ 3,8 millones)
   function levelInfo(total) {
     let lvl = 1, base = 0;
     while (total >= base + levelCost(lvl)) { base += levelCost(lvl); lvl++; }
@@ -1024,13 +1026,13 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: cuanto más larga la serie, más puntos (3 notas de 4 s +150, 5 notas +250…); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 3 seguidos +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300; también en Saltos)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: empieza en 10 s y cada uno que cumplís suma 0,5 s al siguiente; da 7,5 pts por segundo (10 s +75, 20 s +150)<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota + 100 por cada segundo arriba de 2 (3 notas de 2 s +300, 5 notas de 4 s +700, 11 notas de 6 s +1500); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 3 seguidos +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
   function nextGoal() {
     const c = todayChallenge();
-    if (!c.done) return `🎯 Desafío de hoy: sostené <b>${fullName(written(c.midi))}</b> ${fmt(c.target)} → +${PTS.challenge}`;
+    if (!c.done) return `🎯 Desafío de hoy: sostené <b>${fullName(written(c.midi))}</b> ${fmt(c.target)} → +${chalPts(c)}`;
     let best = null;
     for (const k of Object.keys(P.best)) {
       const i = P.medals[k] || 0;
@@ -1072,9 +1074,9 @@
       if (!streakDays.includes(c.date)) { streakDays.push(c.date); store(KEY_ST, streakDays); }
       party = true;
       const sc = streakCount();
-      toast('🎯 ¡Desafío cumplido! +' + PTS.challenge + ' · 🔥 ' + sc + (sc === 1 ? ' día' : ' días'));
+      toast('🎯 ¡Desafío cumplido! +' + chalPts(c) + ' · 🔥 ' + sc + (sc === 1 ? ' día' : ' días'));
       renderChallenge();
-      track.pts += PTS.challenge; addPoints(PTS.challenge, false, 'desafio');
+      track.pts += chalPts(c); addPoints(chalPts(c), false, 'desafio');
       checkStreakMilestones();
     }
     if (party) playFanfare(track.midi);
@@ -1216,7 +1218,7 @@
     const keys = Object.keys(scores).map(Number).filter(k => scores[k].best > 0)
       .sort((a, b) => scores[b].best - scores[a].best);
     $('sum-puntajes').innerHTML = keys.length
-      ? `<div class="s1">★ ${fullName(written(keys[0]))}${medalFor(scores[keys[0]].best) ? ' ' + medalFor(scores[keys[0]].best).icon : ''}</div><div class="s2">${fmt(scores[keys[0]].best)} · ${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}</div>`
+      ? `<div class="s1">${medalFor(scores[keys[0]].best) ? medalFor(scores[keys[0]].best).icon + ' ' : ''}${fullName(written(keys[0]))}</div><div class="s2">${fmt(scores[keys[0]].best)} · ${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}</div>`
       : `<div class="s1">—</div><div class="s2">Sin notas todavía</div>`;
     if (!keys.length) {
       $('podium').innerHTML = '';
@@ -1266,10 +1268,14 @@
 
   // ---------- Desafío del día ----------
   function hashStr(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  // cada desafío cumplido (antes de hoy) suma 0,5 s al siguiente; el primero es de 10 s
+  const chalTarget = () => CHAL_START + CHAL_STEP * streakDays.filter(x => x < dayStr()).length;
+  const chalPts = c => Math.round(c.target / 1000 * PTS.chalPerSec / 5) * 5;   // 10 s → 75, 20 s → 150…
   function todayChallenge() {
     const d = dayStr();
-    if (challenge && challenge.date === d) return challenge;
+    if (challenge && challenge.date === d && (challenge.v === 2 || challenge.done)) return challenge;
     // nota del día: entre las que ya practicaste (si hay 3+), si no, del registro medio (Do4–Sol5 escrito)
+    // dificultad: sube muy de a poco con cada desafío que ya cumpliste
     let pool = Object.keys(scores).map(Number).filter(k => scores[k].best > 0);
     if (pool.length < 3) {
       pool = [];
@@ -1278,10 +1284,7 @@
     }
     pool.sort((a, b) => a - b);
     const midi = pool[hashStr(d) % pool.length];
-    const rec = scores[midi] ? scores[midi].best : 0;
-    let target = rec ? Math.max(rec * 1.1, rec + 1000) : 10000;
-    target = Math.ceil(target / 500) * 500;
-    challenge = { date: d, midi, target, done: false };
+    challenge = { date: d, midi, target: chalTarget(), done: false, v: 2 };
     store(KEY_C, challenge);
     return challenge;
   }
@@ -1302,7 +1305,7 @@
     $('challenge').innerHTML =
       `<div class="chal${c.done ? ' done' : ''}">` +
         `<div class="big">${fullName(written(c.midi))}</div>` +
-        `<div class="info">${c.done ? '✅ ¡Cumplido! Volvé mañana por otro.' : `Sostené esta nota afinada <b>${fmt(c.target)}</b> · +${PTS.challenge}`}</div>` +
+        `<div class="info">${c.done ? '✅ ¡Cumplido! Volvé mañana por otro.' : `Sostené esta nota afinada <b>${fmt(c.target)}</b> · +${chalPts(c)}`}</div>` +
       `</div>` +
       (c.done ? '' : `<button class="btn1 gold" id="chalGo">${chalMode ? 'Desafío en curso…' : '¡Hacer desafío!'}</button>`) +
       `<div class="streak">🔥 Racha: <b>${n} ${n === 1 ? 'día' : 'días'}</b> seguidos</div>` +
@@ -1310,7 +1313,7 @@
     if (!c.done) $('chalGo').onclick = startChallenge;
     $('sum-desafio').innerHTML = c.done
       ? `<div class="s1">✅ ${fullName(written(c.midi))}</div><div class="s2">🔥 ${n} ${n === 1 ? 'día' : 'días'} de racha</div>`
-      : `<div class="s1">${fullName(written(c.midi))}</div><div class="s2">${fmt(c.target)} · +${PTS.challenge}</div>`;
+      : `<div class="s1">${fullName(written(c.midi))}</div><div class="s2">${fmt(c.target)} · +${chalPts(c)}</div>`;
     const chip = $('chalChip');
     chip.textContent = c.done ? '✅' : '🎯';
     chip.className = 'corner ' + (c.done ? 'done' : 'pending');
@@ -1571,8 +1574,8 @@
     }, 1800));
   }
   // cuanto más larga la serie (notas y segundos por nota), más puntos; no baja por repetirla
-  function jumpPoints(notes, secs) {
-    return Math.round(150 * (notes / 3) * (0.5 + secs / 8) / 5) * 5;
+  function jumpPoints(notes, secs) {   // 3 notas de 2 s → 300; +100 por nota y +100 por segundo
+    return 100 * notes + 100 * Math.max(0, secs - 2);
   }
   function jumpsDone(now) {
     const L = ladder;
@@ -1591,7 +1594,7 @@
         setTimeout(() => toast(`🔄 ¡Completaste todos los saltos de ${LEVELS[L.lvl]} al máximo! Vuelven a empezar`), 1500);
       }
     }
-    const pts = jumpPoints(L.notes.length, L.secs) + PTS.attackBonus[L.lvl] + (rec && prev ? PTS.ladderBest : 0);
+    const pts = jumpPoints(L.notes.length, L.secs) + (rec && prev ? PTS.ladderBest : 0);
     addPoints(pts, false, 'jump');
     playFanfare(L.notes[L.notes.length - 1]);
     jumpEnd = { total, rec, prev, pts, n, tries: L.tries };
