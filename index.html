@@ -977,7 +977,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇💎 Medallas +${PTS.medals.join(' / +')}<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: cuanto más larga la serie, más puntos (3 notas de 4 s +150, 5 notas +250…); +25 si mejorás tu tiempo<br>⚡ Ataques y 🎵 Intervalos, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota o intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (también en Saltos)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
+        `<br>🥉🥈🥇💎 Medallas +${PTS.medals.join(' / +')}<br>🎯 Desafío del día +${PTS.challenge}<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: cuanto más larga la serie, más puntos (3 notas de 4 s +150, 5 notas +250…); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques y 🎵 Intervalos, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota o intervalo nuevo)<br>Intermedio suma +50 y Difícil +100 (también en Saltos)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1326,6 +1326,9 @@
   let jumpSecs = 4;       // segundos por nota de esa serie (ya sorteados)
   let jumpMode = 'two';   // modo de esa serie (ya sorteado)
   let jumpOptsOpen = false;
+  let jumpPat = null;      // patrón de la serie mostrada (para sumar repeticiones)
+  if (!P.jumpReps) P.jumpReps = {};
+  const repsOf = k => P.jumpReps[k] || 0;
   const isR = v => v === 'rnd';
   const SECS_LIST = [2, 3, 4, 5, 6, 8, 10], REPS_LIST = [2, 4, 6, 8, 10];
   let jumpEnd = null;
@@ -1335,12 +1338,15 @@
 
   function genJumps() {
     const J = S.jumps, LV = JUMP_LV[J.lvl];
-    const pickIv = () => isR(J.iv) ? rnd(LV.ivs) : Number(J.iv);
+    // intervalo: entre los menos practicados de la dificultad (así van saliendo todos)
+    const pickIv = () => { if (!isR(J.iv)) return Number(J.iv); const m = Math.min(...LV.ivs.map(d => repsOf(`j|${J.lvl}|${d}`))); return rnd(LV.ivs.filter(d => repsOf(`j|${J.lvl}|${d}`) === m)); };
     jumpSecs = isR(J.secs) ? rnd(LV.secs) : J.secs;
     jumpMode = isR(J.mode) ? rnd(LV.modes) : J.mode;
     if (jumpMode === 'two') {
       const iv = pickIv();
-      const reps = isR(J.reps) ? rnd(LV.reps) : J.reps;
+      jumpPat = `j|${J.lvl}|${iv}`;
+      // cada vez que completás este intervalo, la próxima vez trae 2 saltos más (hasta 10)
+      const reps = isR(J.reps) ? Math.min(10, LV.reps[0] + 2 * repsOf(jumpPat)) : J.reps;
       let from = J.from, dir = J.dir;
       if (isR(J.from) || isR(J.dir)) {
         // sortear un comienzo y una dirección que queden dentro del registro de la dificultad
@@ -1360,7 +1366,9 @@
       return seq;
     }
     const seq = [LV.lo + Math.floor(Math.random() * (LV.hi - LV.lo + 1))];
-    while (seq.length < LV.len) {
+    jumpPat = `j|${J.lvl}|series`;
+    const len = Math.min(LV.len + 4, LV.len + repsOf(jumpPat));  // cada serie completada alarga la próxima
+    while (seq.length < len) {
       const prev = seq[seq.length - 1], iv = pickIv();
       let next = prev + (Math.random() < 0.5 ? iv : -iv);
       if (next < LV.lo || next > LV.hi) next = prev + (next < LV.lo ? iv : -iv);
@@ -1393,7 +1401,8 @@
         `<button data-v="${k}" class="${k === J.lvl ? 'sel' : ''}">${n}</button>`).join('') + `</div>` +
       `<div class="muted" style="font-size:13px;margin-top:6px">${JUMP_LV[J.lvl].desc}</div>` +
       `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
-      `<div class="muted" style="margin-bottom:8px">${jumpMode === 'two' ? 'Dos notas' : 'Serie'} · ${jumpSecs} s por nota · ${jumpSeq.length} notas</div>` +
+      `<div class="muted" style="margin-bottom:8px">${jumpMode === 'two' ? 'Dos notas · ' + ivName(Math.abs(jumpSeq[1] - jumpSeq[0])) : 'Serie'} · ${jumpSecs} s por nota · ${jumpSeq.length} notas` +
+        `${jumpPat && repsOf(jumpPat) ? ` · ${repsOf(jumpPat) + 1}ª vez (más larga)` : ''}</div>` +
       `<button class="btn2" id="jNew" style="width:100%">🔀 Otra serie</button>` +
       `<details class="jopts"${jumpOptsOpen ? ' open' : ''}><summary>⚙ Opciones${fixed ? ` (${fixed} fijadas)` : ''}</summary>` +
         `<div class="seg" id="jMode" style="margin-top:8px">` +
@@ -1443,7 +1452,7 @@
     if (atk) stopAttack();
     const sh = INSTR[S.instr].shift;
     const seq = jumpSeq || genJumps();
-    ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), key: ladderKey(), lvl: S.jumps.lvl, tries: 1, timers: [] };
+    ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), key: ladderKey(), lvl: S.jumps.lvl, pat: jumpPat, tries: 1, timers: [] };
     jumpEnd = null;
     $('jEnd').style.display = 'none';
     $('jPlay').style.display = '';
@@ -1526,6 +1535,7 @@
     if (rec) { ladderBest[L.key] = total; store(KEY_L, ladderBest); }
     const n = (P.ladders[L.key] === true ? 1 : (P.ladders[L.key] || 0)) + 1;
     P.ladders[L.key] = n;
+    if (L.pat) P.jumpReps[L.pat] = repsOf(L.pat) + 1;
     const pts = jumpPoints(L.notes.length, L.secs) + PTS.attackBonus[L.lvl] + (rec && prev ? PTS.ladderBest : 0);
     addPoints(pts);
     playFanfare(L.notes[L.notes.length - 1]);
@@ -1629,15 +1639,14 @@
   function renderAttackCard(kind) {
     const iv = kind === 'iv', st = iv ? S.ivx : S.atk, LV = iv ? IV_LEVELS : ATK_LEVELS, L = st.lvl;
     const el = $(iv ? 'intervals' : 'attack'), p = iv ? 'i' : 'a';
-    const pre = iv ? 'iv|' + L + '|' : L + '|';
-    const got = Object.keys(P.attacks).filter(k => k.startsWith(pre)).length;
+    const R = roundInfo(kind, L);
     el.innerHTML =
       `<div class="muted" style="margin-bottom:8px">` + (iv
-        ? 'La app toca dos notas: atacá la primera afinada y saltá a la segunda. Empieza con <b>3 seguidos</b> y cada intervalo logrado pide uno más, hasta 8.'
-        : 'La app toca una nota: atacala afinada. Empieza con <b>3 seguidos</b> y cada nota lograda pide uno más, hasta 8. Cuenta lo primero que suena.') + `</div>` +
+        ? 'La app toca dos notas: atacá la primera afinada y saltá a la segunda. Cada intervalo (con su dirección) empieza en <b>3 seguidos</b>; cuando completás todos, la ronda siguiente pide uno más, hasta 8.'
+        : 'La app toca una nota: atacala afinada. Todas las notas empiezan en <b>3 seguidos</b>; cuando completás todas, la ronda siguiente pide uno más, hasta 8. Cuenta lo primero que suena.') + `</div>` +
       `<div class="seg" id="${p}Lvl">` + Object.entries(LV).map(([k, v]) =>
         `<button data-v="${k}" class="${k === L ? 'sel' : ''}">${v.name}</button>`).join('') + `</div>` +
-      `<div class="lstat" style="margin-top:10px"><span>${LV[L].desc}</span><b>${got} ${iv ? (got === 1 ? 'logrado' : 'logrados') : (got === 1 ? 'nota lograda' : 'notas logradas')}</b></div>` +
+      `<div class="lstat" style="margin-top:10px"><span>${LV[L].desc}</span><b>${R.maxed ? '🏆 todo en 8 seguidos' : `Ronda de ${R.need}: ${R.done}/${R.total}`}</b></div>` +
       `<button class="btn1" id="${p}Go">${iv ? 'Empezar intervalos' : 'Empezar ataques'}</button>`;
     $(p + 'Lvl').onclick = e => { const b = e.target.closest('button'); if (b) { st.lvl = b.dataset.v; saveS(); renderAttackCard(kind); } };
     $(p + 'Go').onclick = () => startAttack(kind);
@@ -1648,26 +1657,44 @@
     if (!running) { await start(); if (!running) return; }
     if (chalMode) { chalMode = false; renderChallenge(); }
     if (ladder) stopJumps();
-    atk = { kind, lvl: kind === 'iv' ? S.ivx.lvl : S.atk.lvl, w: null, w2: null, count: 0, need: ATK_START };
+    atk = { kind, lvl: kind === 'iv' ? S.ivx.lvl : S.atk.lvl, w: null, w2: null, key: null, count: 0, need: ATK_START };
     newAttackNote();
     $('atkView').classList.add('on');
   }
+  // Patrones de cada categoría: en Ataques cada nota; en Intervalos cada intervalo con su dirección.
+  // Cada patrón arranca pidiendo 3 seguidos y cada vez que lo completás pide uno más (hasta 8).
+  // Un patrón ya completado no vuelve a salir hasta que completes todos los de esa categoría.
+  const patternsOf = (kind, lvl) => kind === 'iv'
+    ? IV_LEVELS[lvl].ivs.flatMap(d => [d, -d]).map(d => ({ key: `iv2|${lvl}|${d}`, d }))
+    : ATK_LEVELS[lvl].notes.map(w => ({ key: `${lvl}|${w}`, w }));
+  const doneOf = key => P.attacks[key] || 0;
+  const needOf = key => Math.min(ATK_MAX, ATK_START + doneOf(key));
+  function roundInfo(kind, lvl) {
+    const ps = patternsOf(kind, lvl), m = Math.min(...ps.map(p => doneOf(p.key)));
+    return { need: Math.min(ATK_MAX, ATK_START + m), done: ps.filter(p => doneOf(p.key) > m).length, total: ps.length,
+             maxed: ATK_START + m >= ATK_MAX };
+  }
   function newAttackNote() {
-    if (atk.nextNeed) { atk.need = atk.nextNeed; atk.nextNeed = 0; }
     const sh = INSTR[S.instr].shift;
+    const ps = patternsOf(atk.kind, atk.lvl);
+    const m = Math.min(...ps.map(p => doneOf(p.key)));
+    let pool = ATK_START + m >= ATK_MAX ? ps : ps.filter(p => doneOf(p.key) === m);   // los de la ronda actual
+    if (pool.length > 1) pool = pool.filter(p => p.key !== atk.key);
+    const pat = rnd(pool);
+    atk.key = pat.key;
+    atk.need = needOf(pat.key);
     if (atk.kind === 'iv') {
       const LV = IV_LEVELS[atk.lvl], opts = [];
-      for (const d of LV.ivs) for (let a = LV.lo; a <= LV.hi; a++) for (const s of [1, -1]) {
-        const b = a + s * d;
+      for (let a = LV.lo; a <= LV.hi; a++) {
+        const b = a + pat.d;
         if (b < LV.lo || b > LV.hi) continue;
         if (LV.nat && !(NATURAL(a) && NATURAL(b))) continue;
-        if (a === atk.w && b === atk.w2) continue;
         opts.push([a, b]);
       }
       [atk.w, atk.w2] = rnd(opts);
       atk.target2 = atk.w2 - sh;
     } else {
-      atk.w = rnd(ATK_LEVELS[atk.lvl].notes.filter(w => w !== atk.w));
+      atk.w = pat.w;
     }
     atk.target = atk.w - sh;
     Object.assign(atk, { streak: 0, stage: 1, phase: 'quiet', samples: [], raw: [], silentAt: null, last: null, done: false });
@@ -1746,21 +1773,21 @@
   }
   function attackDone() {
     atk.done = true; atk.count++;
-    const key = atk.kind === 'iv' ? `iv|${atk.lvl}|${atk.w}|${atk.w2}` : atk.lvl + '|' + atk.w;
-    const n = (P.attacks[key] || 0) + 1;           // cuántas veces lo lograste
+    const key = atk.key;
+    const n = doneOf(key) + 1;                     // cuántas veces completaste este patrón
     P.attacks[key] = n;
-    // base según cuántas veces lo lograste × lo larga que fue la racha (3 → ×1 … 8 → ×2.7) + dificultad
-    // cuanto más larga la racha, más puntos (y no baja por repetir la nota)
+    // cuanto más larga la racha, más puntos
     const pts = PTS.streak(atk.need) + (n === 1 ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl];
     addPoints(pts);
-    const doneNeed = atk.need;
-    atk.nextNeed = Math.min(ATK_MAX, atk.need + 1);  // la próxima pide un golpe más
+    const doneNeed = atk.need, R = roundInfo(atk.kind, atk.lvl);
     playFanfare(atk.kind === 'iv' ? atk.target2 : atk.target);
     $('aEndTitle').textContent = `¡${doneNeed} ${atk.kind === 'iv' ? 'intervalos afinados' : 'ataques afinados'} seguidos!`;
     $('aEndNote').textContent = atk.kind === 'iv' ? `${fullName(atk.w)} → ${fullName(atk.w2)}` : fullName(atk.w);
     $('aEndNote').style.fontSize = atk.kind === 'iv' ? '40px' : '64px';
+    $('aEndPts').style.whiteSpace = 'pre-line';
     $('aEndPts').textContent = `+${pts} puntos` + (n === 1 ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
-      (doneNeed < ATK_MAX ? ` · próxima: ${atk.nextNeed} seguidos` : ' · ¡racha máxima!');
+      (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : ' · ¡racha máxima!') +
+      (R.maxed ? '' : `\nRonda de ${R.need} seguidos: ${R.done}/${R.total}`);
     setTimeout(() => { if (atk && atk.done) { $('aPlay').style.display = 'none'; $('aEnd').style.display = ''; } }, 500);
   }
   function renderAtkView() {
