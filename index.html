@@ -127,6 +127,7 @@
     display:flex; align-items:center; gap:4px; }
   #lvlChip { left:12px; }
   #lvlChip small { font-size:11px; font-weight:600; color:var(--muted); }
+  #lvlChip .ttl { font-size:12px; font-weight:700; color:var(--gold); margin-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
   #chalChip { right:12px; font-size:17px; }
   #chalChip.pending { border-color:#f59e0b; animation:pulse 2s ease-in-out infinite; }
   #chalChip.done { opacity:.75; }
@@ -642,6 +643,9 @@
     while (total >= base + levelCost(lvl)) { base += levelCost(lvl); lvl++; }
     return { lvl, into: total - base, need: levelCost(lvl) };
   }
+  const TITLE_ICONS = { 1: '🌱', 2: '💨', 3: '🎵', 4: '🌬️', 5: '🔵', 6: '🫁', 7: '💪', 8: '👄', 9: '🎯', 10: '🏅',
+    12: '🌪️', 15: '🎓', 20: '👑', 25: '✨', 30: '🏆', 35: '🎺', 40: '♾️', 50: '🌟', 60: '🐉', 75: '🔱', 100: '💎' };
+  const iconOf = lvl => { let t = '🌱'; for (const [l] of TITLES) if (lvl >= l && TITLE_ICONS[l]) t = TITLE_ICONS[l]; return t; };
   const titleOf = lvl => { let t = TITLES[0][1]; for (const [l, n] of TITLES) if (lvl >= l) t = n; return t; };
   let lastLevelRender = 0;
   function addPoints(p, quiet) {
@@ -964,12 +968,12 @@
     const duel = !bestDay ? (today ? `Hoy <b>+${today}</b> · ¡tu primer día!` : 'Hoy todavía no sumaste. ¡Arrancá!')
       : today > bestDay ? `Hoy <b>+${today}</b> · 🏆 ¡tu mejor día!`
       : `Hoy <b>+${today}</b> · tu mejor día fue +${bestDay}`;
-    $('lvlChip').innerHTML = `<small>Nv</small>${lvl}`;
-    $('sum-nivel').innerHTML = `<div class="s1">Nv ${lvl}</div><div class="s2">${titleOf(lvl)}</div>` +
+    $('lvlChip').innerHTML = `<span>${iconOf(lvl)}</span><small>Nv</small>${lvl}<span class="ttl">${titleOf(lvl)}</span>`;
+    $('sum-nivel').innerHTML = `<div class="s1">${iconOf(lvl)} Nv ${lvl}</div><div class="s2">${titleOf(lvl)}</div>` +
       `<div class="mini"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>`;
     $('level').innerHTML =
       `<div class="lvl"><div class="badge">${lvl}</div><div>` +
-        `<div class="t1">${titleOf(lvl)}</div>` +
+        `<div class="t1">${iconOf(lvl)} ${titleOf(lvl)}</div>` +
         `<div class="t2">Nivel ${lvl}</div></div></div>` +
       `<div class="xbar"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>` +
       `<div class="xlab"><span>Faltan <b>${Math.ceil(need - into)}</b> para ${titleOf(lvl + 1) !== titleOf(lvl) ? titleOf(lvl + 1) : 'nivel ' + (lvl + 1)}</span></div>` +
@@ -1168,7 +1172,7 @@
     const keys = Object.keys(scores).map(Number).filter(k => scores[k].best > 0)
       .sort((a, b) => scores[b].best - scores[a].best);
     $('sum-puntajes').innerHTML = keys.length
-      ? `<div class="s1">★ ${fullName(written(keys[0]))}</div><div class="s2">${fmt(scores[keys[0]].best)} · ${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}</div>`
+      ? `<div class="s1">★ ${fullName(written(keys[0]))}${medalFor(scores[keys[0]].best) ? ' ' + medalFor(scores[keys[0]].best).icon : ''}</div><div class="s2">${fmt(scores[keys[0]].best)} · ${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}</div>`
       : `<div class="s1">—</div><div class="s2">Sin notas todavía</div>`;
     if (!keys.length) {
       $('podium').innerHTML = '';
@@ -1181,7 +1185,7 @@
       const k = keys[i];
       p += `<div class="step p${i + 1}${k === undefined ? ' none' : ''}">` +
            `<div class="stars">${k === undefined ? '' : STARS[i]}</div>` +
-           `<div class="nm">${k === undefined ? '—' : fullName(written(k))}</div>` +
+           `<div class="nm">${k === undefined ? '—' : fullName(written(k)) + (medalFor(scores[k].best) ? ' ' + medalFor(scores[k].best).icon : '')}</div>` +
            `<div class="tm">${k === undefined ? '' : fmt(scores[k].best)}</div>` +
            `<div class="base">${i + 1}°</div></div>`;
     }
