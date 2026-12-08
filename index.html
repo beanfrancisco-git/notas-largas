@@ -581,7 +581,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08i';
+  const APP_VERSION = '2026-12-08j';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1438,17 +1438,21 @@
   const LEVELS = { facil: 'Fácil', medio: 'Intermedio', dificil: 'Difícil' };
   // qué sortea cada dificultad (notas escritas)
   const JUMP_LV = {
-    facil:   { ivs: [2, 3, 4, 5, 7],             lo: 60, hi: 72, reps: [2, 4], secs: [2, 3], modes: ['two'],           len: 4,
-               desc: 'Intervalos chicos (2da a 5ta), Do4–Do5, 2–3 s por nota' },
-    medio:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76, reps: [4, 6], secs: [3, 4], modes: ['two', 'series'], len: 5,
-               desc: 'Hasta la octava, Sol3–Mi5, 3–4 s por nota' },
+    facil:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 60, hi: 72, reps: [2, 4], secs: [2], modes: ['two'],              len: 4,
+               desc: 'Hasta la 6ta mayor, Do4–Do5, 2 s por nota' },
+    medio:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76, reps: [3, 5], secs: [2, 3], modes: ['two', 'series'], len: 4,
+               desc: 'Hasta la octava, Sol3–Mi5, 2–3 s por nota' },
     dificil: { ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], lo: 54, hi: 84, reps: [6, 8], secs: [4, 5, 6], modes: ['two', 'series'], len: 7,
                desc: 'De 5ta a 10ma, Fa♯3–Do6, 4–6 s por nota' }
   };
   const FROM_NOTES = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79];
   // ajustes (migra los de versiones anteriores: todo vuelve a 🎲 y arranca en Fácil)
   if (!S.jumps || !S.jumps.mode || !S.jumps.v3) {
-    S.jumps = { lvl: 'facil', mode: 'rnd', iv: 'rnd', secs: 'rnd', from: 'rnd', dir: 'rnd', reps: 'rnd', v3: 1 };
+    S.jumps = { lvl: 'facil', mode: 'rnd', iv: 'rnd', secs: 'rnd', from: 'rnd', dir: 'rnd', reps: 'rnd', v3: 1, v4: 1 };
+    saveS();
+  }
+  if (!S.jumps.v4) {
+    Object.assign(S.jumps, { mode: 'rnd', iv: 'rnd', secs: 'rnd', from: 'rnd', dir: 'rnd', reps: 'rnd', v4: 1 });
     saveS();
   }
   delete S.ladder;
