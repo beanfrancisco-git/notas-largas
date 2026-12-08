@@ -360,7 +360,7 @@
       </div>
     </div>
 
-    <button id="startBtn">Empezar</button>
+    <button id="startBtn">Practicar</button>
     <div id="msg"></div>
   </div>
 
@@ -581,7 +581,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08g';
+  const APP_VERSION = '2026-12-08i';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1136,7 +1136,7 @@
       $('pfill').classList.remove('locked');
       const showLast = running && lastNote && now - lastNote.at < LAST_SHOW_MS;
       $('holdLabel').textContent = showLast ? `Última: ${fullName(written(lastNote.midi))}${lastNote.rec ? ' 🏆' : ''}`
-        : running ? 'Tocá una nota larga' : 'Apretá Empezar';
+        : running ? 'Tocá una nota larga' : 'Apretá Practicar';
       $('holdLabel').classList.remove('locked');
       $('holdLabel').classList.toggle('last', !!showLast);
       $('timer').textContent = showLast ? fmt(lastNote.dur) : '0.0 s';
@@ -1562,7 +1562,7 @@
         (fixed ? `<button class="btn2" id="jReset" style="width:100%;margin-top:8px">Todo en 🎲</button>` : '') +
       `</details>` +
       `<div class="lstat" style="margin-top:10px"><span>Mejor tiempo</span><b>${best ? fmtLong(best) : '—'}</b></div>` +
-      `<button class="btn1" id="lGo">Empezar saltos</button>`;
+      `<button class="btn1" id="lGo">Practicar Saltos</button>`;
     const set = (k, v) => { S.jumps[k] = v; saveS(); jumpSeq = null; renderLadder(); };
     const nv = v => isR(v) ? v : Number(v);
     $('jLvl').onclick = e => { const b = e.target.closest('button'); if (b) set('lvl', b.dataset.v); };
@@ -1802,12 +1802,15 @@
     const R = roundInfo(kind, L);
     el.innerHTML =
       `<div class="muted" style="margin-bottom:8px">` + (iv
-        ? 'La app toca dos notas: atacá la primera afinada y saltá a la segunda. Cada intervalo (con su dirección) empieza en <b>2 seguidos</b>; cuando completás todos, la ronda siguiente pide uno más, hasta 8.'
-        : 'La app toca una nota: atacala afinada. Todas las notas empiezan en <b>3 seguidos</b>; cuando completás todas, la ronda siguiente pide uno más, hasta 8. Cuenta lo primero que suena.') + `</div>` +
+        ? 'La app toca dos notas: atacá la primera afinada y saltá a la segunda. Cada intervalo (con su dirección) empieza en <b>2 seguidos</b>; cuando completás todos, la etapa siguiente pide uno más, hasta 8.'
+        : 'La app toca una nota: atacala afinada. Todas las notas empiezan en <b>3 seguidos</b>; cuando completás todas, la etapa siguiente pide uno más, hasta 8. Cuenta lo primero que suena.') + `</div>` +
       `<div class="seg" id="${p}Lvl">` + Object.entries(LV).map(([k, v]) =>
         `<button data-v="${k}" class="${k === L ? 'sel' : ''}">${v.name}</button>`).join('') + `</div>` +
-      `<div class="lstat" style="margin-top:10px"><span>${LV[L].desc}</span><b>Ronda de ${R.need}: ${R.done}/${R.total}${(P.attackCycle || {})[kind + '|' + L] ? ` · vuelta ${P.attackCycle[kind + '|' + L] + 1}` : ''}</b></div>` +
-      `<button class="btn1" id="${p}Go">${iv ? 'Empezar intervalos' : 'Empezar ataques'}</button>`;
+      `<div class="muted" style="font-size:13px;margin-top:10px">${LV[L].desc}</div>` +
+      `<div class="lstat" style="margin-top:6px"><span>Etapa <b>${R.stage}</b> de ${R.stages}</span><b>${R.need} seguidos</b></div>` +
+      `<div class="xbar"><div style="width:${R.pct}%"></div></div>` +
+      `<div class="xlab"><span>${R.stage < R.stages ? 'Hacia la etapa ' + (R.stage + 1) : 'Hacia completar todo'}${(P.attackCycle || {})[kind + '|' + L] ? ` · vuelta ${P.attackCycle[kind + '|' + L] + 1}` : ''}</span><b>${R.pct} %</b></div>` +
+      `<button class="btn1" id="${p}Go">${iv ? 'Practicar Intervalos' : 'Practicar Ataques'}</button>`;
     $(p + 'Lvl').onclick = e => { const b = e.target.closest('button'); if (b) { st.lvl = b.dataset.v; saveS(); renderAttackCard(kind); } };
     $(p + 'Go').onclick = () => startAttack(kind);
   }
@@ -1831,8 +1834,10 @@
   const needOf = key => Math.min(ATK_MAX, startOf(key.startsWith('iv2|') ? 'iv' : 'note') + doneOf(key));
   function roundInfo(kind, lvl) {
     const ps = patternsOf(kind, lvl), m = Math.min(...ps.map(p => doneOf(p.key)));
-    return { need: Math.min(ATK_MAX, startOf(kind) + m), done: ps.filter(p => doneOf(p.key) > m).length, total: ps.length,
-             maxed: startOf(kind) + m >= ATK_MAX };
+    const need = Math.min(ATK_MAX, startOf(kind) + m), done = ps.filter(p => doneOf(p.key) > m).length;
+    // etapas: 1 = la de menos seguidos … última = 8 seguidos; pct = cuánto de la etapa actual ya hiciste
+    return { need, done, total: ps.length, maxed: startOf(kind) + m >= ATK_MAX,
+             stage: need - startOf(kind) + 1, stages: ATK_MAX - startOf(kind) + 1, pct: Math.floor(done / ps.length * 100) };
   }
   function newAttackNote() {
     const sh = INSTR[S.instr].shift;
@@ -1962,7 +1967,7 @@
     $('aEndPts').style.whiteSpace = 'pre-line';
     $('aEndPts').textContent = `+${pts} puntos` + (n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
       (restarted ? `\n🔄 ¡Completaste toda la categoría en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
-        : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nRonda de ${R.need} seguidos: ${R.done}/${R.total}`);
+        : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nEtapa ${R.stage} de ${R.stages} · ${R.pct} %`);
     setTimeout(() => { if (atk && atk.done) { $('aPlay').style.display = 'none'; $('aEnd').style.display = ''; } }, 500);
   }
   function renderAtkView() {
@@ -2136,7 +2141,7 @@
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null; analyser = null;
     if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
-    $('startBtn').textContent = 'Empezar';
+    $('startBtn').textContent = 'Practicar';
     $('startBtn').classList.remove('on');
     showIdle();
     updateHold(performance.now());
@@ -2150,14 +2155,14 @@
       }
     } catch {}
   }
-  // al salir de la app (otra pantalla, bloqueo) se apaga el micrófono; al volver, Empezar lo prende de nuevo
+  // al salir de la app (otra pantalla, bloqueo) se apaga el micrófono; al volver, Practicar lo prende de nuevo
   function sleepMic() {
     if (!running) return;
     if (atk) stopAttack();
     if (ladder) stopJumps();
     if (chalMode) { chalMode = false; renderChallenge(); }
     stop();
-    $('msg').textContent = '🎤 Micrófono apagado al salir de la app. Tocá Empezar para seguir.';
+    $('msg').textContent = '🎤 Micrófono apagado al salir de la app. Tocá Practicar para seguir.';
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) sleepMic(); });
   window.addEventListener('pagehide', sleepMic);
