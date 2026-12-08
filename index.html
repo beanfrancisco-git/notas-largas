@@ -572,7 +572,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-07d';
+  const APP_VERSION = '2026-12-08a';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -662,8 +662,8 @@
     streak: n => 10 * n * (n + 1) / 2, // ataques e intervalos: racha de 3 → 60, 4 → 100 … 8 → 360
     attackNew: 50,               // extra la primera vez que lográs esa nota o ese intervalo
     attackBonus: { facil: 0, medio: 50, dificil: 100 }, // extra por categoría
-    challenge: 75,
-    ivMult: 3,                // Intervalos es más difícil: todo vale el triple            // desafío del día
+    challenge: 75,            // desafío del día
+    ivMult: 3,                // Intervalos es más difícil: todo vale el triple
     ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
     ladderBest: 25            // mejorar tu tiempo en una escalera
   };
@@ -2189,6 +2189,46 @@
       ex.jump += n * (jumpPoints(lvl ? JUMP_LV[lvl].len : 5, secs) + (lvl ? PTS.attackBonus[lvl] : 0));
     }
     P.ex = ex; P.iv3 = 1; savePoints();   // la estimación ya cuenta Intervalos al triple
+  }
+  // Puntos viejos sin detalle: se reparten una vez por ejercicio (estimado).
+  // Notas largas se recalcula con lo que quedó guardado de cada día (notas de 5 s o más y desafíos);
+  // lo que sobra es de los ejercicios, repartido según lo que diste en cada uno.
+  if (!P.catFix) {
+    if (!P.dayCat) P.dayCat = {};
+    const seen = {};                       // mejor marca de cada nota hasta el día anterior
+    const exTot = ['note', 'iv', 'jump'].reduce((o, k) => (o[k] = Math.max(0, (P.ex || {})[k] || 0), o), {});
+    const exSum = exTot.note + exTot.iv + exTot.jump;
+    const DIA_THEN = 400;                  // lo que valía el diamante en esos días
+    for (const d of [...new Set([...Object.keys(P.byDay), ...Object.keys(history)])].sort()) {
+      const known = Object.values(P.dayCat[d] || {}).reduce((a, b) => a + b, 0);
+      let rest = (P.byDay[d] || 0) - known;
+      const dayNotes = history[d] || {};
+      if (rest > 0) {
+        let notas = streakDays.includes(d) ? PTS.challenge : 0;
+        for (const [k, v] of Object.entries(dayNotes)) {
+          const before = seen[k] || 0;
+          if (!before && v >= NEW_NOTE_MS) notas += PTS.newNote;
+          MEDALS.forEach((m, i) => { if (v >= m.ms && (before < m.ms || i === MEDALS.length - 1)) notas += i === MEDALS.length - 1 ? DIA_THEN : PTS.medals[i]; });
+          if (v > Math.max(before, NEW_NOTE_MS)) notas += Math.round((v - Math.max(before, NEW_NOTE_MS)) / 1000 * PTS.perSecond);
+        }
+        notas = Math.min(rest, notas);
+        const dc = P.dayCat[d] || (P.dayCat[d] = {});
+        if (notas) dc.notas = (dc.notas || 0) + notas;
+        rest -= notas;
+        if (rest > 0) {
+          if (exSum) {
+            let given = 0;
+            const ks = ['note', 'iv', 'jump'].filter(k => exTot[k]);
+            ks.forEach((k, i) => {
+              const v = i === ks.length - 1 ? rest - given : Math.round(rest * exTot[k] / exSum);
+              if (v > 0) { dc[k] = (dc[k] || 0) + v; given += v; }
+            });
+          } else dc.notas = (dc.notas || 0) + rest;   // sin ejercicios: todo fue de notas largas
+        }
+      }
+      for (const [k, v] of Object.entries(dayNotes)) seen[k] = Math.max(seen[k] || 0, v);
+    }
+    P.catFix = 1; savePoints();
   }
   if (!P.iv3) {
     const extra = (P.ex.iv || 0) * (PTS.ivMult - 1); P.total += extra; P.ex.iv = (P.ex.iv || 0) + extra;
