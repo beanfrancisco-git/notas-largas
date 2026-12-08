@@ -581,7 +581,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08j';
+  const APP_VERSION = '2026-12-08k';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1438,8 +1438,8 @@
   const LEVELS = { facil: 'Fácil', medio: 'Intermedio', dificil: 'Difícil' };
   // qué sortea cada dificultad (notas escritas)
   const JUMP_LV = {
-    facil:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 60, hi: 72, reps: [2, 4], secs: [2], modes: ['two'],              len: 4,
-               desc: 'Hasta la 6ta mayor, Do4–Do5, 2 s por nota' },
+    facil:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 57, hi: 72, reps: [2, 4], secs: [2], modes: ['two'],              len: 4,
+               desc: 'Hasta la 6ta mayor, La3–Do5, 2 s por nota' },
     medio:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76, reps: [3, 5], secs: [2, 3], modes: ['two', 'series'], len: 4,
                desc: 'Hasta la octava, Sol3–Mi5, 2–3 s por nota' },
     dificil: { ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], lo: 54, hi: 84, reps: [6, 8], secs: [4, 5, 6], modes: ['two', 'series'], len: 7,
@@ -1783,12 +1783,12 @@
   // Intervalos: la app toca dos notas; atacá la primera afinada y saltá a la segunda (400 ms para afinar),
   // 3 veces seguidas.
   const ATK_LEVELS = {
-    facil:  { name: 'Fácil',      desc: 'Do4 a Do5 (13 notas)',   notes: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72] },
+    facil:  { name: 'Fácil',      desc: 'La3 a Do5 (16 notas)',   notes: [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72] },
     medio:  { name: 'Intermedio', desc: 'Sol3–Si3 y Do♯5–Mi5',    notes: [55, 56, 57, 58, 59, 73, 74, 75, 76] },
     dificil:{ name: 'Difícil',    desc: 'Fa♯3 y Fa5–Do6',         notes: [54, 77, 78, 79, 80, 81, 82, 83, 84] }
   };
   const IV_LEVELS = {
-    facil:  { name: 'Fácil',      desc: 'Todos (2da menor a octava), Do4–Do5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 60, hi: 72 },
+    facil:  { name: 'Fácil',      desc: 'De 2da menor a 6ta mayor, La3–Do5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 57, hi: 72 },
     medio:  { name: 'Intermedio', desc: 'Hasta la octava, Sol3–Mi5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76 },
     dificil:{ name: 'Difícil',    desc: '5ta a 10ma, Fa♯3–Do6',      ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],   lo: 54, hi: 84 }
   };
@@ -1806,7 +1806,7 @@
     const R = roundInfo(kind, L);
     el.innerHTML =
       `<div class="muted" style="margin-bottom:8px">` + (iv
-        ? 'La app toca dos notas: atacá la primera afinada y saltá a la segunda. Cada intervalo (con su dirección) empieza en <b>2 seguidos</b>; cuando completás todos, la etapa siguiente pide uno más, hasta 8.'
+        ? 'La app toca dos notas: atacá la primera afinada y saltá a la segunda. Están <b>todas las combinaciones</b> de notas posibles en el rango, y salen al azar. Cada una empieza en <b>2 seguidos</b>; cuando completás todas, la etapa siguiente pide uno más, hasta 8.'
         : 'La app toca una nota: atacala afinada. Todas las notas empiezan en <b>3 seguidos</b>; cuando completás todas, la etapa siguiente pide uno más, hasta 8. Cuenta lo primero que suena.') + `</div>` +
       `<div class="seg" id="${p}Lvl">` + Object.entries(LV).map(([k, v]) =>
         `<button data-v="${k}" class="${k === L ? 'sel' : ''}">${v.name}</button>`).join('') + `</div>` +
@@ -1832,10 +1832,18 @@
   // Cada patrón arranca pidiendo 3 seguidos y cada vez que lo completás pide uno más (hasta 8).
   // Un patrón ya completado no vuelve a salir hasta que completes todos los de esa categoría.
   const patternsOf = (kind, lvl) => kind === 'iv'
-    ? IV_LEVELS[lvl].ivs.flatMap(d => [d, -d]).map(d => ({ key: `iv2|${lvl}|${d}`, d }))
+    ? ivCombos(lvl)
     : ATK_LEVELS[lvl].notes.map(w => ({ key: `${lvl}|${w}`, w }));
+  function ivCombos(lvl) {
+    const LV = IV_LEVELS[lvl], out = [];
+    for (let a = LV.lo; a <= LV.hi; a++) for (const d of LV.ivs.flatMap(x => [x, -x])) {
+      const b = a + d;
+      if (b >= LV.lo && b <= LV.hi) out.push({ key: `iv3|${lvl}|${a}|${d}`, a, d });
+    }
+    return out;
+  }
   const doneOf = key => P.attacks[key] || 0;
-  const needOf = key => Math.min(ATK_MAX, startOf(key.startsWith('iv2|') ? 'iv' : 'note') + doneOf(key));
+  const needOf = key => Math.min(ATK_MAX, startOf(key.startsWith('iv') ? 'iv' : 'note') + doneOf(key));
   function roundInfo(kind, lvl) {
     const ps = patternsOf(kind, lvl), m = Math.min(...ps.map(p => doneOf(p.key)));
     const need = Math.min(ATK_MAX, startOf(kind) + m), done = ps.filter(p => doneOf(p.key) > m).length;
@@ -1853,14 +1861,7 @@
     atk.key = pat.key;
     atk.need = needOf(pat.key);
     if (atk.kind === 'iv') {
-      const LV = IV_LEVELS[atk.lvl], opts = [];
-      for (let a = LV.lo; a <= LV.hi; a++) {
-        const b = a + pat.d;
-        if (b < LV.lo || b > LV.hi) continue;
-        if (LV.nat && !(NATURAL(a) && NATURAL(b))) continue;
-        opts.push([a, b]);
-      }
-      [atk.w, atk.w2] = rnd(opts);
+      [atk.w, atk.w2] = [pat.a, pat.a + pat.d];
       atk.target2 = atk.w2 - sh;
     } else {
       atk.w = pat.w;
@@ -2253,7 +2254,7 @@
       for (const k of Object.keys(ladderBest)) delete ladderBest[k];
       store(KEY_L, ladderBest);
     } else {
-      for (const k of Object.keys(P.attacks)) if (k.startsWith('iv2|') === (ex === 'iv')) delete P.attacks[k];
+      for (const k of Object.keys(P.attacks)) if (k.startsWith('iv') === (ex === 'iv')) delete P.attacks[k];
       for (const k of Object.keys(P.attackCycle || {})) if (k.startsWith(ex + '|')) delete P.attackCycle[k];
     }
     P.total -= pts;
@@ -2370,6 +2371,11 @@
       for (const [k, v] of Object.entries(dayNotes)) seen[k] = Math.max(seen[k] || 0, v);
     }
     P.catFix = 1; savePoints();
+  }
+  if (!P.ivCombo) {
+    for (const k of Object.keys(P.attacks || {})) if (k.startsWith('iv2|')) delete P.attacks[k];
+    for (const k of Object.keys(P.attackCycle || {})) if (k.startsWith('iv|')) delete P.attackCycle[k];
+    P.ivCombo = 1; savePoints();
   }
   if (!P.iv3) {
     const extra = (P.ex.iv || 0) * (PTS.ivMult - 1); P.total += extra; P.ex.iv = (P.ex.iv || 0) + extra;
