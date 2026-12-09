@@ -144,6 +144,102 @@
     box-shadow:0 8px 24px rgba(0,0,0,.25); transition:transform .3s; z-index:10; max-width:92vw; text-align:center; }
   #toast.show { transform:translate(-50%,0); }
 
+  /* tarjetas de logro */
+  #logro { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:24px;
+    background:rgba(8,14,28,.62); overflow:hidden; }
+  #logro.on { display:flex; animation:lgfade .3s ease-out; }
+  @keyframes lgfade { from { opacity:0; } }
+  .lg-rays { display:none; position:absolute; left:50%; top:50%; width:900px; height:900px; margin:-450px 0 0 -450px; pointer-events:none;
+    background:repeating-conic-gradient(rgba(255,214,102,.22) 0 9deg, transparent 9deg 22deg); border-radius:50%;
+    -webkit-mask:radial-gradient(circle, #000 15%, transparent 62%); mask:radial-gradient(circle, #000 15%, transparent 62%);
+    animation:lgspin 14s linear infinite; }
+  #logro.rays .lg-rays { display:block; }
+  @keyframes lgspin { to { transform:rotate(360deg); } }
+  #logroFx { position:fixed; inset:0; pointer-events:none; z-index:21; overflow:hidden; }
+  #logroFx i { position:absolute; display:block; font-style:normal; will-change:transform; }
+  .fx-c { width:9px; height:14px; border-radius:2px; }
+  .fx-e { font-size:22px; }
+  .lg-card { position:relative; width:100%; max-width:340px; border-radius:26px; padding:24px 20px 18px; text-align:center; color:#fff;
+    box-shadow:0 18px 50px rgba(0,0,0,.45); overflow:hidden; transform:scale(.4) rotate(-8deg); opacity:0; }
+  .lg-card.in { animation:lgpop .7s cubic-bezier(.18,1.5,.4,1) forwards; }
+  @keyframes lgpop { 0% { transform:scale(.4) rotate(-8deg); opacity:0; } 60% { opacity:1; } 100% { transform:none; opacity:1; } }
+  .lg-card::after { content:""; position:absolute; top:-20%; bottom:-20%; width:40%; left:-60%; transform:skewX(-20deg);
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation:lgshine 1.6s .5s ease-in-out; pointer-events:none; }
+  .lg-r-legendario::after, .lg-r-epico::after { animation:lgshine 1.6s .5s ease-in-out, lgshine 1.6s 3s ease-in-out; }
+  @keyframes lgshine { from { left:-60%; } to { left:130%; } }
+  .lg-r-legendario { box-shadow:0 0 0 3px #fff3c4, 0 0 40px rgba(246,196,83,.8), 0 18px 50px rgba(0,0,0,.45); }
+  .lg-r-epico { box-shadow:0 0 0 2px rgba(255,255,255,.6), 0 0 30px rgba(170,140,255,.6), 0 18px 50px rgba(0,0,0,.45); }
+  .lg-gold { background:linear-gradient(150deg,#ffd970,#c98a12); color:#3b2300; }
+  .lg-navy { background:linear-gradient(150deg,#3a5fa8,#14213d); }
+  .lg-green { background:linear-gradient(150deg,#4fcf9c,#146c4d); }
+  .lg-violet { background:linear-gradient(150deg,#9d8ff9,#4c3aa8); }
+  .lg-coral { background:linear-gradient(150deg,#ffa978,#c2492a); }
+  .lg-teal { background:linear-gradient(150deg,#4fd6d6,#17717d); }
+  .lg-rose { background:linear-gradient(150deg,#f78fb3,#a3245a); }
+  .lg-sky { background:linear-gradient(150deg,#7cc8ff,#1f6fb8); }
+  .lg-rar { position:absolute; top:12px; right:14px; font-size:10px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase;
+    padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.22); }
+  .lg-r-legendario .lg-rar { background:#fff3c4; color:#8a5a00; }
+  .lg-head { margin-top:14px; font-size:12px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; opacity:.85; display:flex;
+    align-items:center; justify-content:center; gap:6px; }
+  .lg-ic { font-size:18px; }
+  .lg-title { font-size:24px; font-weight:800; line-height:1.15; margin-top:8px; }
+  .lg-cmp { display:flex; align-items:flex-end; justify-content:center; gap:14px; margin:16px 0 4px; }
+  .lg-cmp div { display:flex; flex-direction:column; align-items:center; }
+  .lg-cmp small, .lg-bars small { font-size:12px; font-weight:700; opacity:.75; }
+  .lg-cmp b { font-size:46px; font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; animation:lgzoom .6s .45s cubic-bezier(.2,1.6,.4,1) backwards; }
+  .lg-cmp b.old { animation:none; }
+  @keyframes lgzoom { from { transform:scale(.2); opacity:0; } }
+  .lg-cmp.sm b { font-size:30px; }
+  .lg-cmp b.old { font-size:26px; opacity:.6; text-decoration:line-through; text-decoration-thickness:2px; }
+  .lg-cmp.sm b.old { font-size:20px; }
+  .lg-arr { font-size:26px; font-weight:800; padding-bottom:6px; }
+  .lg-unit { font-size:14px; font-weight:700; opacity:.85; }
+  .lg-bars { margin:16px 0 6px; display:flex; flex-direction:column; gap:10px; text-align:left; }
+  .lg-bars .r { display:grid; grid-template-columns:1fr auto; align-items:center; gap:2px 10px; }
+  .lg-bars small { grid-column:1 / -1; }
+  .lg-bars i { display:block; height:16px; border-radius:8px; background:currentColor; animation:lggrow 1s .35s ease-out backwards; }
+  .lg-bars i.old { opacity:.4; }
+  .lg-bars b { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+  @keyframes lggrow { from { width:0; } }
+  .lg-spark { width:100%; height:80px; margin-top:12px; }
+  .lg-spark polyline { fill:none; stroke:currentColor; stroke-width:4; stroke-linejoin:round; stroke-linecap:round;
+    stroke-dasharray:600; stroke-dashoffset:600; animation:lgdraw 1.2s .3s ease-out forwards; }
+  .lg-spark circle { fill:currentColor; animation:lgzoom .5s 1.3s backwards; }
+  @keyframes lgdraw { to { stroke-dashoffset:0; } }
+  .lg-ring { width:140px; height:140px; margin:12px auto 0; display:block; }
+  .lg-ring circle { fill:none; stroke-width:12; }
+  .lg-ring .bg { stroke:currentColor; opacity:.2; }
+  .lg-ring .fg { stroke:currentColor; stroke-linecap:round; transform:rotate(-90deg); transform-origin:center; animation:lgring 1.2s .3s ease-out backwards; }
+  @keyframes lgring { from { stroke-dashoffset:var(--c); } }
+  .lg-ring text { fill:currentColor; font-size:26px; font-weight:800; text-anchor:middle; }
+  .lg-big { font-size:62px; font-weight:800; line-height:1.1; margin-top:10px; font-variant-numeric:tabular-nums; }
+  .lg-quote { font-family:Georgia,"Times New Roman",serif; font-style:italic; font-size:24px; line-height:1.35; margin:14px 4px 8px; }
+  .lg-medal { width:110px; height:110px; margin:14px auto 4px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.2); box-shadow:inset 0 0 0 4px rgba(255,255,255,.35); animation:lgbounce .9s .35s cubic-bezier(.2,1.8,.4,1) backwards; }
+  .lg-medal span { font-size:60px; animation:lgwob 2.4s 1.2s ease-in-out infinite; display:inline-block; }
+  @keyframes lgbounce { from { transform:scale(0) rotate(-90deg); } }
+  @keyframes lgwob { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-8deg) scale(1.05); } 75% { transform:rotate(8deg) scale(1.05); } }
+  .lg-txt { font-size:16px; font-weight:600; line-height:1.35; margin:12px 4px 12px; }
+  .lg-next { font-size:13px; font-weight:700; margin:0 auto 14px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.18); display:inline-block; }
+  .lg-gold .lg-next { background:rgba(255,255,255,.4); }
+  .lg-date { font-size:12px; font-weight:700; opacity:.75; margin-bottom:10px; }
+  .lg-ok { display:block; margin:0 auto; border:0; border-radius:999px; padding:11px 30px; font-size:16px; font-weight:800; cursor:pointer;
+    background:rgba(255,255,255,.94); color:#14213d; }
+  .lg-t-quote .lg-ok { margin-top:10px; }
+  /* mural */
+  .mt-sum { font-size:14px; margin-bottom:10px; }
+  .mt-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .mt { position:relative; border:0; border-radius:14px; padding:10px 6px 8px; color:#fff; text-align:center; cursor:pointer; min-width:0;
+    display:flex; flex-direction:column; align-items:center; gap:3px; font:inherit; aspect-ratio:3 / 3.6; justify-content:center; }
+  .mt.lg-gold { color:#3b2300; }
+  .mt-ic { font-size:26px; line-height:1; }
+  .mt-t { font-size:11px; font-weight:800; line-height:1.2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .mt-d { font-size:10px; font-weight:700; opacity:.8; }
+  .mt-legendario { box-shadow:0 0 0 2px #fff3c4, 0 0 12px rgba(246,196,83,.7); }
+  .mt-epico { box-shadow:0 0 0 2px rgba(190,170,255,.9); }
+  .mt-lock { background:var(--track); color:var(--muted); cursor:default; border:1px dashed var(--line); }
+
   /* desafío */
   .chal { display:flex; align-items:center; gap:14px; }
   .chal .big { font-size:34px; font-weight:800; }
@@ -413,8 +509,15 @@
     <h2><button class="htoggle">🎵 Intervalos <span class="chev">▾</span></button></h2>
     <div class="cbody" id="intervals"></div>
   </div>
+
+  <div class="card" data-card="mural">
+    <h2><button class="htoggle">🏅 Mural de logros <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="mural"></div>
+  </div>
 </div>
 <div id="toast"></div>
+<div id="logro"><div class="lg-rays"></div><div id="logroCard" class="lg-card"></div></div>
+<div id="logroFx"></div>
 
 <div id="atkView" class="tint" role="dialog" aria-label="Ataques">
   <div class="jtop"><span id="aCount"></span><button class="btn2" id="aExit">✕ Salir</button></div>
@@ -581,7 +684,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-08l';
+  const APP_VERSION = '2026-12-09a';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -956,6 +1059,8 @@
       if (!session[k] || dur > session[k]) session[k] = dur;
       saveScores();
       if (dur >= PROGRESS_MIN) { // al progreso solo entran notas de 5 s o más
+        statNote(dur);
+        setTimeout(() => maybeInsight(0.3), 4000);
         const d = dayStr();
         history[d] = history[d] || {};
         if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
@@ -1620,6 +1725,7 @@
     ladder = null;
     $('jumpView').classList.remove('on');
     renderLadder();
+    setTimeout(() => maybeInsight(0.45), 700);
   }
   const centsTo = (f, m) => (69 + 12 * Math.log2(f / S.a4) - m) * 100;
 
@@ -1698,6 +1804,7 @@
     playFanfare(L.notes[L.notes.length - 1]);
     chalProgress('jump', L.lvl);
     jumpEnd = { total, rec, prev, pts, n, tries: L.tries };
+    statDone('jump', L.lvl, total, L.tries);
     (L.timers || []).forEach(clearTimeout);
     ladder = null; jumpSeq = null;
     showJumpEnd();
@@ -1873,6 +1980,7 @@
       atk.w = pat.w;
     }
     atk.target = atk.w - sh;
+    atk.patT0 = performance.now();
     Object.assign(atk, { streak: 0, stage: 1, phase: 'quiet', samples: [], raw: [], silentAt: null, last: null, done: false });
     $('aPlay').style.display = ''; $('aEnd').style.display = 'none';
     $('aTop').textContent = atk.kind === 'iv' ? `Tocá este intervalo ${atk.need} veces seguidas` : `Atacá esta nota ${atk.need} veces seguidas`;
@@ -1892,11 +2000,12 @@
     if (atk.kind === 'iv') { const L = atk; setTimeout(() => { if (atk === L) playPip(L.target2, 0.5); }, 800); }
     atk.phase = 'quiet'; atk.stage = 1;
   }
-  function stopAttack() { savePoints(); renderLevel(); atk = null; $('atkView').classList.remove('on'); renderAttack(); }
+  function stopAttack() { savePoints(); renderLevel(); atk = null; $('atkView').classList.remove('on'); renderAttack(); setTimeout(() => maybeInsight(0.45), 700); }
 
   // resultado de un intento: ok o no, y por qué
   function attackResult(ok, c, midi, which) {
     atk.last = { c, midi, ok, which };
+    statTry(atk.kind, atk.lvl, ok, c);
     if (ok) {   // cada repetición afinada ya suma, aunque después cambies de nota
       const rp = PTS.rep[atk.lvl] * (atk.kind === 'iv' ? PTS.ivMult : 1);
       atk.last.pts = rp; atk.repPts = (atk.repPts || 0) + rp;
@@ -1954,6 +2063,7 @@
   }
   function attackDone() {
     atk.done = true; atk.count++;
+    statDone(atk.kind, atk.lvl, performance.now() - atk.patT0);
     const key = atk.key;
     const n = doneOf(key) + 1;                     // cuántas veces completaste este patrón
     P.attacks[key] = n;
@@ -2242,7 +2352,7 @@
   $('wipeAll').addEventListener('click', () => {
     if (!confirm('¿Borrar TODO el historial? Puntajes, récords, nivel, puntos, racha y saltos vuelven a cero. No se puede deshacer.')) return;
     if (!confirm('¿Seguro? Última confirmación.')) return;
-    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P, 'notasLargas.stats'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     location.reload();
   });
   const EX_NAMES = { note: 'Ataques', iv: 'Intervalos', jump: 'Saltos' };
@@ -2387,6 +2497,423 @@
     const extra = (P.ex.iv || 0) * (PTS.ivMult - 1); P.total += extra; P.ex.iv = (P.ex.iv || 0) + extra;
     P.iv3 = 1; savePoints();
   }
+  const KEY_X = 'notasLargas.stats';
+  const X = Object.assign({ d: {}, shown: {}, wall: [] }, load(KEY_X, {}));
+  // ---------- Tarjetas de logro: datos reales de tu mejora ----------
+  // Se guarda por día cuánto tardás en completar cada ejercicio, cuántos intentos y qué tan afinado.
+  // De ahí salen tarjetas al azar que comparan tu ahora con tu antes, hitos y datos del día.
+  // Cada tarjeta que sale queda en el Mural de logros.
+  function statDay() {
+    const d = dayStr();
+    if (!X.d[d]) X.d[d] = {};
+    return X.d[d];
+  }
+  function statCat(cat) {
+    const t = statDay();
+    return t[cat] || (t[cat] = { done: 0, ms: 0, tries: 0, hits: 0, cs: 0 });
+  }
+  function statTry(kind, lvl, ok, c) {   // cada intento de ataque / intervalo
+    const s = statCat(kind + '|' + lvl);
+    s.tries++;
+    if (ok) { s.hits++; s.cs += Math.abs(c || 0); }
+    statHour();
+    store(KEY_X, X);
+  }
+  function statDone(kind, lvl, ms, tries) {   // ejercicio completo (tries: intentos, solo saltos)
+    const s = statCat(kind + '|' + lvl);
+    s.done++; s.ms += ms;
+    if (tries) { s.tries += tries; if (tries === 1) s.first = (s.first || 0) + 1; }
+    statHour();
+    store(KEY_X, X);
+  }
+  function statNote(dur) {   // nota larga de 5 s o más
+    const t = statDay();
+    const s = t.notas || (t.notas = { n: 0, ms: 0 });
+    s.n++; s.ms += dur;
+    statHour();
+    store(KEY_X, X);
+  }
+  function statHour() {   // a qué hora practicás (madrugador / nocturno)
+    const h = new Date().getHours(), t = statDay();
+    t.h = t.h || {}; t.h[h] = 1;
+  }
+  // suma de los días entre hace `from` y hace `to` días
+  function statSum(cat, from, to) {
+    const o = { done: 0, ms: 0, tries: 0, hits: 0, cs: 0, first: 0, n: 0, days: 0, off: 0 };
+    const today = dayStr();
+    for (let i = from; i <= to; i++) {
+      const s = (X.d[addDays(today, -i)] || {})[cat];
+      if (!s) continue;
+      for (const k in s) o[k] = (o[k] || 0) + s[k];
+      o.days++; o.off += i;
+    }
+    if (o.days) o.off = Math.round(o.off / o.days);
+    return o;
+  }
+  const agoTxt = n => n >= 28 ? 'hace un mes' : n >= 14 ? `hace ${Math.round(n / 7)} semanas` : n >= 7 ? 'hace una semana' : `hace ${n} días`;
+  const Ago = n => { const s = agoTxt(n); return s[0].toUpperCase() + s.slice(1); };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const dec = v => v.toFixed(1).replace('.', ',');
+  const num = n => Math.round(n).toLocaleString('es');
+  const fmtMin = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const EXN = { note: ['ataque', 'ataques', '⚡'], iv: ['intervalo', 'intervalos', '🎵'], jump: ['serie de saltos', 'series de saltos', '🦘'] };
+  const HEADS = {
+    up: ['Estás mejorando', 'Progreso real', 'Mirá esto', 'Se nota la práctica', 'Dato tuyo', 'Vas para arriba', 'Esto es tuyo', 'Subiendo'],
+    mile: ['Logro', 'Hito alcanzado', 'Lo lograste', 'Número redondo', 'Para festejar', 'Desbloqueado'],
+    habit: ['Constancia', 'Así se hace', 'Tu ritmo', 'Buen hábito'],
+    day: ['Tu día', 'Dato de hoy', 'Hoy', 'Resumen del día'],
+    first: ['Primera vez', 'Nuevo', 'Estreno', 'Desbloqueado']
+  };
+  const THEMES = ['gold', 'navy', 'green', 'violet', 'coral', 'teal', 'rose', 'sky'];
+  const RAR = { comun: 'Común', raro: 'Raro', epico: 'Épico', legendario: 'Legendario' };
+  const WEIGHT = { comun: 3, raro: 4, epico: 5, legendario: 6 };
+  // siguiente hito de una lista: continuidad ("faltan…")
+  const nextOf = (n, steps, fmt, gap = fmt) => { const nx = steps.find(x => x > n); return nx ? `Próximo: ${fmt(nx)} · faltan ${gap(nx - n)}` : ''; };
+  const rarOf = (i, len) => i >= len - 2 ? 'legendario' : i >= len / 2 ? 'epico' : i >= 1 ? 'raro' : 'comun';
+
+  function insightCandidates() {
+    const out = [], today = dayStr(), yest = addDays(today, -1);
+    const days = Object.keys(history).sort();
+    const daysAgo = d => Math.round((new Date(today) - new Date(d)) / 864e5);
+    const add = c => out.push(c);
+    const NAME = k => fullName(written(Number(k)));
+
+    // ---- Notas largas ----
+    for (const d0 of [today, yest]) {
+      for (const [k, v] of Object.entries(history[d0] || {})) {
+        let old = null, oldD = null;
+        for (const d of days) {
+          const ago = daysAgo(d);
+          if (ago < 14 || ago > 60 || !history[d][k]) continue;
+          if (old === null || Math.abs(ago - 30) < Math.abs(oldD - 30)) { old = history[d][k]; oldD = ago; }
+        }
+        if (old && v - old >= 1000 && v / old >= 1.1) {
+          const n = NAME(k), a = Math.round(old / 1000), b = Math.round(v / 1000), when = d0 === today ? 'Hoy' : 'Ayer', pct = Math.round((v / old - 1) * 100);
+          const ser = days.filter(d => history[d][k]).slice(-12).map(d => history[d][k]);
+          add({ key: 'nota|' + k, rar: pct >= 50 ? 'epico' : pct >= 25 ? 'raro' : 'comun', tpl: pick(['compare', 'bars', 'spark']), head: pick(HEADS.up), icon: '🎺',
+            title: pick([`${n} más largo`, `Tu ${n} creció`, `+${b - a} s en ${n}`]),
+            before: a + ' s', after: b + ' s', fb: old, fa: v, ser, lb: agoTxt(oldD), la: when.toLowerCase(),
+            text: pick([`${when}: ${b} s. ${Ago(oldD)}: ${a} s.`, `${b - a} s más de aire que ${agoTxt(oldD)}.`, `Un ${pct} % más largo que ${agoTxt(oldD)}.`]) });
+        }
+      }
+    }
+    // medallas por nota (cada una es un logro propio) y notas nuevas
+    for (const [k, s] of Object.entries(scores)) {
+      MEDALS.forEach((m, i) => {
+        if (s.best < m.ms) return;
+        add({ key: `med|${k}|${i}`, once: true, rar: ['comun', 'raro', 'epico', 'legendario'][i], tpl: 'badge', head: pick(['¡Medalla!', 'Nueva medalla', 'Medalla ganada']), icon: m.icon,
+          title: `${NAME(k)} ${m.name}`, text: pick([`Tu ${NAME(k)} llegó a ${m.ms / 1000} s.`, `${m.ms / 1000} s sosteniendo ${NAME(k)}.`]),
+          next: i < MEDALS.length - 1 ? (s.best >= MEDALS[i + 1].ms ? '' : `Próximo: ${MEDALS[i + 1].icon} ${MEDALS[i + 1].name} a los ${MEDALS[i + 1].ms / 1000} s`) : 'La medalla más alta' });
+      });
+      const first = days.find(d => history[d][k]);
+      if (first && daysAgo(first) <= 3)
+        add({ key: 'nueva|' + k, once: true, rar: 'comun', tpl: 'badge', head: pick(HEADS.first), icon: '🌱', title: `Nota nueva: ${NAME(k)}`,
+          text: pick(['Sumaste una nota a tu registro.', 'Una nota más que suena firme.']) });
+    }
+    // ---- Ejercicios: más rápido, más afinado, más aciertos, primeras veces ----
+    for (const kind of ['note', 'iv', 'jump']) for (const lvl of Object.keys(LEVELS)) {
+      const cat = kind + '|' + lvl, nw = statSum(cat, 0, 6), od = statSum(cat, 14, 45), all = statSum(cat, 0, 400);
+      const [s1, pl, ic] = EXN[kind], L = LEVELS[lvl];
+      if (all.done >= 1)
+        add({ key: 'first|' + cat, once: true, rar: lvl === 'dificil' ? 'epico' : lvl === 'medio' ? 'raro' : 'comun', tpl: 'badge', head: pick(HEADS.first), icon: ic,
+          title: `Primer ${s1} ${L}`, text: pick(['Completaste el primero. Vienen más.', 'El primero de muchos.']) });
+      if (nw.done >= 2 && od.done >= 2) {
+        const a = od.ms / od.done, b = nw.ms / nw.done;
+        if (b <= a * 0.9 && a - b >= 3000)
+          add({ key: 'rap|' + cat, rar: b <= a * 0.6 ? 'epico' : 'raro', tpl: pick(['compare', 'bars']), head: pick(HEADS.up), icon: '⏱',
+            title: pick([`${pl[0].toUpperCase() + pl.slice(1)} más rápidos`, `Más ágil en ${pl}`]),
+            before: fmtMin(a), after: fmtMin(b), fb: a, fa: b, lb: agoTxt(od.off), la: 'ahora',
+            text: pick([`Un ${s1} ${L}: antes ${fmtMin(a)}, ahora ${fmtMin(b)}.`, `${Math.round((1 - b / a) * 100)} % más rápido que ${agoTxt(od.off)}.`]) });
+      }
+      if (kind !== 'jump' && nw.hits >= 10 && od.hits >= 10) {
+        const a = od.cs / od.hits, b = nw.cs / nw.hits;
+        if (b <= a - 1 && b <= a * 0.85)
+          add({ key: 'cen|' + cat, rar: b <= a * 0.6 ? 'epico' : 'raro', tpl: pick(['compare', 'bars']), head: pick(HEADS.up), icon: '🎯',
+            title: pick(['Más afinado', 'Más al centro', 'Oído más fino']),
+            before: '±' + dec(a), after: '±' + dec(b), unit: 'cents', fb: a, fa: b, lb: agoTxt(od.off), la: 'esta semana',
+            text: pick([`${pl[0].toUpperCase() + pl.slice(1)} ${L}: de ±${dec(a)} a ±${dec(b)} cents.`, `${Math.round((1 - b / a) * 100)} % menos desvío en ${pl}.`]) });
+      }
+      if (nw.tries >= 15 && od.tries >= 15) {
+        const a = kind === 'jump' ? od.done / od.tries : od.hits / od.tries, b = kind === 'jump' ? nw.done / nw.tries : nw.hits / nw.tries;
+        if (b - a >= 0.08)
+          add({ key: 'ace|' + cat, rar: b - a >= 0.25 ? 'epico' : 'raro', tpl: 'ring', head: pick(HEADS.up), icon: '✅', pct: Math.round(b * 100),
+            title: pick(['Más aciertos', 'Fallás menos']),
+            text: pick([`${Math.round(b * 10)} de cada 10 ${pl}. Antes, ${Math.round(a * 10)}.`, `${pl[0].toUpperCase() + pl.slice(1)} ${L}: ${Math.round(a * 100)} % → ${Math.round(b * 100)} %.`]) });
+      }
+      const td = statSum(cat, 0, 0);
+      if (kind === 'jump' && td.first >= 3)
+        add({ key: 'jfirst|' + cat + '|' + today, rar: 'raro', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(td.first), cap: 'series al primer intento',
+          title: 'Al primer intento', text: `Hoy, ${td.first} series de saltos ${L} sin fallar.` });
+    }
+    // ---- Hitos (cada uno sale una sola vez, con el próximo a la vista) ----
+    const tot = { note: 0, iv: 0, jump: 0, notas: 0, notasMs: 0 };
+    for (const t of Object.values(X.d)) for (const [c, s] of Object.entries(t)) {
+      if (c === 'h') continue;
+      if (c === 'notas') { tot.notas += s.n; tot.notasMs += s.ms; continue; }
+      const k = c.split('|')[0];
+      tot[k] += k === 'jump' ? s.done : s.hits;
+    }
+    const mile = (key, n, steps, f, fmt = num, gap = fmt) => {
+      const i = steps.filter(x => n >= x).length - 1;
+      if (i < 0) return;
+      const top = steps[i];
+      add(Object.assign({ key: 'm|' + key + '|' + top, once: true, rar: rarOf(i, steps.length), tpl: pick(['big', 'big', 'quote']), head: pick(HEADS.mile),
+        next: nextOf(n, steps, fmt, gap) }, f(top)));
+    };
+    mile('note', tot.note, [50, 100, 250, 500, 1000, 2500, 5000, 10000], t => ({ icon: '⚡', big: num(t), cap: 'ataques afinados', title: `${num(t)} ataques`,
+      text: pick([`${num(t)} ataques afinados.`, `${num(t)} ataques limpios y contando.`]) }));
+    mile('iv', tot.iv, [50, 100, 250, 500, 1000, 2500, 5000], t => ({ icon: '🎵', big: num(t), cap: 'intervalos afinados', title: `${num(t)} intervalos`,
+      text: pick([`${num(t)} intervalos afinados.`, `Tu oído suma ${num(t)} intervalos.`]) }));
+    mile('jump', tot.jump, [5, 10, 25, 50, 100, 250, 500], t => ({ icon: '🦘', big: num(t), cap: 'series de saltos', title: `${num(t)} series`,
+      text: pick([`${num(t)} series de saltos completas.`, `Flexibilidad: ${num(t)} series.`]) }));
+    mile('nn', tot.notas, [10, 25, 50, 100, 250, 500, 1000, 2500], t => ({ icon: '🎺', big: num(t), cap: 'notas largas de 5 s o más', title: `${num(t)} notas largas`,
+      text: pick([`${num(t)} notas largas sostenidas.`, `Van ${num(t)} notas de 5 s o más.`]) }));
+    const hm = t => t >= 60 ? (t % 60 ? dec(t / 60) : t / 60) + ' h' : t + ' min';
+    mile('nmin', Math.floor(tot.notasMs / 60000), [5, 10, 30, 60, 120, 300, 600, 1200], t => ({ icon: '💨', big: hm(t), cap: 'de aire en notas largas', title: `${hm(t)} de aire`,
+      text: pick([`${hm(t)} de notas largas en total.`, `Todo tu aire junto: ${hm(t)}.`]) }), hm);
+    {
+      const sc = Object.entries(scores), five = sc.filter(([, s]) => s.best >= 5000);
+      mile('rng', five.length, [3, 5, 10, 15, 20, 25, 30], t => ({ icon: '🎼', big: String(t), cap: 'notas firmes', title: `${t} notas firmes`,
+        text: pick([`${t} notas distintas de 5 s o más.`, `Tu registro: ${t} notas firmes.`]) }));
+      MEDALS.forEach((m, i) => {
+        const c = sc.filter(([, s]) => s.best >= m.ms).length;
+        mile('med' + i, c, [1, 3, 5, 10, 15, 20, 25], t => ({ icon: m.icon, big: String(t), cap: t === 1 ? `nota en ${m.name}` : `notas en ${m.name}`, title: `${t} en ${m.name}`,
+          text: `${t} ${t === 1 ? 'nota llegó' : 'notas llegaron'} a ${m.name}.` }));
+      });
+      if (five.length) {
+        const hi = Math.max(...five.map(([k]) => Number(k))), lo = Math.min(...five.map(([k]) => Number(k)));
+        if (X.top === undefined) X.top = hi;
+        if (X.bottom === undefined) X.bottom = lo;
+        if (hi > X.top) add({ key: 'top|' + hi, once: true, rar: 'epico', tpl: 'badge', head: pick(HEADS.mile), icon: '🏔', title: `Nuevo techo: ${NAME(hi)}`,
+          text: 'Tu nota más aguda sostenida.', next: `Siguiente: ${NAME(hi + 1)}` });
+        if (lo < X.bottom) add({ key: 'bot|' + lo, once: true, rar: 'raro', tpl: 'badge', head: pick(HEADS.mile), icon: '⚓', title: `Nuevo piso: ${NAME(lo)}`,
+          text: 'Tu nota más grave sostenida.' });
+        const fav = sc.sort((a, b) => b[1].count - a[1].count)[0];
+        if (fav && fav[1].count >= 20)
+          add({ key: 'fav|' + fav[0], rar: 'comun', tpl: 'big', head: 'Curiosidad', icon: '❤️', big: NAME(fav[0]), cap: `la tocaste ${num(fav[1].count)} veces`,
+            title: 'Tu nota favorita', text: `${NAME(fav[0])} es la que más tocás.` });
+      }
+    }
+    mile('pts', P.total, [1000, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1e6, 2e6, 3e6], t => ({ icon: '💰', big: fmtK(t), cap: 'puntos', title: `${fmtK(t)} puntos`,
+      text: pick([`Superaste los ${fmtK(t)} puntos.`, `${fmtK(t)} puntos acumulados.`]) }), fmtK);
+    {
+      const lv = levelInfo(P.total);
+      mile('lvl', lv.lvl, [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100], t => ({ icon: iconOf(t), big: 'Nv ' + t, cap: titleOf(t), title: `Nivel ${t}`,
+        text: `Llegaste al nivel ${t}: ${titleOf(t)}.` }), t => 'nivel ' + t, t => t === 1 ? '1 nivel' : t + ' niveles');
+      const pc = Math.floor(lv.into / lv.need * 100);
+      if (pc >= 60) add({ key: 'casi|' + lv.lvl, rar: 'comun', tpl: 'ring', head: 'Ya casi', icon: '🔜', pct: pc, title: `Nivel ${lv.lvl + 1} cerca`,
+        text: `Te faltan ${fmtK(lv.need - lv.into)} pts para el nivel ${lv.lvl + 1}.` });
+    }
+    const pdays = Object.keys(P.byDay).filter(d => P.byDay[d] > 0).sort();
+    mile('dias', pdays.length, [3, 7, 15, 30, 50, 75, 100, 150, 200, 300, 365, 500], t => ({ icon: '📆', big: String(t), cap: 'días de práctica', title: `${t} días tocando`,
+      text: pick([`Practicaste ${t} días distintos.`, `${t} días con la trompeta.`]) }));
+    mile('chal', streakDays.length, [1, 5, 10, 25, 50, 100, 200], t => ({ icon: '🎯', big: String(t), cap: t === 1 ? 'desafío cumplido' : 'desafíos cumplidos', title: `${t} desafíos`,
+      text: `${t} ${t === 1 ? 'desafío del día cumplido' : 'desafíos del día cumplidos'}.` }));
+    {
+      let run = 0;
+      for (let d = P.byDay[today] ? today : yest; P.byDay[d] > 0; d = addDays(d, -1)) run++;
+      mile('run', run, [3, 5, 7, 10, 14, 21, 30, 50, 75, 100], t => ({ icon: '🔥', big: String(t), cap: 'días seguidos', title: `${t} días seguidos`,
+        text: pick([`${t} días seguidos practicando.`, `Racha de ${t} días. No la cortes.`]) }), t => t + ' días');
+      if (pdays.length >= 2 && P.byDay[today]) {
+        const prev = pdays.filter(d => d < today).pop(), gap = prev ? daysAgo(prev) : 0;
+        if (gap >= 3) add({ key: 'vuelta|' + today, rar: 'raro', tpl: 'badge', head: '¡Volviste!', icon: '👋', title: 'Bienvenido de vuelta',
+          text: `${gap} días después. La trompeta te extrañaba.` });
+      }
+    }
+    // ---- El día y la semana ----
+    {
+      const t = X.d[today] || {}, tp = P.byDay[today] || 0;
+      if (t.notas && t.notas.ms >= 60000)
+        add({ key: 'aire|' + today, rar: t.notas.ms >= 300000 ? 'raro' : 'comun', tpl: 'big', head: pick(HEADS.day), icon: '💨', big: fmtMin(t.notas.ms), cap: 'de aire hoy',
+          title: 'Aire de hoy', text: `${t.notas.n} notas largas, ${fmtMin(t.notas.ms)} en total.` });
+      const longest = Object.entries(history[today] || {}).sort((a, b) => b[1] - a[1])[0];
+      if (longest && longest[1] >= 15000)
+        add({ key: 'larga|' + today, rar: 'comun', tpl: 'big', head: pick(HEADS.day), icon: '🏅', big: Math.round(longest[1] / 1000) + ' s', cap: NAME(longest[0]),
+          title: 'Tu nota de hoy', text: `La más larga de hoy: ${NAME(longest[0])}.` });
+      let hits = 0;
+      for (const [c, s] of Object.entries(t)) if (c !== 'notas' && c !== 'h') hits += s.hits || 0;
+      if (hits >= 30) add({ key: 'hits|' + today, rar: hits >= 100 ? 'raro' : 'comun', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(hits), cap: 'afinados hoy',
+        title: 'Día afinado', text: `${hits} ataques e intervalos afinados hoy.` });
+      const best = Math.max(0, ...pdays.filter(d => d < today).map(d => P.byDay[d]));
+      if (tp >= 500 && best && tp > best)
+        add({ key: 'mejordia|' + today, rar: 'epico', tpl: pick(['compare', 'bars']), head: '¡Récord!', icon: '🏆', title: 'Tu mejor día',
+          before: fmtK(best), after: fmtK(tp), fb: best, fa: tp, lb: 'récord anterior', la: 'hoy', unit: 'pts', text: `Nuevo récord: ${fmtK(tp)} puntos en un día.` });
+      const h = Object.keys(t.h || {}).map(Number);
+      if (h.some(x => x < 8)) add({ key: 'madru', once: true, rar: 'raro', tpl: 'badge', head: pick(HEADS.first), icon: '🌅', title: 'Madrugador', text: 'Practicaste antes de las 8.' });
+      if (h.some(x => x >= 22)) add({ key: 'buho', once: true, rar: 'raro', tpl: 'badge', head: pick(HEADS.first), icon: '🦉', title: 'Búho nocturno', text: 'Practicaste después de las 22.' });
+      const wd = new Date().getDay();
+      if (wd === 0 && P.byDay[today] && P.byDay[yest])
+        add({ key: 'finde|' + today, rar: 'raro', tpl: 'badge', head: pick(HEADS.habit), icon: '🛋', title: 'Finde musical', text: 'Sábado y domingo con la trompeta.' });
+      let act = 0;
+      for (let i = 0; i < 14; i++) if ((P.byDay[addDays(today, -i)] || 0) > 0) act++;
+      if (act >= 8) add({ key: 'hab|' + act, rar: act >= 13 ? 'epico' : 'comun', tpl: 'ring', head: pick(HEADS.habit), icon: '📅', pct: Math.round(act / 14 * 100), ringTxt: act + '/14',
+        title: `${act} de 14 días`, text: pick([`Practicaste ${act} de los últimos 14 días.`, `${act} días de práctica en dos semanas.`]) });
+      let w1 = 0, w0 = 0;
+      for (let i = 0; i < 7; i++) { w1 += P.byDay[addDays(today, -i)] || 0; w0 += P.byDay[addDays(today, -7 - i)] || 0; }
+      if (w0 >= 500 && w1 >= w0 * 1.2)
+        add({ key: 'sem', rar: w1 >= w0 * 2 ? 'epico' : 'raro', tpl: 'bars', head: pick(HEADS.up), icon: '📈', title: 'Semana fuerte',
+          before: fmtK(w0), after: fmtK(w1), fb: w0, fa: w1, lb: 'semana anterior', la: 'últimos 7 días',
+          text: `${Math.round((w1 / w0 - 1) * 100)} % más puntos que la semana anterior.` });
+    }
+    // fuera lo que ya salió (los hitos una vez; lo demás descansa 7 días)
+    return out.filter(c => { const s = X.shown[c.key]; return !s || (!c.once && daysAgo(s) >= 7); })
+      .map(c => Object.assign(c, { w: WEIGHT[c.rar] }));
+  }
+
+  // ---------- Dibujo de la tarjeta ----------
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function cardHTML(c, again) {
+    const ex = c.tpl;
+    let body = '';
+    const cmp = sm => `<div class="lg-cmp${sm ? ' sm' : ''}"><div><small>${esc(c.lb)}</small><b class="old">${esc(c.before)}</b></div><span class="lg-arr">→</span><div><small>${esc(c.la)}</small><b>${esc(c.after)}</b></div></div>`;
+    if (ex === 'compare') body = cmp() + (c.unit ? `<div class="lg-unit">${c.unit}</div>` : '');
+    else if (ex === 'bars') {
+      const mx = Math.max(c.fb, c.fa), wb = Math.round(c.fb / mx * 100), wa = Math.round(c.fa / mx * 100);
+      body = `<div class="lg-bars"><div class="r"><small>${esc(c.lb)}</small><i style="width:${wb}%" class="old"></i><b>${esc(c.before)}</b></div>` +
+        `<div class="r"><small>${esc(c.la)}</small><i style="width:${wa}%"></i><b>${esc(c.after)}</b></div></div>`;
+    } else if (ex === 'spark') {
+      const s = c.ser && c.ser.length >= 2 ? c.ser : [c.fb, c.fa], mx = Math.max(...s), mn = Math.min(...s) * 0.8, W = 220, H = 64;
+      const pts = s.map((v, i) => `${Math.round(i / (s.length - 1) * W)},${Math.round(H - (v - mn) / (mx - mn || 1) * (H - 8) - 4)}`).join(' ');
+      const last = pts.split(' ').pop().split(',');
+      body = `<svg class="lg-spark" viewBox="-6 -6 ${W + 12} ${H + 12}"><polyline points="${pts}"/><circle cx="${last[0]}" cy="${last[1]}" r="6"/></svg>` + cmp(true);
+    } else if (ex === 'ring') {
+      const R = 46, C = 2 * Math.PI * R;
+      body = `<svg class="lg-ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" class="bg"/><circle cx="60" cy="60" r="${R}" class="fg" style="--c:${C};stroke-dasharray:${C};stroke-dashoffset:${C * (1 - c.pct / 100)}"/><text x="60" y="68">${esc(c.ringTxt || c.pct + '%')}</text></svg>`;
+    } else if (ex === 'big') body = `<div class="lg-big" data-n="${esc(c.big)}">${esc(c.big)}</div><div class="lg-unit">${esc(c.cap)}</div>`;
+    else if (ex === 'quote') body = `<div class="lg-quote">“${esc(c.text)}”</div>`;
+    else if (ex === 'badge') body = `<div class="lg-medal"><span>${c.icon}</span></div>`;
+    return `<div class="lg-rar">${RAR[c.rar] || ''}</div>` +
+      `<div class="lg-head"><span class="lg-ic">${ex === 'badge' ? '✨' : c.icon}</span>${esc(c.head)}</div>` +
+      `<div class="lg-title">${esc(c.title || '')}</div>${body}` +
+      (ex !== 'quote' ? `<p class="lg-txt">${esc(c.text)}</p>` : '') +
+      (c.next ? `<div class="lg-next">${esc(c.next)}</div>` : '') +
+      (c.date && again ? `<div class="lg-date">${fmtDate(c.date)}</div>` : '') +
+      `<button class="lg-ok">${again ? 'Cerrar' : pick(['¡Seguir!', '¡Vamos!', '¡Genial!', '¡A seguir!', '¡Bien!'])}</button>`;
+  }
+  const fmtDate = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('es', { day: 'numeric', month: 'short', year: y !== new Date().getFullYear() ? 'numeric' : undefined }).replace('.', ''); };
+
+  // ---------- Festejo: confeti, rayos, brillo y un tintineo ----------
+  const CONF = ['#f6c453', '#f59a6b', '#5b8def', '#3fb489', '#8b7cf6', '#f472b6', '#ffffff'];
+  const SPARK = ['✨', '🎉', '⭐', '🎺', '🎶', '💫', '🌟'];
+  function confetti(big) {
+    const box = $('logroFx'), r = $('logroCard').getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.3, n = big ? 90 : 55;
+    for (let i = 0; i < n; i++) {
+      const e = document.createElement('i'), emo = Math.random() < 0.22;
+      if (emo) { e.textContent = pick(SPARK); e.className = 'fx-e'; }
+      else { e.className = 'fx-c'; e.style.background = pick(CONF); if (Math.random() < 0.4) e.style.borderRadius = '50%'; }
+      e.style.left = cx + 'px'; e.style.top = cy + 'px';
+      box.appendChild(e);
+      const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * (big ? 260 : 190);
+      const dx = Math.cos(a) * v, dy = Math.sin(a) * v - 120, rot = (Math.random() - 0.5) * 900, T = 1300 + Math.random() * 900;
+      e.animate([
+        { transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx * 0.75}px), calc(-50% + ${dy * 0.75}px)) scale(1) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 380}px)) scale(.9) rotate(${rot}deg)`, opacity: 0 }
+      ], { duration: T, easing: 'cubic-bezier(.15,.7,.4,1)', delay: Math.random() * 120 }).onfinish = () => e.remove();
+    }
+  }
+  function chime(rar) {
+    if (!ctx || !outGain) return;
+    try {
+      if (ctx.state === 'suspended') ctx.resume();
+      const base = 84, seq = rar === 'legendario' ? [0, 4, 7, 12, 16, 19, 24] : rar === 'epico' ? [0, 4, 7, 12, 16] : [0, 7, 12];
+      const t0 = ctx.currentTime + 0.05;
+      let end = 0;
+      seq.forEach((s, i) => { end = Math.max(end, i * 0.07 + osc('sine', 440 * Math.pow(2, (base + s - 69) / 12), t0 + i * 0.07, outGain, .005, .18, .2, .25)); });
+      muteUntil = Math.max(muteUntil, performance.now() + end * 1000 + 200);
+    } catch (e) {}
+  }
+  function openCard(c, again) {
+    const ov = $('logro'), card = $('logroCard');
+    card.className = 'lg-card lg-' + c.theme + ' lg-t-' + c.tpl + ' lg-r-' + c.rar;
+    card.innerHTML = cardHTML(c, again);
+    ov.className = 'on' + (c.rar === 'epico' || c.rar === 'legendario' ? ' rays' : '');
+    void card.offsetWidth;
+    card.classList.add('in');
+    // números que suben
+    const b = card.querySelector('.lg-big');
+    const m = b && /^(\d[\d.]*)(.*)$/.exec(b.dataset.n);
+    if (m && !again) {
+      const target = Number(m[1].replace(/\./g, '')), suf = m[2], t0 = performance.now();
+      if (target > 1) {
+        const step = now => { const k = Math.min(1, (now - t0) / 900); b.textContent = num(target * (1 - Math.pow(1 - k, 3))) + suf; if (k < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      }
+    }
+    setTimeout(() => confetti(c.rar === 'epico' || c.rar === 'legendario'), 120);
+    if (!again) {
+      chime(c.rar);
+      if (navigator.vibrate) { try { navigator.vibrate(c.rar === 'legendario' ? [30, 40, 30, 40, 60] : [25, 40, 25]); } catch (e) {} }
+    }
+  }
+  function showInsight(c) {
+    const today = dayStr();
+    c.theme = c.rar === 'legendario' ? 'gold' : pick(THEMES);
+    c.date = today;
+    X.shown[c.key] = today;
+    if (c.key.startsWith('top|')) X.top = Number(c.key.slice(4));
+    if (c.key.startsWith('bot|')) X.bottom = Number(c.key.slice(4));
+    X.last = Date.now();
+    const keep = {};
+    for (const k of ['key', 'tpl', 'icon', 'head', 'title', 'text', 'next', 'rar', 'theme', 'date', 'before', 'after', 'lb', 'la', 'unit', 'fb', 'fa', 'ser', 'pct', 'ringTxt', 'big', 'cap'])
+      if (c[k] !== undefined && c[k] !== '') keep[k] = c[k];
+    X.wall.unshift(keep);
+    if (X.wall.length > 500) X.wall.length = 500;
+    store(KEY_X, X);
+    openCard(c, false);
+    renderWall();
+  }
+  let moreChance = 0;   // al cerrar, a veces aparece otra: "¡Y hay más!"
+  function closeCard() {
+    const ov = $('logro');
+    if (!ov.classList.contains('on')) return;
+    ov.className = '';
+    if (moreChance && Math.random() < moreChance) {
+      moreChance = 0;
+      setTimeout(() => { const cs = insightCandidates(); if (cs.length) { const c = pickW(cs); c.head = pick(['¡Y hay más!', '¡Otro más!', 'Esperá… ¡hay otro!']); showInsight(c); } }, 450);
+    }
+    moreChance = 0;
+  }
+  $('logro').onclick = closeCard;
+  const pickW = cs => { let r = Math.random() * cs.reduce((a, c) => a + c.w, 0); return cs.find(x => (r -= x.w) < 0) || cs[0]; };
+  // aparece al azar; nunca en medio de un ejercicio ni mientras sostenés una nota
+  function maybeInsight(prob) {
+    if (document.hidden || atk || ladder || track || chalMode || $('logro').classList.contains('on')) return false;
+    if (X.last && Date.now() - X.last < 90000) return false;   // no dos pegadas
+    if (Math.random() > prob) return false;
+    const cs = insightCandidates();
+    if (!cs.length) return false;
+    moreChance = cs.length > 1 ? 0.2 : 0;
+    showInsight(pickW(cs));
+    return true;
+  }
+
+  // ---------- Mural de logros ----------
+  let wallAll = false;
+  function renderWall() {
+    const el = $('mural');
+    if (!el) return;
+    const W = X.wall, n = W.length;
+    const counts = { comun: 0, raro: 0, epico: 0, legendario: 0 };
+    W.forEach(c => counts[c.rar] = (counts[c.rar] || 0) + 1);
+    const list = wallAll ? W : W.slice(0, 12);
+    const tile = (c, i) => `<button class="mt lg-${c.theme} mt-${c.rar}" data-i="${i}"><span class="mt-ic">${c.icon}</span><span class="mt-t">${esc(c.title || c.head)}</span><span class="mt-d">${fmtDate(c.date)}</span></button>`;
+    const locked = Array.from({ length: n < 3 ? 6 - n : 3 }, () => `<div class="mt mt-lock"><span class="mt-ic">🔒</span><span class="mt-t">???</span></div>`).join('');
+    el.innerHTML = (n
+      ? `<div class="mt-sum">🏅 <b>${n}</b> ${n === 1 ? 'logro' : 'logros'} · ${counts.legendario ? `🌟 ${counts.legendario} · ` : ''}${counts.epico ? `💜 ${counts.epico} · ` : ''}${counts.raro ? `💙 ${counts.raro} · ` : ''}⚪ ${counts.comun}</div>`
+      : `<div class="mt-sum">Practicá y van a ir apareciendo tus logros acá ✨</div>`) +
+      `<div class="mt-grid">${list.map(tile).join('')}${locked}</div>` +
+      (n > 12 ? `<button class="link" id="wallMore">${wallAll ? 'Ver menos' : `Ver todos (${n})`}</button>` : '') +
+      `<div class="muted" style="margin-top:8px">Siempre hay más por descubrir…</div>`;
+    el.querySelectorAll('.mt[data-i]').forEach(b => b.onclick = () => openCard(W[Number(b.dataset.i)], true));
+    const more = $('wallMore');
+    if (more) more.onclick = () => { wallAll = !wallAll; renderWall(); };
+  }
+  window.__insights = { insightCandidates, showInsight, maybeInsight, openCard, X };
+  renderWall();
+  setTimeout(() => maybeInsight(0.45), 2500);
+
   applyDecay();
   renderLevel();
   renderChallenge();
