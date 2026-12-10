@@ -145,7 +145,7 @@
   #toast.show { transform:translate(-50%,0); }
 
   /* tarjetas de logro */
-  #logro { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:24px;
+  #logro { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; padding:24px;
     background:rgba(8,14,28,.62); overflow:hidden; }
   #logro.on { display:flex; animation:lgfade .3s ease-out; }
   @keyframes lgfade { from { opacity:0; } }
@@ -155,7 +155,7 @@
     animation:lgspin 14s linear infinite; }
   #logro.rays .lg-rays { display:block; }
   @keyframes lgspin { to { transform:rotate(360deg); } }
-  #logroFx { position:fixed; inset:0; pointer-events:none; z-index:21; overflow:hidden; }
+  #logroFx { position:fixed; inset:0; pointer-events:none; z-index:31; overflow:hidden; }
   #logroFx i { position:absolute; display:block; font-style:normal; will-change:transform; }
   .fx-c { width:9px; height:14px; border-radius:2px; }
   .fx-e { font-size:22px; }
@@ -229,13 +229,13 @@
   .lg-t-quote .lg-ok { margin-top:10px; }
   /* mural */
   .mt-sum { font-size:14px; margin-bottom:10px; }
-  .mt-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
-  .mt { position:relative; border:0; border-radius:14px; padding:10px 6px 8px; color:#fff; text-align:center; cursor:pointer; min-width:0;
-    display:flex; flex-direction:column; align-items:center; gap:3px; font:inherit; aspect-ratio:3 / 3.6; justify-content:center; }
+  .mt-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  .mt { position:relative; border:0; border-radius:11px; padding:7px 3px 6px; color:#fff; text-align:center; cursor:pointer; min-width:0;
+    display:flex; flex-direction:column; align-items:center; gap:2px; font:inherit; aspect-ratio:3 / 3.7; justify-content:center; }
   .mt.lg-gold { color:#3b2300; }
-  .mt-ic { font-size:26px; line-height:1; }
-  .mt-t { font-size:11px; font-weight:800; line-height:1.2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
-  .mt-d { font-size:10px; font-weight:700; opacity:.8; }
+  .mt-ic { font-size:21px; line-height:1; }
+  .mt-t { font-size:9.5px; font-weight:800; line-height:1.15; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .mt-d { font-size:8.5px; font-weight:700; opacity:.8; }
   .mt-legendario { box-shadow:0 0 0 2px #fff3c4, 0 0 12px rgba(246,196,83,.7); }
   .mt-epico { box-shadow:0 0 0 2px rgba(190,170,255,.9); }
   .mt-lock { background:var(--track); color:var(--muted); cursor:default; border:1px dashed var(--line); }
@@ -266,6 +266,7 @@
   #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
     text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
   #jumpView.on, #atkView.on { display:flex; }
+  .autonext { margin-top:18px; font-size:15px; font-weight:700; color:var(--muted); min-height:20px; }
   #jumpView > div, #atkView > div { width:100%; max-width:480px; }
   .ivpair { font-size:.62em; white-space:nowrap; }
   .ivarr { color:var(--gold); margin:0 .12em; font-size:.8em; }
@@ -543,7 +544,8 @@
     <div style="font-size:18px;color:var(--muted)" id="aEndTitle"></div>
     <div class="jnote" id="aEndNote" style="font-size:64px;margin-top:8px"></div>
     <div id="aEndPts" style="font-size:16px;color:var(--gold);font-weight:700;margin-top:10px"></div>
-    <button class="btn1" id="aNext" style="margin-top:28px">Siguiente nota</button>
+    <div class="autonext" id="aAuto"></div>
+    <button class="btn1" id="aNext" style="margin-top:16px">Siguiente nota</button>
     <button class="btn1 alt" id="aClose">Cerrar</button>
   </div>
 </div>
@@ -574,7 +576,8 @@
     <div class="jnote" id="jEndTime" style="font-size:56px;margin-top:8px"></div>
     <div id="jEndMsg" style="font-size:17px;font-weight:700;margin-top:8px"></div>
     <div id="jEndPts" style="font-size:16px;color:#d97706;font-weight:700;margin-top:6px"></div>
-    <button class="btn1" id="jAgain" style="margin-top:28px">Otra vez</button>
+    <div class="autonext" id="jAuto"></div>
+    <button class="btn1" id="jAgain" style="margin-top:16px">Siguiente serie</button>
     <button class="btn1 alt" id="jClose">Cerrar</button>
   </div>
 </div>
@@ -684,7 +687,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-09a';
+  const APP_VERSION = '2026-12-10a';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -778,6 +781,7 @@
     chalPerSec: 7.5,
     rep: { facil: 10, medio: 15, dificil: 20 },   // cada ataque / intervalo afinado (intervalos ×3, saltos ×2 por nota)
     ivMult: 3,                // Intervalos es más difícil: todo vale el triple
+    ivSize: s => 1 + (Math.abs(s) - 1) * 0.25,   // y cuanto más grande el intervalo, más: 2da m ×1, 4ta ×2, 6ta M ×3, 8va ×3,75, 10ma M ×4,75
     ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
     ladderBest: 25            // mejorar tu tiempo en una escalera
   };
@@ -1060,7 +1064,7 @@
       saveScores();
       if (dur >= PROGRESS_MIN) { // al progreso solo entran notas de 5 s o más
         statNote(dur);
-        setTimeout(() => maybeInsight(0.3), 4000);
+        setTimeout(() => maybeInsight(0.12), 4000);
         const d = dayStr();
         history[d] = history[d] || {};
         if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
@@ -1092,27 +1096,32 @@
   }
 
   // Racha al revés: cada día sin practicar resta, y cuantos más días seguidos, más resta.
-  // Un día "practicado" = guardaste al menos una nota de 5 s. Nunca te baja de nivel.
-  const DECAY = [20, 50, 100, 150, 250]; // 1, 2, 3, 4, 5+ días seguidos sin tocar (máximo 250 por día)
+  // Un día "practicado" = sumaste puntos (cualquier ejercicio) o guardaste una nota de 5 s.
+  // Resta un % de lo que cuesta tu nivel actual, así pesa igual en cualquier nivel, y SÍ te puede bajar de nivel.
+  const DECAY = [0.03, 0.06, 0.10, 0.15, 0.20]; // 1, 2, 3, 4, 5+ días seguidos sin tocar (% del nivel)
+  const DECAY_MIN = [20, 50, 100, 150, 250];    // nunca menos que esto por día
+  const decayOf = (n, total) => { const i = Math.min(n, DECAY.length) - 1; return Math.max(DECAY_MIN[i], Math.round(levelCost(levelInfo(total).lvl) * DECAY[i])); };
+  const practiced = d => !!history[d] || (P.byDay[d] || 0) > 0;
   function applyDecay() {
     const yest = addDays(dayStr(), -1);
     if (!P.decayDone) { P.decayDone = yest; savePoints(); return; } // empieza a contar desde hoy
     if (P.decayDone >= yest) return;
-    const active = Object.keys(history).sort();
+    const active = [...new Set([...Object.keys(history), ...Object.keys(P.byDay)])].filter(practiced).sort();
     let last = active.filter(d => d <= P.decayDone).pop() || null; // último día practicado conocido
     let pen = 0, missed = 0;
+    const lvl0 = levelInfo(P.total).lvl;
     for (let d = addDays(P.decayDone, 1); d <= yest; d = addDays(d, 1)) {
-      if (history[d]) { last = d; continue; }
+      if (practiced(d)) { last = d; continue; }
       if (!last) continue;
       const n = Math.round((new Date(d) - new Date(last)) / 864e5); // días seguidos sin tocar
-      pen += DECAY[Math.min(n, DECAY.length) - 1]; missed++;
+      const p = Math.min(decayOf(n, P.total), P.total);
+      P.total -= p; pen += p; missed++;
     }
     P.decayDone = yest;
     if (pen) {
-      const { into } = levelInfo(P.total);
-      const take = Math.min(pen, Math.floor(into));
-      P.total -= take;
-      if (take) setTimeout(() => toast(`😴 ${missed} ${missed === 1 ? 'día' : 'días'} sin practicar: −${take} puntos`), 800);
+      const lvl1 = levelInfo(P.total).lvl;
+      setTimeout(() => toast(`😴 ${missed} ${missed === 1 ? 'día' : 'días'} sin practicar: −${fmtK(pen)} puntos`), 800);
+      if (lvl1 < lvl0) setTimeout(() => toast(`⬇ Bajaste a nivel ${lvl1} · ${titleOf(lvl1)}. ¡Volvé a tocar para recuperarlo!`), 4200);
     }
     savePoints();
   }
@@ -1149,7 +1158,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota + 100 por cada segundo arriba de 2 (3 notas de 2 s +300, 5 notas de 4 s +700, 11 notas de 6 s +1500); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar: −20, −50, −100, −150 y −250 por día desde el 5to. Nunca bajás de nivel.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota + 100 por cada segundo arriba de 2 (3 notas de 2 s +300, 5 notas de 4 s +700, 11 notas de 6 s +1500); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % de tu nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Podés bajar de nivel</b>.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1697,7 +1706,28 @@
   // Cada nota: desde que empieza a sonar (o desde que te vas de la anterior) tenés JUMP_WINDOW ms
   // para estar afinado; después la sostenés los segundos elegidos. Si falla algo, la serie vuelve a empezar.
   const JUMP_WINDOW = 400;
+  const FAIL_REPLAY = 6;   // tras 6 fallos seguidos la app vuelve a tocar el ejercicio
+  // Al completar bien un ejercicio, pasa solo al siguiente después de 3 s de descanso
+  // (se pausa si aparece una tarjeta de logro; "Cerrar" lo cancela).
+  const AUTO_REST = 3;
+  let autoT = null;
+  function cancelAuto() { clearTimeout(autoT); autoT = null; $('aAuto').textContent = ''; $('jAuto').textContent = ''; }
+  function autoNext(elId, ok, fn) {
+    cancelAuto();
+    const el = $(elId);
+    let n = AUTO_REST;
+    const tick = () => {
+      if (!ok()) { cancelAuto(); return; }
+      if ($('logro').classList.contains('on')) { el.textContent = '⏸ En pausa'; autoT = setTimeout(tick, 400); return; }
+      if (n <= 0) { cancelAuto(); fn(); return; }
+      el.textContent = `Siguiente en ${n}…`;
+      n--;
+      autoT = setTimeout(tick, 1000);
+    };
+    tick();
+  }
   async function startLadder() {
+    cancelAuto();
     if (!running) { await start(); if (!running) return; }
     if (chalMode) { chalMode = false; renderChallenge(); }
     if (atk) stopAttack();
@@ -1720,12 +1750,14 @@
     L.timers.push(setTimeout(() => { if (ladder === L) { L.phase = 'quiet'; L.silentAt = null; } }, 400 + L.notes.length * step));
   }
   function stopJumps() {
+    cancelAuto();
+    const jumpsToday = Object.entries(X.d[dayStr()] || {}).some(([c, s]) => c.startsWith('jump|') && s.done);
     savePoints(); renderLevel();
     if (ladder) (ladder.timers || []).forEach(clearTimeout);
     ladder = null;
     $('jumpView').classList.remove('on');
     renderLadder();
-    setTimeout(() => maybeInsight(0.45), 700);
+    setTimeout(() => maybeInsight(jumpsToday ? 0.3 : 0.08, 'jump'), 700);
   }
   const centsTo = (f, m) => (69 + 12 * Math.log2(f / S.a4) - m) * 100;
 
@@ -1770,11 +1802,15 @@
   function jumpFail(msg) {
     const L = ladder;
     L.phase = 'fail'; L.fail = msg;
+    L.fails = (L.fails || 0) + 1;
+    if (L.fails % FAIL_REPLAY === 0) L.fail = msg + ' · 🔊 te la vuelvo a tocar';
     if (navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch {} }
-    // vuelve a empezar desde la primera nota (sin volver a tocarla: para eso está "Escuchar")
+    // vuelve a empezar desde la primera nota (sin volver a tocarla: para eso está "Escuchar"),
+    // salvo cada 6 fallos seguidos: ahí la app vuelve a tocar la serie sola
     L.timers.push(setTimeout(() => {
       if (ladder !== L) return;
       L.tries++;
+      if (L.fails % FAIL_REPLAY === 0) { listenJumps(); return; }
       Object.assign(L, { phase: 'quiet', idx: 0, start: null, prevNote: null, raw: [], silentAt: null, shownIdx: null });
     }, 1800));
   }
@@ -1875,6 +1911,9 @@
     $('jEndMsg').textContent = (!r.prev ? '¡Primera vez!' : r.rec ? `🏆 ¡Nuevo récord! (antes ${fmtLong(r.prev)})` : `Tu récord: ${fmtLong(r.prev)}`) +
       (r.tries > 1 ? ` · ${r.tries} intentos` : ' · ¡al primer intento!');
     $('jEndPts').textContent = `+${r.pts} puntos`;
+    const jumpEndShown = () => !ladder && jumpEnd === r && $('jumpView').classList.contains('on');
+    setTimeout(() => { if (jumpEndShown()) maybeInsight(0.04, 'jump', true); }, 400);
+    autoNext('jAuto', jumpEndShown, () => { jumpSeq = null; startLadder(); });
   }
   $('jListen').onclick = () => { if (ladder && ladder.phase !== 'listen') listenJumps(); };
   // cambiar a otra serie (con otro intervalo si se puede); lo ya sumado queda
@@ -1965,6 +2004,7 @@
              stage: need - startOf(kind) + 1, stages: ATK_MAX - startOf(kind) + 1, pct: Math.floor(done / ps.length * 100) };
   }
   function newAttackNote() {
+    cancelAuto();
     const sh = INSTR[S.instr].shift;
     const ps = patternsOf(atk.kind, atk.lvl);
     const m = Math.min(...ps.map(p => doneOf(p.key)));
@@ -1981,14 +2021,15 @@
     }
     atk.target = atk.w - sh;
     atk.patT0 = performance.now();
-    Object.assign(atk, { streak: 0, stage: 1, phase: 'quiet', samples: [], raw: [], silentAt: null, last: null, done: false });
+    Object.assign(atk, { streak: 0, fails: 0, stage: 1, phase: 'quiet', samples: [], raw: [], silentAt: null, last: null, done: false });
     $('aPlay').style.display = ''; $('aEnd').style.display = 'none';
     $('aTop').textContent = atk.kind === 'iv' ? `Tocá este intervalo ${atk.need} veces seguidas` : `Atacá esta nota ${atk.need} veces seguidas`;
     const n = $('aNote');
     if (atk.kind === 'iv') {
       const d = atk.w2 - atk.w;
       n.innerHTML = `<span class="ivpair">${noteName(atk.w)}<small>${noteOct(atk.w)}</small><span class="ivarr">${d > 0 ? '↗' : '↘'}</span>${noteName(atk.w2)}<small>${noteOct(atk.w2)}</small></span>`;
-      $('aIvName').textContent = `${d > 0 ? '⬆ Subís' : '⬇ Bajás'} una ${ivName(Math.abs(d))}`;
+      const sm = PTS.ivSize(d);
+      $('aIvName').textContent = `${d > 0 ? '⬆ Subís' : '⬇ Bajás'} una ${ivName(Math.abs(d))}` + (sm > 1 ? ` · puntos ×${String(sm).replace('.', ',')}` : '');
     } else { n.innerHTML = `${noteName(atk.w)}<small>${noteOct(atk.w)}</small>`; $('aIvName').textContent = ''; }
     n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
     renderAtkView();
@@ -2000,21 +2041,35 @@
     if (atk.kind === 'iv') { const L = atk; setTimeout(() => { if (atk === L) playPip(L.target2, 0.5); }, 800); }
     atk.phase = 'quiet'; atk.stage = 1;
   }
-  function stopAttack() { savePoints(); renderLevel(); atk = null; $('atkView').classList.remove('on'); renderAttack(); setTimeout(() => maybeInsight(0.45), 700); }
+  function stopAttack() {
+    cancelAuto();
+    const a = atk, did = a && (a.count || a.repPts);
+    savePoints(); renderLevel(); atk = null; $('atkView').classList.remove('on'); renderAttack();
+    setTimeout(() => maybeInsight(did ? 0.3 : 0.08, a && a.kind), 700);
+  }
 
+  // intervalos: ×3 y además según el tamaño (redondeado a 5)
+  const atkMult = p => atk.kind === 'iv' ? Math.round(p * PTS.ivMult * PTS.ivSize(atk.w2 - atk.w) / 5) * 5 : p;
   // resultado de un intento: ok o no, y por qué
   function attackResult(ok, c, midi, which) {
     atk.last = { c, midi, ok, which };
-    statTry(atk.kind, atk.lvl, ok, c);
+    statTry(atk.kind, atk.lvl, ok, c, atk.kind === 'iv' && ok ? Math.abs(atk.w2 - atk.w) : 0);
     if (ok) {   // cada repetición afinada ya suma, aunque después cambies de nota
-      const rp = PTS.rep[atk.lvl] * (atk.kind === 'iv' ? PTS.ivMult : 1);
+      const rp = atkMult(PTS.rep[atk.lvl]);
       atk.last.pts = rp; atk.repPts = (atk.repPts || 0) + rp;
       addPoints(rp, true, atk.kind);
     }
     atk.streak = ok ? atk.streak + 1 : 0;
+    atk.fails = ok ? 0 : (atk.fails || 0) + 1;
     atk.phase = 'quiet'; atk.stage = 1;
     if (atk.streak >= atk.need) attackDone();
     renderAtkView();
+    // 6 fallos seguidos: la app vuelve a tocar el ejercicio sola
+    if (!ok && atk.fails % FAIL_REPLAY === 0) {
+      const A = atk;
+      $('aStat').textContent = '🔊 Escuchalo otra vez'; $('aStat').className = 'jstat';
+      setTimeout(() => { if (atk === A && !A.done) listenAttack(); }, 1200);
+    }
   }
   // se llama en cada cuadro con la lectura cruda del micrófono (null si no hay nota)
   function attackFeed(freq, now, muted) {
@@ -2070,7 +2125,7 @@
     if (!P.attackCycle) P.attackCycle = {};
     const ck = atk.kind + '|' + atk.lvl, cycle = P.attackCycle[ck] || 0;
     // cuanto más larga la racha, más puntos (+50 la primera vez que lográs un patrón)
-    const pts = (PTS.streak(atk.need) + (n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl]) * (atk.kind === 'iv' ? PTS.ivMult : 1);
+    const pts = atkMult(PTS.streak(atk.need) + (n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl]);
     // ¿completaste toda la categoría en 8 seguidos? → vuelve a empezar desde 3 (los puntos quedan)
     const ps = patternsOf(atk.kind, atk.lvl);
     let restarted = false;
@@ -2089,7 +2144,13 @@
     $('aEndPts').textContent = `+${pts} puntos` + (n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
       (restarted ? `\n🔄 ¡Completaste toda la categoría en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
         : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nEtapa ${R.stage} de ${R.stages} · ${R.pct} %`);
-    setTimeout(() => { if (atk && atk.done) { $('aPlay').style.display = 'none'; $('aEnd').style.display = ''; } }, 500);
+    const A = atk, endShown = () => atk === A && A.done;
+    setTimeout(() => {
+      if (!endShown()) return;
+      $('aPlay').style.display = 'none'; $('aEnd').style.display = '';
+      maybeInsight(0.04, A.kind, true);
+      autoNext('aAuto', endShown, newAttackNote);
+    }, 500);
   }
   function renderAtkView() {
     if (!atk) return;
@@ -2512,10 +2573,11 @@
     const t = statDay();
     return t[cat] || (t[cat] = { done: 0, ms: 0, tries: 0, hits: 0, cs: 0 });
   }
-  function statTry(kind, lvl, ok, c) {   // cada intento de ataque / intervalo
+  function statTry(kind, lvl, ok, c, ivs) {   // cada intento de ataque / intervalo (ivs: tamaño del intervalo afinado)
     const s = statCat(kind + '|' + lvl);
     s.tries++;
     if (ok) { s.hits++; s.cs += Math.abs(c || 0); }
+    if (ivs) { const t = statDay(); t.ivmax = Math.max(t.ivmax || 0, ivs); if (ivs >= 7) t.ivbig = (t.ivbig || 0) + 1; }
     statHour();
     store(KEY_X, X);
   }
@@ -2530,6 +2592,7 @@
     const t = statDay();
     const s = t.notas || (t.notas = { n: 0, ms: 0 });
     s.n++; s.ms += dur;
+    (s.l || (s.l = [])).push(Math.round(dur / 1000));   // duración de cada nota (s), para tarjetas relativas a tu nivel
     statHour();
     store(KEY_X, X);
   }
@@ -2570,6 +2633,19 @@
   // siguiente hito de una lista: continuidad ("faltan…")
   const nextOf = (n, steps, fmt, gap = fmt) => { const nx = steps.find(x => x > n); return nx ? `Próximo: ${fmt(nx)} · faltan ${gap(nx - n)}` : ''; };
   const rarOf = (i, len) => i >= len - 2 ? 'legendario' : i >= len / 2 ? 'epico' : i >= 1 ? 'raro' : 'comun';
+  // familia de una tarjeta: las de la misma familia se reemplazan en el mural
+  function famOf(key) {
+    const p = String(key || '').split('|');
+    switch (p[0]) {
+      case 'nota': case 'med': case 'nueva': return 'n|' + p[1];          // todo lo de una misma nota
+      case 'first': case 'rap': case 'cen': case 'ace': return p[0] + '|' + p[1];   // por ejercicio (ataques / intervalos / saltos)
+      case 'm': return 'm|' + p[1];                                        // cada contador de hitos
+      case 'day': return 'day|' + p[1].replace(/\d+$/, '');                // cada tipo de dato del día
+      default: return p[0];                                                // aire, larga, hits, casi, hab, sem, jfirst…
+    }
+  }
+  // el mural guardado antes de esto: dejar solo la más nueva de cada familia
+  if (!X.famV) { const seen = new Set(); X.wall = X.wall.filter(w => { const f = famOf(w.key); if (seen.has(f)) return false; seen.add(f); return true; }); X.famV = 1; store(KEY_X, X); }
 
   function insightCandidates() {
     const out = [], today = dayStr(), yest = addDays(today, -1);
@@ -2598,15 +2674,16 @@
       }
     }
     // medallas por nota (cada una es un logro propio) y notas nuevas
+    // (solo la medalla más alta de cada nota: la tarjeta de la nota va subiendo nueva → 🥉 → 🥈 → …)
     for (const [k, s] of Object.entries(scores)) {
       MEDALS.forEach((m, i) => {
-        if (s.best < m.ms) return;
+        if (s.best < m.ms || (MEDALS[i + 1] && s.best >= MEDALS[i + 1].ms)) return;
         add({ key: `med|${k}|${i}`, once: true, rar: ['comun', 'raro', 'epico', 'legendario'][i], tpl: 'badge', head: pick(['¡Medalla!', 'Nueva medalla', 'Medalla ganada']), icon: m.icon,
           title: `${NAME(k)} ${m.name}`, text: pick([`Tu ${NAME(k)} llegó a ${m.ms / 1000} s.`, `${m.ms / 1000} s sosteniendo ${NAME(k)}.`]),
           next: i < MEDALS.length - 1 ? (s.best >= MEDALS[i + 1].ms ? '' : `Próximo: ${MEDALS[i + 1].icon} ${MEDALS[i + 1].name} a los ${MEDALS[i + 1].ms / 1000} s`) : 'La medalla más alta' });
       });
       const first = days.find(d => history[d][k]);
-      if (first && daysAgo(first) <= 3)
+      if (first && daysAgo(first) <= 3 && !Object.keys(X.shown).some(x => x.startsWith(`med|${k}|`)))
         add({ key: 'nueva|' + k, once: true, rar: 'comun', tpl: 'badge', head: pick(HEADS.first), icon: '🌱', title: `Nota nueva: ${NAME(k)}`,
           text: pick(['Sumaste una nota a tu registro.', 'Una nota más que suena firme.']) });
     }
@@ -2615,12 +2692,12 @@
       const cat = kind + '|' + lvl, nw = statSum(cat, 0, 6), od = statSum(cat, 14, 45), all = statSum(cat, 0, 400);
       const [s1, pl, ic] = EXN[kind], L = LEVELS[lvl];
       if (all.done >= 1)
-        add({ key: 'first|' + cat, once: true, rar: lvl === 'dificil' ? 'epico' : lvl === 'medio' ? 'raro' : 'comun', tpl: 'badge', head: pick(HEADS.first), icon: ic,
+        add({ key: 'first|' + cat, ex: kind, once: true, rar: lvl === 'dificil' ? 'epico' : lvl === 'medio' ? 'raro' : 'comun', tpl: 'badge', head: pick(HEADS.first), icon: ic,
           title: `Primer ${s1} ${L}`, text: pick(['Completaste el primero. Vienen más.', 'El primero de muchos.']) });
       if (nw.done >= 2 && od.done >= 2) {
         const a = od.ms / od.done, b = nw.ms / nw.done;
         if (b <= a * 0.9 && a - b >= 3000)
-          add({ key: 'rap|' + cat, rar: b <= a * 0.6 ? 'epico' : 'raro', tpl: pick(['compare', 'bars']), head: pick(HEADS.up), icon: '⏱',
+          add({ key: 'rap|' + cat, ex: kind, rar: b <= a * 0.6 ? 'epico' : 'raro', tpl: pick(['compare', 'bars']), head: pick(HEADS.up), icon: '⏱',
             title: pick([`${pl[0].toUpperCase() + pl.slice(1)} más rápidos`, `Más ágil en ${pl}`]),
             before: fmtMin(a), after: fmtMin(b), fb: a, fa: b, lb: agoTxt(od.off), la: 'ahora',
             text: pick([`Un ${s1} ${L}: antes ${fmtMin(a)}, ahora ${fmtMin(b)}.`, `${Math.round((1 - b / a) * 100)} % más rápido que ${agoTxt(od.off)}.`]) });
@@ -2628,7 +2705,7 @@
       if (kind !== 'jump' && nw.hits >= 10 && od.hits >= 10) {
         const a = od.cs / od.hits, b = nw.cs / nw.hits;
         if (b <= a - 1 && b <= a * 0.85)
-          add({ key: 'cen|' + cat, rar: b <= a * 0.6 ? 'epico' : 'raro', tpl: pick(['compare', 'bars']), head: pick(HEADS.up), icon: '🎯',
+          add({ key: 'cen|' + cat, ex: kind, rar: b <= a * 0.6 ? 'epico' : 'raro', tpl: pick(['compare', 'bars']), head: pick(HEADS.up), icon: '🎯',
             title: pick(['Más afinado', 'Más al centro', 'Oído más fino']),
             before: '±' + dec(a), after: '±' + dec(b), unit: 'cents', fb: a, fa: b, lb: agoTxt(od.off), la: 'esta semana',
             text: pick([`${pl[0].toUpperCase() + pl.slice(1)} ${L}: de ±${dec(a)} a ±${dec(b)} cents.`, `${Math.round((1 - b / a) * 100)} % menos desvío en ${pl}.`]) });
@@ -2636,19 +2713,19 @@
       if (nw.tries >= 15 && od.tries >= 15) {
         const a = kind === 'jump' ? od.done / od.tries : od.hits / od.tries, b = kind === 'jump' ? nw.done / nw.tries : nw.hits / nw.tries;
         if (b - a >= 0.08)
-          add({ key: 'ace|' + cat, rar: b - a >= 0.25 ? 'epico' : 'raro', tpl: 'ring', head: pick(HEADS.up), icon: '✅', pct: Math.round(b * 100),
+          add({ key: 'ace|' + cat, ex: kind, rar: b - a >= 0.25 ? 'epico' : 'raro', tpl: 'ring', head: pick(HEADS.up), icon: '✅', pct: Math.round(b * 100),
             title: pick(['Más aciertos', 'Fallás menos']),
             text: pick([`${Math.round(b * 10)} de cada 10 ${pl}. Antes, ${Math.round(a * 10)}.`, `${pl[0].toUpperCase() + pl.slice(1)} ${L}: ${Math.round(a * 100)} % → ${Math.round(b * 100)} %.`]) });
       }
       const td = statSum(cat, 0, 0);
       if (kind === 'jump' && td.first >= 3)
-        add({ key: 'jfirst|' + cat + '|' + today, rar: 'raro', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(td.first), cap: 'series al primer intento',
+        add({ key: 'jfirst|' + cat + '|' + today, ex: kind, rar: 'raro', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(td.first), cap: 'series al primer intento',
           title: 'Al primer intento', text: `Hoy, ${td.first} series de saltos ${L} sin fallar.` });
     }
     // ---- Hitos (cada uno sale una sola vez, con el próximo a la vista) ----
     const tot = { note: 0, iv: 0, jump: 0, notas: 0, notasMs: 0 };
     for (const t of Object.values(X.d)) for (const [c, s] of Object.entries(t)) {
-      if (c === 'h') continue;
+      if (c !== 'notas' && !c.includes('|')) continue;
       if (c === 'notas') { tot.notas += s.n; tot.notasMs += s.ms; continue; }
       const k = c.split('|')[0];
       tot[k] += k === 'jump' ? s.done : s.hits;
@@ -2731,7 +2808,7 @@
         add({ key: 'larga|' + today, rar: 'comun', tpl: 'big', head: pick(HEADS.day), icon: '🏅', big: Math.round(longest[1] / 1000) + ' s', cap: NAME(longest[0]),
           title: 'Tu nota de hoy', text: `La más larga de hoy: ${NAME(longest[0])}.` });
       let hits = 0;
-      for (const [c, s] of Object.entries(t)) if (c !== 'notas' && c !== 'h') hits += s.hits || 0;
+      for (const [c, s] of Object.entries(t)) if (c.includes('|')) hits += s.hits || 0;
       if (hits >= 30) add({ key: 'hits|' + today, rar: hits >= 100 ? 'raro' : 'comun', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(hits), cap: 'afinados hoy',
         title: 'Día afinado', text: `${hits} ataques e intervalos afinados hoy.` });
       const best = Math.max(0, ...pdays.filter(d => d < today).map(d => P.byDay[d]));
@@ -2754,6 +2831,76 @@
         add({ key: 'sem', rar: w1 >= w0 * 2 ? 'epico' : 'raro', tpl: 'bars', head: pick(HEADS.up), icon: '📈', title: 'Semana fuerte',
           before: fmtK(w0), after: fmtK(w1), fb: w0, fa: w1, lb: 'semana anterior', la: 'últimos 7 días',
           text: `${Math.round((w1 / w0 - 1) * 100)} % más puntos que la semana anterior.` });
+    }
+    // ---- Tu día comparado con TU promedio (se ajusta a tu nivel: lo que es mucho para vos) ----
+    {
+      const t = X.d[today] || {};
+      // promedio diario de los últimos 14 días en que hiciste eso (sin contar hoy)
+      const avgOf = f => { let s = 0, n = 0; for (let i = 1; i <= 14; i++) { const v = f(X.d[addDays(today, -i)] || {}); if (v > 0) { s += v; n++; } } return n ? s / n : 0; };
+      const tierOf = (v, avg) => avg ? (v >= avg * 3 ? 3 : v >= avg * 2 ? 2 : v >= avg * 1.25 ? 1 : 0) : 1;
+      const RT = ['comun', 'comun', 'raro', 'epico'];
+      const dayCard = (type, v, avg, min, o) => {
+        const tr = tierOf(v, avg);
+        if (v < min || !tr) return;
+        add(Object.assign({ key: `day|${type}|${today}|${tr}`, rar: RT[tr], head: pick(HEADS.day) },
+          avg ? { tpl: pick(['compare', 'bars']), before: dec(avg).replace(',0', ''), after: num(v), fb: avg, fa: v, lb: 'tu promedio', la: 'hoy' }
+              : { tpl: 'big', big: num(v) }, o(avg)));
+      };
+      const sumKind = (d, kind, f) => Object.entries(d).filter(([c]) => c.startsWith(kind + '|')).reduce((a, [, s]) => a + (f(s) || 0), 0);
+      // notas largas de más de T segundos, con T según lo que vos solés sostener
+      const durs = [];
+      for (let i = 0; i <= 30; i++) { const n = (X.d[addDays(today, -i)] || {}).notas; if (n && n.l) durs.push(...n.l); }
+      if (durs.length >= 6) {
+        durs.sort((a, b) => a - b);
+        const p70 = durs[Math.floor(durs.length * 0.7)];
+        const T = [8, 10, 12, 15, 20, 25, 30, 40, 45, 60].filter(x => x <= p70).pop() || 8;
+        const cnt = d => ((d.notas || {}).l || []).filter(x => x >= T).length;
+        dayCard('nl' + T, cnt(t), avgOf(cnt), 3, avg => ({ icon: '🎺', cap: `notas de más de ${T} s hoy`, title: pick([`Notas de más de ${T} s`, `${T} s o más`]),
+          text: `Hoy sostuviste ${cnt(t)} notas de más de ${T} s.` + (avg ? ` Tu promedio: ${dec(avg).replace(',0', '')} por día.` : '') }));
+      }
+      for (const [kind, f, min, cap, ttl] of [
+        ['note', s => s.hits, 15, 'ataques afinados hoy', 'Día de ataques'],
+        ['iv', s => s.hits, 10, 'intervalos afinados hoy', 'Día de intervalos'],
+        ['jump', s => s.done, 2, 'series de saltos hoy', 'Día de saltos']]) {
+        const v = sumKind(t, kind, f);
+        dayCard(kind, v, avgOf(d => sumKind(d, kind, f)), min, avg => ({ ex: kind, icon: EXN[kind][2], cap, title: ttl,
+          text: `Hoy: ${num(v)} ${cap.replace(' hoy', '')}.` + (avg ? ` Tu promedio: ${dec(avg).replace(',0', '')} por día.` : '') }));
+        if (kind === 'jump') continue;
+        // puntería del día vs tu puntería de siempre
+        const tr = sumKind(t, kind, s => s.tries), hi = sumKind(t, kind, s => s.hits);
+        if (tr >= 12) {
+          let pt = 0, ph = 0;
+          for (let i = 1; i <= 14; i++) { const d = X.d[addDays(today, -i)] || {}; pt += sumKind(d, kind, s => s.tries); ph += sumKind(d, kind, s => s.hits); }
+          const a = pt >= 20 ? ph / pt : 0, b = hi / tr;
+          if (a ? b - a >= 0.08 : b >= 0.75)
+            add({ key: `day|acc${kind}|${today}|${Math.round(b * 10)}`, ex: kind, rar: a && b - a >= 0.2 ? 'raro' : 'comun', tpl: 'ring', head: pick(HEADS.day), icon: '🎯',
+              pct: Math.round(b * 100), title: pick(['Puntería de hoy', 'Día certero']),
+              text: `Hoy acertaste ${Math.round(b * 100)} % de los ${EXN[kind][1]}.` + (a ? ` Tu promedio: ${Math.round(a * 100)} %.` : '') });
+        }
+      }
+      // el intervalo más grande que afinaste hoy
+      if (t.ivmax >= 5) {
+        let prev = 0;
+        for (const [d, s] of Object.entries(X.d)) if (d < today) prev = Math.max(prev, s.ivmax || 0);
+        const rec = prev && t.ivmax > prev;
+        add({ key: `day|ivmax|${today}|${t.ivmax}`, ex: 'iv', rar: rec ? 'epico' : t.ivmax >= 9 ? 'raro' : 'comun', tpl: 'big', head: rec ? '¡Récord!' : pick(HEADS.day), icon: '📏',
+          big: ivName(t.ivmax), cap: rec ? 'tu intervalo más grande' : 'el intervalo más grande de hoy', title: rec ? 'Salto récord' : 'Tu salto de hoy',
+          text: rec ? `Nunca habías afinado un intervalo tan grande. Antes: ${ivName(prev)}.` : `Hoy afinaste una ${ivName(t.ivmax)}.` });
+      }
+      dayCard('ivbig', t.ivbig || 0, avgOf(d => d.ivbig || 0), 5, avg => ({ ex: 'iv', icon: '🦒', cap: 'intervalos de 5ta o más', title: 'Intervalos grandes',
+        text: `Hoy afinaste ${t.ivbig} intervalos de 5ta o más.` + (avg ? ` Tu promedio: ${dec(avg).replace(',0', '')}.` : '') }));
+      // puntos de hoy vs tu día promedio
+      {
+        let s = 0, n = 0;
+        for (let i = 1; i <= 14; i++) { const v = P.byDay[addDays(today, -i)] || 0; if (v > 0) { s += v; n++; } }
+        const avg = n >= 3 ? s / n : 0, tp = P.byDay[today] || 0;
+        if (avg && tp >= avg * 1.5) {
+          const x = tp / avg;
+          add({ key: `day|pts|${today}|${Math.floor(x)}`, rar: x >= 3 ? 'epico' : x >= 2 ? 'raro' : 'comun', tpl: 'big', head: pick(HEADS.day), icon: '🚀',
+            big: dec(x).replace(',0', '') + '×', cap: 'tu día promedio', title: 'Día cargado',
+            text: `Hoy llevás ${fmtK(tp)} puntos. Tu día promedio: ${fmtK(avg)}.` });
+        }
+      }
     }
     // fuera lo que ya salió (los hitos una vez; lo demás descansa 7 días)
     return out.filter(c => { const s = X.shown[c.key]; return !s || (!c.once && daysAgo(s) >= 7); })
@@ -2858,6 +3005,10 @@
     const keep = {};
     for (const k of ['key', 'tpl', 'icon', 'head', 'title', 'text', 'next', 'rar', 'theme', 'date', 'before', 'after', 'lb', 'la', 'unit', 'fb', 'fa', 'ser', 'pct', 'ringTxt', 'big', 'cap'])
       if (c[k] !== undefined && c[k] !== '') keep[k] = c[k];
+    // la tarjeta nueva reemplaza en el mural a las de su misma familia (nota nueva → 🥉 → 🥈…, hito 50 → 100…, tu día de ayer → hoy)
+    const fam = famOf(c.key);
+    X.wall = X.wall.filter(w => famOf(w.key) !== fam);
+    if (c.key.startsWith('med|')) { const k = c.key.split('|')[1]; for (let i = 0; i < Number(c.key.split('|')[2]); i++) X.shown[`med|${k}|${i}`] = today; }
     X.wall.unshift(keep);
     if (X.wall.length > 500) X.wall.length = 500;
     store(KEY_X, X);
@@ -2878,13 +3029,16 @@
   $('logro').onclick = closeCard;
   const pickW = cs => { let r = Math.random() * cs.reduce((a, c) => a + c.w, 0); return cs.find(x => (r -= x.w) < 0) || cs[0]; };
   // aparece al azar; nunca en medio de un ejercicio ni mientras sostenés una nota
-  function maybeInsight(prob) {
-    if (document.hidden || atk || ladder || track || chalMode || $('logro').classList.contains('on')) return false;
-    if (X.last && Date.now() - X.last < 90000) return false;   // no dos pegadas
+  // ex: el ejercicio que acabás de terminar → sus tarjetas tienen más chance de salir
+  // inPopup: en el descanso entre series, dentro del ejercicio (todavía menos probable)
+  function maybeInsight(prob, ex, inPopup) {
+    if (document.hidden || (!inPopup && (atk || ladder)) || track || chalMode || $('logro').classList.contains('on')) return false;
+    if (X.last && Date.now() - X.last < (inPopup ? 600000 : ex ? 120000 : 180000)) return false;   // no dos pegadas: 3 min (10 min dentro de un ejercicio)
     if (Math.random() > prob) return false;
-    const cs = insightCandidates();
+    let cs = insightCandidates();
     if (!cs.length) return false;
-    moreChance = cs.length > 1 ? 0.2 : 0;
+    if (ex) cs.forEach(c => { if (c.ex === ex) c.w *= 4; });
+    moreChance = cs.length > 1 && !inPopup ? 0.1 : 0;
     showInsight(pickW(cs));
     return true;
   }
@@ -2897,14 +3051,14 @@
     const W = X.wall, n = W.length;
     const counts = { comun: 0, raro: 0, epico: 0, legendario: 0 };
     W.forEach(c => counts[c.rar] = (counts[c.rar] || 0) + 1);
-    const list = wallAll ? W : W.slice(0, 12);
+    const list = wallAll ? W : W.slice(0, 16);
     const tile = (c, i) => `<button class="mt lg-${c.theme} mt-${c.rar}" data-i="${i}"><span class="mt-ic">${c.icon}</span><span class="mt-t">${esc(c.title || c.head)}</span><span class="mt-d">${fmtDate(c.date)}</span></button>`;
-    const locked = Array.from({ length: n < 3 ? 6 - n : 3 }, () => `<div class="mt mt-lock"><span class="mt-ic">🔒</span><span class="mt-t">???</span></div>`).join('');
+    const locked = Array.from({ length: n < 4 ? 8 - n : (4 - list.length % 4) % 4 || 4 }, () => `<div class="mt mt-lock"><span class="mt-ic">🔒</span><span class="mt-t">???</span></div>`).join('');
     el.innerHTML = (n
       ? `<div class="mt-sum">🏅 <b>${n}</b> ${n === 1 ? 'logro' : 'logros'} · ${counts.legendario ? `🌟 ${counts.legendario} · ` : ''}${counts.epico ? `💜 ${counts.epico} · ` : ''}${counts.raro ? `💙 ${counts.raro} · ` : ''}⚪ ${counts.comun}</div>`
       : `<div class="mt-sum">Practicá y van a ir apareciendo tus logros acá ✨</div>`) +
       `<div class="mt-grid">${list.map(tile).join('')}${locked}</div>` +
-      (n > 12 ? `<button class="link" id="wallMore">${wallAll ? 'Ver menos' : `Ver todos (${n})`}</button>` : '') +
+      (n > 16 ? `<button class="link" id="wallMore">${wallAll ? 'Ver menos' : `Ver todos (${n})`}</button>` : '') +
       `<div class="muted" style="margin-top:8px">Siempre hay más por descubrir…</div>`;
     el.querySelectorAll('.mt[data-i]').forEach(b => b.onclick = () => openCard(W[Number(b.dataset.i)], true));
     const more = $('wallMore');
@@ -2912,7 +3066,7 @@
   }
   window.__insights = { insightCandidates, showInsight, maybeInsight, openCard, X };
   renderWall();
-  setTimeout(() => maybeInsight(0.45), 2500);
+  setTimeout(() => maybeInsight(0.2), 2500);
 
   applyDecay();
   renderLevel();
@@ -2923,8 +3077,7 @@
   updateHold(performance.now());
 
   // expuesto solo para pruebas
-  window.__detectPitch = detectPitch;
-})();
+  window.__detectPitch = detectPitch;})();
 </script>
 </body>
 </html>
