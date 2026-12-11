@@ -261,6 +261,7 @@
       linear-gradient(to top, rgb(229 57 53 / calc(var(--lo, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--lo, 0) * 35%)),
       linear-gradient(to bottom, rgb(229 57 53 / calc(var(--hi, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--hi, 0) * 35%)); }
   #atkView.tint::after, #jumpView.tint::after { position:fixed; }
+  .rpl { display:block; margin:10px auto 0; font-size:14px; }
   .xskip { display:block; margin:44px auto 0; padding:10px 22px; font-size:15px; }
   /* saltos */
   #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
@@ -537,6 +538,7 @@
     <div class="jdots adots" id="aDots"></div>
     <div class="jnext">Cortá el aire entre ataque y ataque</div>
     <button class="btn1 alt" id="aListen" style="max-width:320px">🔊 Escuchar</button>
+    <button class="btn2 rpl" id="aReplay"></button>
     <button class="btn2 xskip" id="aSkip">⏭ Cambiar a otro</button>
   </div>
   <div id="aEnd" style="display:none">
@@ -568,6 +570,7 @@
     <div class="jdots" id="jDots"></div>
     <div class="jtime" id="jTime"></div>
     <button class="btn1 alt" id="jListen" style="max-width:320px;margin-top:12px">🔊 Escuchar</button>
+    <button class="btn2 rpl" id="jReplay"></button>
     <button class="btn2 xskip" id="jSkip">⏭ Cambiar a otra serie</button>
   </div>
   <div id="jEnd" style="display:none">
@@ -687,7 +690,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-10a';
+  const APP_VERSION = '2026-12-11a';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1158,7 +1161,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota + 100 por cada segundo arriba de 2 (3 notas de 2 s +300, 5 notas de 4 s +700, 11 notas de 6 s +1500); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % de tu nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Podés bajar de nivel</b>.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo que sostenés (5 notas con ataque +500, 5 notas ligadas de 2 s +700); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % de tu nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Podés bajar de nivel</b>.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1558,13 +1561,15 @@
   const LEVELS = { facil: 'Fácil', medio: 'Intermedio', dificil: 'Difícil' };
   // qué sortea cada dificultad (notas escritas)
   const JUMP_LV = {
-    facil:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 57, hi: 72, reps: [2, 4], secs: [2], modes: ['two'],              len: 4,
-               desc: 'Hasta la 6ta mayor, La3–Do5, 2 s por nota' },
-    medio:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76, reps: [3, 5], secs: [2, 3], modes: ['two', 'series'], len: 4,
-               desc: 'Hasta la octava, Sol3–Mi5, 2–3 s por nota' },
-    dificil: { ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], lo: 54, hi: 84, reps: [6, 8], secs: [4, 5, 6], modes: ['two', 'series'], len: 7,
-               desc: 'De 5ta a 10ma, Fa♯3–Do6, 4–6 s por nota' }
+    // secs: solo en ligado (con ataque cuenta cómo empieza cada nota, no se sostiene)
+    facil:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 57, hi: 72, reps: [2, 4], secs: [1], modes: ['two'],              len: 4,
+               desc: 'Hasta la 6ta mayor, La3–Do5' },
+    medio:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76, reps: [3, 5], secs: [1, 2], modes: ['two', 'series'], len: 4,
+               desc: 'Hasta la octava, Sol3–Mi5' },
+    dificil: { ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], lo: 54, hi: 84, reps: [6, 8], secs: [2, 3], modes: ['two', 'series'], len: 7,
+               desc: 'De 5ta a 10ma, Fa♯3–Do6' }
   };
+  const ART = { atk: '👅 Con ataque', lig: '〰 Ligado' };
   const FROM_NOTES = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79];
   // ajustes (migra los de versiones anteriores: todo vuelve a 🎲 y arranca en Fácil)
   if (!S.jumps || !S.jumps.mode || !S.jumps.v3) {
@@ -1575,6 +1580,8 @@
     Object.assign(S.jumps, { mode: 'rnd', iv: 'rnd', secs: 'rnd', from: 'rnd', dir: 'rnd', reps: 'rnd', v4: 1 });
     saveS();
   }
+  if (!S.jumps.v5) { Object.assign(S.jumps, { art: 'atk', secs: 'rnd', v5: 1 }); saveS(); }   // saltos con ataque / ligado
+  const jPre = art => art === 'lig' ? 'jl' : 'j';   // progreso de cada intervalo, aparte para cada forma
   delete S.ladder;
   let ladder = null;      // en curso
   let jumpSeq = null;     // serie que se muestra antes de empezar
@@ -1585,27 +1592,27 @@
   if (!P.jumpReps) P.jumpReps = {};
   const repsOf = k => P.jumpReps[k] || 0;
   const isR = v => v === 'rnd';
-  const SECS_LIST = [2, 3, 4, 5, 6, 8, 10], REPS_LIST = [2, 4, 6, 8, 10];
+  const SECS_LIST = [1, 2, 3, 4, 5, 6], REPS_LIST = [2, 4, 6, 8, 10];
   let jumpEnd = null, jumpAvoid = null;
   const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
-  const ladderKey = () => { const J = S.jumps; return `saltos|${J.lvl}|${J.mode}|${J.secs}|${J.iv}|${J.mode === 'two' ? J.from + J.dir + J.reps : ''}`; };
+  const ladderKey = () => { const J = S.jumps; return `saltos|${J.lvl}|${J.mode}|${J.art === 'lig' ? 'L' + J.secs : 'atk'}|${J.iv}|${J.mode === 'two' ? J.from + J.dir + J.reps : ''}`; };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
 
   function genJumps() {
-    const J = S.jumps, LV = JUMP_LV[J.lvl];
+    const J = S.jumps, LV = JUMP_LV[J.lvl], pre = jPre(J.art);
     // intervalo: entre los menos practicados de la dificultad (así van saliendo todos)
     const pickIv = () => {
       if (!isR(J.iv)) return Number(J.iv);
-      let ivs = LV.ivs.filter(d => `j|${J.lvl}|${d}` !== jumpAvoid);   // al cambiar, otro intervalo
+      let ivs = LV.ivs.filter(d => `${pre}|${J.lvl}|${d}` !== jumpAvoid);   // al cambiar, otro intervalo
       if (!ivs.length) ivs = LV.ivs;
-      const m = Math.min(...ivs.map(d => repsOf(`j|${J.lvl}|${d}`)));
-      return rnd(ivs.filter(d => repsOf(`j|${J.lvl}|${d}`) === m));
+      const m = Math.min(...ivs.map(d => repsOf(`${pre}|${J.lvl}|${d}`)));
+      return rnd(ivs.filter(d => repsOf(`${pre}|${J.lvl}|${d}`) === m));
     };
-    jumpSecs = isR(J.secs) ? rnd(LV.secs) : J.secs;
+    jumpSecs = J.art !== 'lig' ? 0 : isR(J.secs) ? rnd(LV.secs) : J.secs;   // con ataque no se sostiene
     jumpMode = isR(J.mode) ? rnd(LV.modes) : J.mode;
     if (jumpMode === 'two') {
       const iv = pickIv();
-      jumpPat = `j|${J.lvl}|${iv}`;
+      jumpPat = `${pre}|${J.lvl}|${iv}`;
       // cada vez que completás este intervalo, la próxima vez trae 2 saltos más (hasta 10)
       const reps = isR(J.reps) ? Math.min(10, LV.reps[0] + 2 * repsOf(jumpPat)) : J.reps;
       let from = J.from, dir = J.dir;
@@ -1626,7 +1633,7 @@
       return seq;
     }
     const seq = [LV.lo + Math.floor(Math.random() * (LV.hi - LV.lo + 1))];
-    jumpPat = `j|${J.lvl}|series`;
+    jumpPat = `${pre}|${J.lvl}|series`;
     const len = Math.min(LV.len + 4, LV.len + repsOf(jumpPat));  // cada serie completada alarga la próxima
     while (seq.length < len) {
       const prev = seq[seq.length - 1], iv = pickIv();
@@ -1653,15 +1660,20 @@
     const secsOpts = dice(J.secs) + SECS_LIST.map(s => `<option value="${s}"${s === J.secs ? ' selected' : ''}>${s} s</option>`).join('');
     const fromOpts = dice(J.from) + FROM_NOTES.map(w => `<option value="${w}"${w === J.from ? ' selected' : ''}>${fullName(w)}</option>`).join('');
     const repOpts = dice(J.reps) + REPS_LIST.map(r => `<option value="${r}"${r === J.reps ? ' selected' : ''}>${r} saltos</option>`).join('');
-    const fixed = ['mode', 'iv', 'secs', 'from', 'dir', 'reps'].filter(k => !isR(J[k])).length;
+    const lig = J.art === 'lig';
+    const fixed = ['mode', 'iv', ...(lig ? ['secs'] : []), 'from', 'dir', 'reps'].filter(k => !isR(J[k])).length;
     const best = ladderBest[ladderKey()];
     el.innerHTML =
-      `<div class="muted" style="margin-bottom:8px">Escuchás la serie y la repetís: cada nota tiene que llegar afinada y sostenerse.</div>` +
+      `<div class="seg" id="jArt">` + Object.entries(ART).map(([k, n]) =>
+        `<button data-v="${k}" class="${k === (J.art || 'atk') ? 'sel' : ''}">${n}</button>`).join('') + `</div>` +
+      `<div class="muted" style="margin:8px 0">` + (lig
+        ? 'Escuchás la serie y la repetís <b>sin cortar el aire</b>: pasás de nota a nota con los labios, llegás afinado y sostenés un poco cada una.'
+        : 'Escuchás la serie y la repetís <b>atacando cada nota</b>: cortás el aire entre nota y nota y cuenta lo primero que suena, como en Ataques.') + `</div>` +
       `<div class="seg" id="jLvl">` + Object.entries(LEVELS).map(([k, n]) =>
         `<button data-v="${k}" class="${k === J.lvl ? 'sel' : ''}">${n}</button>`).join('') + `</div>` +
-      `<div class="muted" style="font-size:13px;margin-top:6px">${JUMP_LV[J.lvl].desc}</div>` +
+      `<div class="muted" style="font-size:13px;margin-top:6px">${JUMP_LV[J.lvl].desc}${lig ? ', ' + JUMP_LV[J.lvl].secs.join('–') + ' s por nota' : ''}</div>` +
       `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
-      `<div class="muted" style="margin-bottom:8px">${jumpMode === 'two' ? 'Dos notas · ' + ivName(Math.abs(jumpSeq[1] - jumpSeq[0])) : 'Serie'} · ${jumpSecs} s por nota · ${jumpSeq.length} notas` +
+      `<div class="muted" style="margin-bottom:8px">${jumpMode === 'two' ? 'Dos notas · ' + ivName(Math.abs(jumpSeq[1] - jumpSeq[0])) : 'Serie'} · ${jumpSecs ? jumpSecs + ' s por nota' : 'atacando cada nota'} · ${jumpSeq.length} notas` +
         `${jumpPat && repsOf(jumpPat) ? ` · ${repsOf(jumpPat) + 1}ª vez (más larga)` : ''}</div>` +
       `<button class="btn2" id="jNew" style="width:100%">🔀 Otra serie</button>` +
       `<details class="jopts"${jumpOptsOpen ? ' open' : ''}><summary>⚙ Opciones${fixed ? ` (${fixed} fijadas)` : ''}</summary>` +
@@ -1672,7 +1684,7 @@
         `</div>` +
         `<div class="lcfg" style="margin-top:8px">` +
           `<label>Intervalo<select id="jIv">${ivOpts}</select></label>` +
-          `<label>Sostener cada nota<select id="lSecs">${secsOpts}</select></label>` +
+          (lig ? `<label>Sostener cada nota<select id="lSecs">${secsOpts}</select></label>` : '') +
         `</div>` +
         `<div class="lcfg" style="margin-top:8px">` +
           `<label>Desde (dos notas)<select id="jFrom">${fromOpts}</select></label>` +
@@ -1690,10 +1702,11 @@
     const set = (k, v) => { S.jumps[k] = v; saveS(); jumpSeq = null; renderLadder(); };
     const nv = v => isR(v) ? v : Number(v);
     $('jLvl').onclick = e => { const b = e.target.closest('button'); if (b) set('lvl', b.dataset.v); };
+    $('jArt').onclick = e => { const b = e.target.closest('button'); if (b) set('art', b.dataset.v); };
     el.querySelector('.jopts').ontoggle = e => { jumpOptsOpen = e.target.open; };
     $('jMode').onclick = e => { const b = e.target.closest('button'); if (b) set('mode', b.dataset.v); };
     $('jIv').onchange = e => set('iv', e.target.value);
-    $('lSecs').onchange = e => set('secs', nv(e.target.value));
+    if ($('lSecs')) $('lSecs').onchange = e => set('secs', nv(e.target.value));
     $('jFrom').onchange = e => set('from', nv(e.target.value));
     $('jReps').onchange = e => set('reps', nv(e.target.value));
     $('jDir').onclick = e => { const b = e.target.closest('button'); if (b) set('dir', b.dataset.v); };
@@ -1702,11 +1715,24 @@
     $('lGo').onclick = startLadder;
   }
 
-  // Saltos al estilo ataque: 1) la app toca la serie, 2) la repetís.
-  // Cada nota: desde que empieza a sonar (o desde que te vas de la anterior) tenés JUMP_WINDOW ms
-  // para estar afinado; después la sostenés los segundos elegidos. Si falla algo, la serie vuelve a empezar.
-  const JUMP_WINDOW = 400;
-  const FAIL_REPLAY = 6;   // tras 6 fallos seguidos la app vuelve a tocar el ejercicio
+  // Saltos: 1) la app toca la serie, 2) la repetís. Si algo falla, la serie vuelve a empezar al toque (sin espera).
+  // Con ataque: cortás el aire entre nota y nota y cuenta lo primero que suena (como en Ataques).
+  // Ligado: sin cortar el aire; desde que te vas de la nota anterior tenés LIG_WINDOW ms para llegar afinado
+  // a la siguiente y después la sostenés los segundos de la serie.
+  const JUMP_WINDOW = 400;   // segunda nota de Intervalos
+  const LIG_WINDOW = 600, LIG_CUT = 300;   // ligado: tiempo para afinar la nota nueva / corte de aire tolerado
+  // Volver a tocar el ejercicio solo después de fallar: tras cada fallo, cada 3, cada 6 o nunca (solo con 🔊).
+  // Se cambia con el botón 🔁 dentro de cada ejercicio y vale para Ataques, Intervalos y Saltos.
+  const REPLAY_OPTS = [1, 3, 6, 0];
+  if (S.replay == null) { S.replay = 6; saveS(); }
+  const replayNow = fails => S.replay > 0 && fails > 0 && fails % S.replay === 0;
+  function paintReplay() {
+    const t = '🔁 Repetir sonido: ' + (S.replay === 1 ? 'tras cada fallo' : S.replay ? `cada ${S.replay} fallos` : 'nunca (solo 🔊)');
+    $('aReplay').textContent = t; $('jReplay').textContent = t;
+  }
+  const cycleReplay = () => { S.replay = REPLAY_OPTS[(REPLAY_OPTS.indexOf(S.replay) + 1) % REPLAY_OPTS.length]; saveS(); paintReplay(); };
+  $('aReplay').onclick = cycleReplay; $('jReplay').onclick = cycleReplay;
+  paintReplay();
   // Al completar bien un ejercicio, pasa solo al siguiente después de 3 s de descanso
   // (se pausa si aparece una tarjeta de logro; "Cerrar" lo cancela).
   const AUTO_REST = 3;
@@ -1733,7 +1759,8 @@
     if (atk) stopAttack();
     const sh = INSTR[S.instr].shift;
     const seq = jumpSeq || genJumps();
-    ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), key: ladderKey(), lvl: S.jumps.lvl, pat: jumpPat, tries: 1, timers: [] };
+    ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), key: ladderKey(), lvl: S.jumps.lvl, pat: jumpPat, tries: 1, timers: [],
+               art: S.jumps.art === 'lig' ? 'lig' : 'atk', pre: jPre(S.jumps.art), fails: 0 };
     jumpEnd = null;
     $('jEnd').style.display = 'none';
     $('jPlay').style.display = '';
@@ -1744,8 +1771,8 @@
   function listenJumps() {
     const L = ladder; if (!L) return;
     (L.timers || []).forEach(clearTimeout);
-    Object.assign(L, { phase: 'listen', idx: 0, playIdx: -1, shownIdx: null, fail: null, raw: [], start: null, prevNote: null, timers: [] });
-    const len = 0.5, step = len * 1000 + 300;
+    Object.assign(L, { phase: 'listen', idx: 0, playIdx: -1, shownIdx: null, fail: null, raw: [], samples: [], start: null, prevNote: null, timers: [] });
+    const len = 0.5, step = len * 1000 + (L.art === 'lig' ? 60 : 300);   // ligado: notas pegadas
     L.notes.forEach((m, i) => L.timers.push(setTimeout(() => { if (ladder === L) { L.playIdx = i; playPip(m, len); } }, 400 + i * step)));
     L.timers.push(setTimeout(() => { if (ladder === L) { L.phase = 'quiet'; L.silentAt = null; } }, 400 + L.notes.length * step));
   }
@@ -1764,59 +1791,76 @@
   // se llama en cada cuadro con la lectura cruda del micrófono
   function jumpFeed(freq, now, muted) {
     const L = ladder;
-    if (!L || L.phase === 'listen' || L.phase === 'fail' || muted) return;
+    if (!L || L.phase === 'listen' || muted) return;
     if (freq) { L.raw.push(freq); if (L.raw.length > 3) L.raw.shift(); L.silentAt = null; }
     else { L.raw = []; if (L.silentAt == null) L.silentAt = now; }
     const f = freq ? median(L.raw) : null;
     const target = L.notes[L.idx];
     const c = f ? centsTo(f, target) : null;
+    const miss = c => c === null ? 'no sonó la nota'
+      : Math.abs(c) < 50 ? (c > 0 ? `llegaste alto (+${Math.round(c)})` : `llegaste bajo (−${Math.abs(Math.round(c))})`)
+      : 'tocaste ' + fullName(written(Math.round(target + c / 100)));
+    // antes de atacar hace falta un corte de aire (al empezar, después de un error y, con ataque, entre nota y nota)
     if (L.phase === 'quiet') { if (!f && now - L.silentAt >= ATK_SILENCE) L.phase = 'ready'; return; }
+
+    if (L.art !== 'lig') {
+      // ---- con ataque: cuenta lo primero que suena de cada nota ----
+      if (L.phase === 'ready') {
+        if (!freq) return;
+        L.phase = 'onset'; L.samples = []; L.fail = null;
+        if (L.start == null) L.start = now;
+      }
+      if (L.phase === 'onset') {
+        if (!freq) { L.phase = 'ready'; return; }        // un golpe suelto: esperar el ataque de verdad
+        L.samples.push(freq);
+        if (L.samples.length < ATK_FRAMES) return;
+        const oc = centsTo(median(L.samples.slice(1)), target);
+        if (Math.abs(oc) <= ENTER) { L.phase = 'quiet'; jumpNoteOk(now); }
+        else jumpFail(miss(oc));
+      }
+      return;
+    }
+
+    // ---- ligado: sin cortar el aire entre nota y nota ----
+    if (L.idx > 0 && !f && now - L.silentAt > LIG_CUT) { jumpFail('cortaste el aire: es ligado'); return; }
     if (L.phase === 'ready') {
       if (!f) return;
       if (L.prevNote != null && Math.abs(centsTo(f, L.prevNote)) <= 50) return; // seguís en la nota anterior
-      L.phase = 'attack'; L.t0 = now;
+      L.phase = 'attack'; L.t0 = now; L.fail = null;
       if (L.start == null) L.start = now;
     }
     if (L.phase === 'attack') {
       if (c !== null && Math.abs(c) <= ENTER) { L.phase = 'hold'; L.h0 = now; L.lastGood = now; return; }
-      if (now - L.t0 > JUMP_WINDOW) {
-        const r = c === null ? 'no sonó la nota'
-          : Math.abs(c) < 50 ? (c > 0 ? `llegaste alto (+${Math.round(c)})` : `llegaste bajo (−${Math.abs(Math.round(c))})`)
-          : 'llegaste a ' + fullName(written(Math.round(target + c / 100)));
-        jumpFail(r);
-      }
+      if (now - L.t0 > LIG_WINDOW) jumpFail(miss(c));
       return;
     }
     if (L.phase === 'hold') {
       if (c !== null && Math.abs(c) <= EXIT) L.lastGood = now;
       else if (now - L.lastGood > GRACE) { jumpFail('se te fue la nota'); return; }
-      if (now - L.h0 >= L.secs * 1000) {
-        const rp = PTS.rep[L.lvl] * 2;   // cada nota sostenida ya suma
-        L.repPts = (L.repPts || 0) + rp; addPoints(rp, true, 'jump');
-        L.prevNote = target; L.idx++;
-        if (L.idx >= L.notes.length) jumpsDone(now);
-        else L.phase = 'ready';
-      }
+      if (now - L.h0 >= L.secs * 1000) { L.phase = 'ready'; jumpNoteOk(now); }
     }
   }
+  function jumpNoteOk(now) {   // una nota de la serie bien: suma y pasa a la siguiente
+    const L = ladder, rp = PTS.rep[L.lvl] * 2;
+    L.repPts = (L.repPts || 0) + rp; addPoints(rp, true, 'jump');
+    L.prevNote = L.notes[L.idx]; L.idx++;
+    if (L.idx >= L.notes.length) jumpsDone(now);
+  }
   function jumpFail(msg) {
+    // sin espera: la serie vuelve a empezar desde la 1ra nota en cuanto cortás el aire y atacás de nuevo
     const L = ladder;
-    L.phase = 'fail'; L.fail = msg;
-    L.fails = (L.fails || 0) + 1;
-    if (L.fails % FAIL_REPLAY === 0) L.fail = msg + ' · 🔊 te la vuelvo a tocar';
+    L.fails++; L.tries++;
+    L.fail = msg;
     if (navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch {} }
-    // vuelve a empezar desde la primera nota (sin volver a tocarla: para eso está "Escuchar"),
-    // salvo cada 6 fallos seguidos: ahí la app vuelve a tocar la serie sola
-    L.timers.push(setTimeout(() => {
-      if (ladder !== L) return;
-      L.tries++;
-      if (L.fails % FAIL_REPLAY === 0) { listenJumps(); return; }
-      Object.assign(L, { phase: 'quiet', idx: 0, start: null, prevNote: null, raw: [], silentAt: null, shownIdx: null });
-    }, 1800));
+    Object.assign(L, { phase: 'quiet', idx: 0, start: null, prevNote: null, raw: [], samples: [], silentAt: null, shownIdx: null });
+    if (replayNow(L.fails)) {   // según el ajuste 🔁, la app vuelve a tocar la serie
+      L.fail = msg + ' · 🔊 escuchala';
+      L.timers.push(setTimeout(() => { if (ladder === L && L.idx === 0 && (L.phase === 'quiet' || L.phase === 'ready')) listenJumps(); }, 500));
+    }
   }
   // cuanto más larga la serie (notas y segundos por nota), más puntos; no baja por repetirla
-  function jumpPoints(notes, secs) {   // 3 notas de 2 s → 300; +100 por nota y +100 por segundo
-    return 100 * notes + 100 * Math.max(0, secs - 2);
+  function jumpPoints(notes, secs) {   // 100 por nota; en ligado +100 por cada segundo que sostenés cada nota
+    return 100 * notes + 100 * Math.max(0, secs || 0);
   }
   function jumpsDone(now) {
     const L = ladder;
@@ -1830,8 +1874,8 @@
     {
       // todos los intervalos de la dificultad completados con 10 saltos → vuelven a empezar
       const LV = JUMP_LV[L.lvl], top = (10 - LV.reps[0]) / 2;
-      if (LV.ivs.every(d => repsOf(`j|${L.lvl}|${d}`) > top)) {
-        Object.keys(P.jumpReps).filter(k => k.startsWith(`j|${L.lvl}|`)).forEach(k => delete P.jumpReps[k]);
+      if (LV.ivs.every(d => repsOf(`${L.pre}|${L.lvl}|${d}`) > top)) {
+        Object.keys(P.jumpReps).filter(k => k.startsWith(`${L.pre}|${L.lvl}|`)).forEach(k => delete P.jumpReps[k]);
         setTimeout(() => toast(`🔄 ¡Completaste todos los saltos de ${LEVELS[L.lvl]} al máximo! Vuelven a empezar`), 1500);
       }
     }
@@ -1889,17 +1933,23 @@
       }
       $('jDots').innerHTML = L.seq.map((_, k) => `<span class="${listen ? (k === L.playIdx ? 'cur' : '') : k < i ? 'done' : k === i ? 'cur' : ''}"></span>`).join('');
     }
-    const p = L.phase === 'hold' ? Math.min(1, (now - L.h0) / (secs * 1000)) : 0;
+    const lig = L.art === 'lig';
+    // ligado: el aro muestra cuánto sostuviste la nota; con ataque, cuántas notas de la serie llevás
+    const p = lig ? (L.phase === 'hold' ? Math.min(1, (now - L.h0) / (secs * 1000)) : 0) : listen ? 0 : i / n;
     const arc = $('jArc');
     arc.style.strokeDashoffset = ARC * (1 - p);
     arc.style.stroke = p > 0 ? 'var(--ok)' : 'var(--accent)';
     paintMeter('j', listen ? null : liveCents(target));
     const st = $('jStat');
     if (listen) { st.textContent = '🔊 Escuchá…'; st.className = 'jstat'; }
-    else if (L.phase === 'fail') { st.textContent = '✗ ' + L.fail[0].toUpperCase() + L.fail.slice(1) + ' · de nuevo'; st.className = 'jstat bad'; }
+    else if (L.fail && i === 0 && (L.phase === 'quiet' || L.phase === 'ready')) {
+      st.textContent = '✗ ' + L.fail[0].toUpperCase() + L.fail.slice(1) + ' · de nuevo desde la 1ra'; st.className = 'jstat bad';
+    }
     else if (L.phase === 'hold') { st.textContent = `Sostené · ${(p * secs).toFixed(1)} / ${secs} s`; st.className = 'jstat ok'; }
-    else if (L.phase === 'attack') { st.textContent = 'Afiná…'; st.className = 'jstat'; }
-    else { st.textContent = i === 0 ? '¡Tu turno! Atacá la nota' : 'Saltá a ' + fullName(w); st.className = 'jstat'; }
+    else if (L.phase === 'attack' || L.phase === 'onset') { st.textContent = 'Afiná…'; st.className = 'jstat'; }
+    else if (i === 0) { st.textContent = '¡Tu turno! Atacá la nota'; st.className = 'jstat'; }
+    else if (lig) { st.textContent = 'Ligá a ' + fullName(w) + ' sin cortar'; st.className = 'jstat'; }
+    else { st.textContent = (L.phase === 'quiet' ? '✔ Cortá y atacá ' : 'Atacá ') + fullName(w); st.className = 'jstat ok'; }
     const best = ladderBest[L.key];
     $('jTime').textContent = `Tiempo ${L.start ? fmtLong(now - L.start) : '0.0 s'} · mejor ${best ? fmtLong(best) : '—'}` + (L.repPts ? ` · +${L.repPts} pts` : '');
   }
@@ -2064,11 +2114,11 @@
     atk.phase = 'quiet'; atk.stage = 1;
     if (atk.streak >= atk.need) attackDone();
     renderAtkView();
-    // 6 fallos seguidos: la app vuelve a tocar el ejercicio sola
-    if (!ok && atk.fails % FAIL_REPLAY === 0) {
+    // según el ajuste 🔁 (tras cada fallo, cada 3, cada 6 o nunca) la app vuelve a tocar el ejercicio sola
+    if (!ok && replayNow(atk.fails)) {
       const A = atk;
-      $('aStat').textContent = '🔊 Escuchalo otra vez'; $('aStat').className = 'jstat';
-      setTimeout(() => { if (atk === A && !A.done) listenAttack(); }, 1200);
+      $('aStat').textContent += ' · 🔊';
+      setTimeout(() => { if (atk === A && !A.done && A.stage === 1) listenAttack(); }, 700);
     }
   }
   // se llama en cada cuadro con la lectura cruda del micrófono (null si no hay nota)
@@ -2646,6 +2696,8 @@
   }
   // el mural guardado antes de esto: dejar solo la más nueva de cada familia
   if (!X.famV) { const seen = new Set(); X.wall = X.wall.filter(w => { const f = famOf(w.key); if (seen.has(f)) return false; seen.add(f); return true; }); X.famV = 1; store(KEY_X, X); }
+  // las de "nota nueva" ya no quedan en el mural: sacar las que estaban guardadas
+  if (X.famV < 2) { X.wall = X.wall.filter(w => !String(w.key).startsWith('nueva|')); X.famV = 2; store(KEY_X, X); }
 
   function insightCandidates() {
     const out = [], today = dayStr(), yest = addDays(today, -1);
@@ -2684,7 +2736,7 @@
       });
       const first = days.find(d => history[d][k]);
       if (first && daysAgo(first) <= 3 && !Object.keys(X.shown).some(x => x.startsWith(`med|${k}|`)))
-        add({ key: 'nueva|' + k, once: true, rar: 'comun', tpl: 'badge', head: pick(HEADS.first), icon: '🌱', title: `Nota nueva: ${NAME(k)}`,
+        add({ key: 'nueva|' + k, once: true, nowall: true, rar: 'comun', tpl: 'badge', head: pick(HEADS.first), icon: '🌱', title: `Nota nueva: ${NAME(k)}`,
           text: pick(['Sumaste una nota a tu registro.', 'Una nota más que suena firme.']) });
     }
     // ---- Ejercicios: más rápido, más afinado, más aciertos, primeras veces ----
@@ -3006,11 +3058,13 @@
     for (const k of ['key', 'tpl', 'icon', 'head', 'title', 'text', 'next', 'rar', 'theme', 'date', 'before', 'after', 'lb', 'la', 'unit', 'fb', 'fa', 'ser', 'pct', 'ringTxt', 'big', 'cap'])
       if (c[k] !== undefined && c[k] !== '') keep[k] = c[k];
     // la tarjeta nueva reemplaza en el mural a las de su misma familia (nota nueva → 🥉 → 🥈…, hito 50 → 100…, tu día de ayer → hoy)
-    const fam = famOf(c.key);
-    X.wall = X.wall.filter(w => famOf(w.key) !== fam);
     if (c.key.startsWith('med|')) { const k = c.key.split('|')[1]; for (let i = 0; i < Number(c.key.split('|')[2]); i++) X.shown[`med|${k}|${i}`] = today; }
-    X.wall.unshift(keep);
-    if (X.wall.length > 500) X.wall.length = 500;
+    if (!c.nowall) {   // algunas (nota nueva) solo saltan: no se guardan en el mural
+      const fam = famOf(c.key);
+      X.wall = X.wall.filter(w => famOf(w.key) !== fam);
+      X.wall.unshift(keep);
+      if (X.wall.length > 500) X.wall.length = 500;
+    }
     store(KEY_X, X);
     openCard(c, false);
     renderWall();
