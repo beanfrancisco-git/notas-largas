@@ -260,15 +260,46 @@
     background:
       linear-gradient(to top, rgb(229 57 53 / calc(var(--lo, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--lo, 0) * 35%)),
       linear-gradient(to bottom, rgb(229 57 53 / calc(var(--hi, 0) * .6)) 0%, rgb(229 57 53 / 0) calc(25% + var(--hi, 0) * 35%)); }
-  #atkView.tint::after, #jumpView.tint::after { position:fixed; }
+  #atkView.tint::after, #jumpView.tint::after, #exView.tint::after { position:fixed; }
+  /* digitación (pistones) */
+  .fing { display:flex; gap:10px; justify-content:center; align-items:center; margin:8px 0 2px; }
+  .fing span { width:34px; height:34px; border-radius:50%; border:2px solid var(--line); display:grid; place-items:center;
+    font-weight:800; font-size:15px; color:var(--muted); }
+  .fing span.on { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .fing b { font-size:13px; color:var(--muted); font-weight:700; margin-left:4px; }
+  .fpos { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .fpos button { padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .fpos button.sel { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .fpos button.ok::after { content:' ✓'; color:var(--ok); }
+  .fpos button.sel.ok::after { color:var(--bg); }
+  /* messa di voce y bends */
+  #xGraph svg, #xEndGraph svg { width:100%; height:auto; display:block; margin:6px 0; }
+  .bgauge { position:relative; height:54px; margin:22px 6px 26px; border-radius:12px; background:var(--track); }
+  .bgauge .bz { position:absolute; top:0; bottom:0; border-radius:8px; }
+  .bgauge .bz.c { background:var(--ok-bg); border:2px solid var(--ok); }
+  .bgauge .bz.t { background:rgb(91 141 239 / .22); border:2px solid #5b8def; }
+  .bgauge .bneedle { position:absolute; top:-8px; bottom:-8px; width:6px; margin-left:-3px; border-radius:3px; background:var(--needle); transition:left .06s linear; }
+  .bgauge .bl { position:absolute; top:100%; margin-top:6px; transform:translateX(-50%); font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap; }
+  /* mapa de afinación */
+  .tmap { display:grid; grid-template-columns:repeat(auto-fill, minmax(62px, 1fr)); gap:6px; margin:8px 0; }
+  .tmap div { border-radius:10px; padding:6px 4px; text-align:center; background:var(--track); border:2px solid transparent; }
+  .tmap div b { display:block; font-size:14px; }
+  .tmap div span { display:block; font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .tmap div small { display:block; font-size:10px; color:var(--muted); }
+  .tmap .t0 span { color:var(--ok); } .tmap .t0 { border-color:var(--ok); }
+  .tmap .hi1 span, .tmap .hi2 span { color:var(--bad); } .tmap .hi2 { border-color:var(--bad); }
+  .tmap .lo1 span, .tmap .lo2 span { color:#5b8def; } .tmap .lo2 { border-color:#5b8def; }
+  .tmap .nd { opacity:.45; }
+  .tmtips { margin:6px 0 0; padding-left:18px; font-size:14px; }
+  .tmtips li { margin:4px 0; }
   .rpl { display:block; margin:10px auto 0; font-size:14px; }
   .xskip { display:block; margin:44px auto 0; padding:10px 22px; font-size:15px; }
   /* saltos */
-  #jumpView, #atkView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
+  #jumpView, #atkView, #exView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
     text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
-  #jumpView.on, #atkView.on { display:flex; }
+  #jumpView.on, #atkView.on, #exView.on { display:flex; }
   .autonext { margin-top:18px; font-size:15px; font-weight:700; color:var(--muted); min-height:20px; }
-  #jumpView > div, #atkView > div { width:100%; max-width:480px; }
+  #jumpView > div, #atkView > div, #exView > div { width:100%; max-width:480px; }
   .ivpair { font-size:.62em; white-space:nowrap; }
   .ivarr { color:var(--gold); margin:0 .12em; font-size:.8em; }
   .jdots.adots span { width:22px; height:22px; }
@@ -512,6 +543,26 @@
     <div class="cbody" id="intervals"></div>
   </div>
 
+  <div class="card" data-card="flex">
+    <h2><button class="htoggle">🌀 Flexibilidad <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="flexCard"></div>
+  </div>
+
+  <div class="card" data-card="messa">
+    <h2><button class="htoggle">📈 Messa di voce <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="messaCard"></div>
+  </div>
+
+  <div class="card" data-card="bend">
+    <h2><button class="htoggle">〽 Bends <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="bendCard"></div>
+  </div>
+
+  <div class="card" data-card="mapa">
+    <h2><button class="htoggle">🗺 Mapa de afinación <span class="chev">▾</span></button></h2>
+    <div class="cbody" id="tmapCard"></div>
+  </div>
+
   <div class="card" data-card="mural">
     <h2><button class="htoggle">🏅 Mural de logros <span class="chev">▾</span></button></h2>
     <div class="cbody" id="mural"></div>
@@ -556,6 +607,7 @@
   <div class="jtop"><span id="jCount"></span><button class="btn2" id="jExit">✕ Salir</button></div>
   <div id="jPlay">
     <div class="muted" style="margin-top:8px">Ahora</div>
+    <div id="jFing"></div>
     <div class="ring">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="46" fill="none" stroke="var(--track)" stroke-width="6"/>
@@ -575,13 +627,39 @@
   </div>
   <div id="jEnd" style="display:none">
     <div style="font-size:64px;margin-top:40px">🏁</div>
-    <div style="font-size:18px;color:var(--muted)">¡Saltos completos!</div>
+    <div style="font-size:18px;color:var(--muted)" id="jEndTitle">¡Saltos completos!</div>
     <div class="jnote" id="jEndTime" style="font-size:56px;margin-top:8px"></div>
     <div id="jEndMsg" style="font-size:17px;font-weight:700;margin-top:8px"></div>
     <div id="jEndPts" style="font-size:16px;color:#d97706;font-weight:700;margin-top:6px"></div>
     <div class="autonext" id="jAuto"></div>
     <button class="btn1" id="jAgain" style="margin-top:16px">Siguiente serie</button>
     <button class="btn1 alt" id="jClose">Cerrar</button>
+  </div>
+</div>
+
+<div id="exView" class="tint" role="dialog" aria-label="Ejercicio">
+  <div class="jtop"><span id="xCount"></span><button class="btn2" id="xExit">✕ Salir</button></div>
+  <div id="xPlay">
+    <div class="muted" style="margin-top:8px" id="xTop"></div>
+    <div class="jnote" id="xNote" style="margin-top:6px"></div>
+    <div id="xFing"></div>
+    <div id="xGraph"></div>
+    <div class="jstat" id="xStat"></div>
+    <div class="jnext" id="xInfo" style="margin-top:10px"></div>
+    <button class="btn1 alt" id="xListen" style="max-width:320px;margin-top:12px">🔊 Escuchar</button>
+    <button class="btn2 rpl" id="xReplay"></button>
+    <button class="btn2 xskip" id="xSkip" style="margin-top:24px">⏭ Otra nota</button>
+  </div>
+  <div id="xEnd" style="display:none">
+    <div style="font-size:56px;margin-top:24px" id="xEndIcon"></div>
+    <div style="font-size:18px;color:var(--muted)" id="xEndTitle"></div>
+    <div id="xEndGraph"></div>
+    <div id="xEndMsg" style="font-size:16px;font-weight:700;margin-top:8px;white-space:pre-line"></div>
+    <div id="xEndPts" style="font-size:16px;color:#d97706;font-weight:700;margin-top:6px"></div>
+    <div class="autonext" id="xAuto"></div>
+    <button class="btn1" id="xAgain" style="margin-top:16px">Otra vez</button>
+    <button class="btn1 alt" id="xNew">Otra nota</button>
+    <button class="btn1 alt" id="xClose">Cerrar</button>
   </div>
 </div>
 
@@ -690,7 +768,7 @@
   'use strict';
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-11a';
+  const APP_VERSION = '2026-12-11b';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1161,7 +1239,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo sumo puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo que superás tu mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo que sostenés (5 notas con ataque +500, 5 notas ligadas de 2 s +700); cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % de tu nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Podés bajar de nivel</b>.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que llegás<br>🎯 Desafío del día: rota entre notas largas y los ejercicios que ya practicaste, según tu nivel. Notas: el 85 % de tu récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo que sostenés (5 notas con ataque +500, 5 notas ligadas de 2 s +700)<br>🌀 Flexibilidad: 40 por nota de la serie (+300 al recorrer las 7 posiciones)<br>📈 Messa di voce +150/250/350 según el nivel, y +100 si no te corriste más de 15 cents (+50 hasta 25)<br>〽 Bends +150/250/350 según el nivel; cada vez que completás un intervalo, la próxima vez trae más saltos; +25 si mejorás tu tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % de tu nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Podés bajar de nivel</b>.</details>`;
   }
 
   // el próximo logro más cercano, para tentarte
@@ -1409,7 +1487,7 @@
         card.classList.toggle('collapsed', !!S.collapsed[id]);
         btn.setAttribute('aria-expanded', String(!S.collapsed[id]));
       };
-      const toggle = () => { S.collapsed[id] = !S.collapsed[id]; saveS(); paint(); if (id === 'progreso') renderChart(); };
+      const toggle = () => { S.collapsed[id] = !S.collapsed[id]; saveS(); paint(); if (id === 'progreso') renderChart(); if (id === 'mapa') renderTuneMap(); };
       btn.addEventListener('click', toggle);
       // en el mosaico, tocar cualquier parte de la tarjeta cerrada la abre
       card.addEventListener('click', e => { if (S.collapsed[id] && !e.target.closest('.htoggle')) toggle(); });
@@ -1531,6 +1609,7 @@
     if (c.type === 'note' || c.type === 'iv') { (c.type === 'iv' ? S.ivx : S.atk).lvl = c.lvl; saveS(); renderAttack(); return startAttack(c.type); }
     if (!running) { await start(); if (!running) return; }
     if (ladder) stopJumps();
+    if (xr) stopEx();
     chalMode = true;
     renderChallenge();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1647,7 +1726,7 @@
 
   function renderLadder() {
     const el = $('ladder');
-    if (ladder) {
+    if (ladder && ladder.kind !== 'flex') {
       el.innerHTML = `<div class="muted" style="text-align:center">Saltos en curso…</div>` +
         `<button class="btn1" id="jBack">Volver a los saltos</button>`;
       $('jBack').onclick = () => $('jumpView').classList.add('on');
@@ -1728,16 +1807,16 @@
   const replayNow = fails => S.replay > 0 && fails > 0 && fails % S.replay === 0;
   function paintReplay() {
     const t = '🔁 Repetir sonido: ' + (S.replay === 1 ? 'tras cada fallo' : S.replay ? `cada ${S.replay} fallos` : 'nunca (solo 🔊)');
-    $('aReplay').textContent = t; $('jReplay').textContent = t;
+    $('aReplay').textContent = t; $('jReplay').textContent = t; $('xReplay').textContent = t;
   }
   const cycleReplay = () => { S.replay = REPLAY_OPTS[(REPLAY_OPTS.indexOf(S.replay) + 1) % REPLAY_OPTS.length]; saveS(); paintReplay(); };
-  $('aReplay').onclick = cycleReplay; $('jReplay').onclick = cycleReplay;
+  $('aReplay').onclick = cycleReplay; $('jReplay').onclick = cycleReplay; $('xReplay').onclick = cycleReplay;
   paintReplay();
   // Al completar bien un ejercicio, pasa solo al siguiente después de 3 s de descanso
   // (se pausa si aparece una tarjeta de logro; "Cerrar" lo cancela).
   const AUTO_REST = 3;
   let autoT = null;
-  function cancelAuto() { clearTimeout(autoT); autoT = null; $('aAuto').textContent = ''; $('jAuto').textContent = ''; }
+  function cancelAuto() { clearTimeout(autoT); autoT = null; $('aAuto').textContent = ''; $('jAuto').textContent = ''; $('xAuto').textContent = ''; }
   function autoNext(elId, ok, fn) {
     cancelAuto();
     const el = $(elId);
@@ -1757,6 +1836,8 @@
     if (!running) { await start(); if (!running) return; }
     if (chalMode) { chalMode = false; renderChallenge(); }
     if (atk) stopAttack();
+    if (xr) stopEx();
+    if (ladder) { (ladder.timers || []).forEach(clearTimeout); ladder = null; }
     const sh = INSTR[S.instr].shift;
     const seq = jumpSeq || genJumps();
     ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), key: ladderKey(), lvl: S.jumps.lvl, pat: jumpPat, tries: 1, timers: [],
@@ -1764,6 +1845,7 @@
     jumpEnd = null;
     $('jEnd').style.display = 'none';
     $('jPlay').style.display = '';
+    $('jSkip').textContent = '⏭ Cambiar a otra serie';
     $('jumpView').classList.add('on');
     renderLadder();
     listenJumps();
@@ -1778,13 +1860,14 @@
   }
   function stopJumps() {
     cancelAuto();
+    const fx = (ladder && ladder.kind === 'flex') || (!ladder && jumpEnd && jumpEnd.flex);   // flexibilidad usa esta misma pantalla
     const jumpsToday = Object.entries(X.d[dayStr()] || {}).some(([c, s]) => c.startsWith('jump|') && s.done);
     savePoints(); renderLevel();
     if (ladder) (ladder.timers || []).forEach(clearTimeout);
     ladder = null;
     $('jumpView').classList.remove('on');
-    renderLadder();
-    setTimeout(() => maybeInsight(jumpsToday ? 0.3 : 0.08, 'jump'), 700);
+    renderLadder(); renderFlex(); renderTuneMap();
+    if (!fx) setTimeout(() => maybeInsight(jumpsToday ? 0.3 : 0.08, 'jump'), 700);
   }
   const centsTo = (f, m) => (69 + 12 * Math.log2(f / S.a4) - m) * 100;
 
@@ -1829,20 +1912,21 @@
       L.phase = 'attack'; L.t0 = now; L.fail = null;
       if (L.start == null) L.start = now;
     }
+    const tol = L.tol || ENTER;   // flexibilidad es más tolerante (las posiciones con 1-3 y 1-2-3 salen altas)
     if (L.phase === 'attack') {
-      if (c !== null && Math.abs(c) <= ENTER) { L.phase = 'hold'; L.h0 = now; L.lastGood = now; return; }
-      if (now - L.t0 > LIG_WINDOW) jumpFail(miss(c));
+      if (c !== null && Math.abs(c) <= tol) { L.phase = 'hold'; L.h0 = now; L.lastGood = now; return; }
+      if (now - L.t0 > (L.win || LIG_WINDOW)) jumpFail(miss(c));
       return;
     }
     if (L.phase === 'hold') {
-      if (c !== null && Math.abs(c) <= EXIT) L.lastGood = now;
+      if (c !== null && Math.abs(c) <= Math.max(tol, EXIT)) L.lastGood = now;
       else if (now - L.lastGood > GRACE) { jumpFail('se te fue la nota'); return; }
       if (now - L.h0 >= L.secs * 1000) { L.phase = 'ready'; jumpNoteOk(now); }
     }
   }
   function jumpNoteOk(now) {   // una nota de la serie bien: suma y pasa a la siguiente
-    const L = ladder, rp = PTS.rep[L.lvl] * 2;
-    L.repPts = (L.repPts || 0) + rp; addPoints(rp, true, 'jump');
+    const L = ladder, rp = PTS.rep[L.lvl] * (L.kind === 'flex' ? 1 : 2);
+    L.repPts = (L.repPts || 0) + rp; addPoints(rp, true, L.cat || 'jump');
     L.prevNote = L.notes[L.idx]; L.idx++;
     if (L.idx >= L.notes.length) jumpsDone(now);
   }
@@ -1864,6 +1948,7 @@
   }
   function jumpsDone(now) {
     const L = ladder;
+    if (L.kind === 'flex') return flexDone(now);
     const total = now - L.start;
     const prev = ladderBest[L.key];
     const rec = !prev || total < prev;
@@ -1916,8 +2001,9 @@
     const key = (listen ? 'l' : 'p') + i + '|' + L.tries;
     if (L.shownIdx !== key) {
       L.shownIdx = key;
-      $('jCount').textContent = (listen ? `🔊 Escuchá · ${n} notas` : `Nota ${i + 1} de ${n}`) + (L.tries > 1 ? ` · intento ${L.tries}` : '');
+      $('jCount').textContent = (L.kind === 'flex' ? '🌀 ' : '') + (listen ? `🔊 Escuchá · ${n} notas` : `Nota ${i + 1} de ${n}`) + (L.tries > 1 ? ` · intento ${L.tries}` : '');
       $('jNote').innerHTML = `${noteName(w)}<small>${noteOct(w)}</small>`;
+      $('jFing').innerHTML = L.kind === 'flex' ? fingHTML(w) : '';
       const jn = $('jNote'); jn.classList.remove('pop'); void jn.offsetWidth; jn.classList.add('pop');
       if (listen) {
         $('jNextLbl').textContent = 'Escuchá la serie y después repetila';
@@ -1957,6 +2043,7 @@
     const r = jumpEnd;
     $('jPlay').style.display = 'none';
     $('jEnd').style.display = '';
+    $('jEndTitle').textContent = '¡Saltos completos!'; $('jAgain').textContent = 'Siguiente serie';
     $('jEndTime').textContent = fmtLong(r.total);
     $('jEndMsg').textContent = (!r.prev ? '¡Primera vez!' : r.rec ? `🏆 ¡Nuevo récord! (antes ${fmtLong(r.prev)})` : `Tu récord: ${fmtLong(r.prev)}`) +
       (r.tries > 1 ? ` · ${r.tries} intentos` : ' · ¡al primer intento!');
@@ -1969,6 +2056,7 @@
   // cambiar a otra serie (con otro intervalo si se puede); lo ya sumado queda
   $('jSkip').onclick = () => {
     if (!ladder) return;
+    if (ladder.kind === 'flex') { S.flex.pos = (FLEX_POS.indexOf(ladder.pos) + 1) % FLEX_POS.length; saveS(); startFlex(); return; }
     const pat = ladder.pat;
     (ladder.timers || []).forEach(clearTimeout);
     savePoints(); renderLevel();
@@ -1978,7 +2066,7 @@
   };
   $('jExit').onclick = stopJumps;
   $('jClose').onclick = stopJumps;
-  $('jAgain').onclick = () => { jumpSeq = null; startLadder(); };
+  $('jAgain').onclick = () => { if (jumpEnd && jumpEnd.flex) startFlex(); else { jumpSeq = null; startLadder(); } };
 
   // ---------- Ataques e Intervalos ----------
   // Ataques: la app toca una nota; atacala afinada 3 veces seguidas (cuenta lo primero que suena).
@@ -2026,6 +2114,7 @@
     if (!running) { await start(); if (!running) return; }
     if (chalMode) { chalMode = false; renderChallenge(); }
     if (ladder) stopJumps();
+    if (xr) stopEx();
     atk = { kind, lvl: kind === 'iv' ? S.ivx.lvl : S.atk.lvl, w: null, w2: null, key: null, count: 0, need: ATK_START };
     newAttackNote();
     $('atkView').classList.add('on');
@@ -2231,12 +2320,442 @@
     newAttackNote();
   };
 
+  // ---------- Digitación (notas escritas: igual en trompeta en Si♭, Do o Mi♭) ----------
+  const FING = { 54: '123', 55: '13', 56: '23', 57: '12', 58: '1', 59: '2', 60: '0', 61: '123', 62: '13', 63: '23', 64: '12', 65: '1',
+    66: '2', 67: '0', 68: '23', 69: '12', 70: '1', 71: '2', 72: '0', 73: '12', 74: '1', 75: '2', 76: '0', 77: '1', 78: '2', 79: '0',
+    80: '23', 81: '12', 82: '1', 83: '2', 84: '0' };
+  const posLabel = f => f === '0' ? 'Al aire' : f.split('').join('-');
+  function fingHTML(w, f) {
+    f = f || FING[w] || '0';
+    return `<div class="fing">` + ['1', '2', '3'].map(v => `<span class="${f.includes(v) ? 'on' : ''}">${v}</span>`).join('') +
+      `<b>${f === '0' ? 'al aire' : 'pistones ' + posLabel(f)}</b></div>`;
+  }
+  const sgnC = v => (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + Math.abs(Math.round(v));
+  const avg = a => a.length ? a.reduce((p, q) => p + q, 0) / a.length : 0;
+  const lvlSeg = (id, cur) => `<div class="seg" id="${id}">` + Object.entries(LEVELS).map(([k, n]) =>
+    `<button data-v="${k}" class="${k === cur ? 'sel' : ''}">${n}</button>`).join('') + `</div>`;
+  const segPick = (id, fn) => { $(id).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); }; };
+
+  // ---------- Flexibilidad (lip slurs) ----------
+  // Con una misma digitación subís y bajás por los armónicos, sin cortar el aire (usa el motor de Saltos ligados).
+  // Posiciones en el orden clásico: al aire, 2, 1, 1-2, 2-3, 1-3, 1-2-3 (cada una medio tono más abajo).
+  const FLEX_POS = ['0', '2', '1', '12', '23', '13', '123'];
+  const FLEX_DOWN = { '0': 0, '2': 1, '1': 2, '12': 3, '23': 4, '13': 5, '123': 6 };
+  const PARTIAL = { 2: 12, 3: 19, 4: 24, 5: 28, 6: 31 };   // semitonos sobre el pedal (Do3 escrito, al aire)
+  const FLEX_LV = {
+    facil:   { parts: [2, 3, 4, 3, 2],             desc: 'Tres armónicos: Do4 → Sol4 → Do5 y vuelta (al aire)' },
+    medio:   { parts: [2, 3, 4, 5, 4, 3, 2],       desc: 'Hasta el 5to armónico: Do4 → Sol4 → Do5 → Mi5 y vuelta' },
+    dificil: { parts: [2, 3, 4, 5, 6, 5, 4, 3, 2], desc: 'Hasta el 6to armónico: Do4 → … → Sol5 y vuelta' }
+  };
+  const FLEX_HOLD = 0.6, FLEX_TOL = 20, FLEX_WIN = 800;   // segundos por nota, cents de tolerancia, ms para llegar
+  if (!S.flex) S.flex = { lvl: 'facil', pos: 0 };
+  if (!P.flex) P.flex = {};                                 // { día: { 'nivel|posición': veces } }
+  const flexSeq = (lvl, f) => FLEX_LV[lvl].parts.map(p => 48 + PARTIAL[p] - FLEX_DOWN[f]);
+
+  function renderFlex() {
+    const el = $('flexCard'); if (!el) return;
+    const F = S.flex, f = FLEX_POS[F.pos], seq = flexSeq(F.lvl, f), done = P.flex[dayStr()] || {};
+    const busy = ladder && ladder.kind === 'flex';
+    el.innerHTML =
+      `<div class="muted" style="margin-bottom:8px">Lip slurs: con <b>una misma digitación</b> subís y bajás por los armónicos sin cortar el aire. ` +
+        `No cambiás de pistón: todo sale de los labios y del aire. Cada nota: llegá (±${FLEX_TOL} cents) y sostené ${String(FLEX_HOLD).replace('.', ',')} s. ` +
+        `Al terminar una posición pasás a la siguiente.</div>` +
+      lvlSeg('fLvl', F.lvl) +
+      `<div class="muted" style="font-size:13px;margin-top:6px">${FLEX_LV[F.lvl].desc}</div>` +
+      `<div class="fpos" id="fPos">` + FLEX_POS.map((p, i) =>
+        `<button data-i="${i}" class="${i === F.pos ? 'sel' : ''}${done[F.lvl + '|' + p] ? ' ok' : ''}">${posLabel(p)}</button>`).join('') + `</div>` +
+      fingHTML(seq[0], f) +
+      `<div class="chips">${chipRow(seq, () => '')}</div>` +
+      (busy ? `<button class="btn1" id="fBack">Volver a Flexibilidad</button>` : `<button class="btn1" id="fGo">Practicar Flexibilidad</button>`);
+    segPick('fLvl', v => { F.lvl = v; saveS(); renderFlex(); });
+    $('fPos').onclick = e => { const b = e.target.closest('button'); if (b) { F.pos = Number(b.dataset.i); saveS(); renderFlex(); } };
+    if ($('fGo')) $('fGo').onclick = startFlex;
+    if ($('fBack')) $('fBack').onclick = () => $('jumpView').classList.add('on');
+  }
+  async function startFlex() {
+    cancelAuto();
+    if (!running) { await start(); if (!running) return; }
+    if (chalMode) { chalMode = false; renderChallenge(); }
+    if (atk) stopAttack();
+    if (xr) stopEx();
+    if (ladder) { (ladder.timers || []).forEach(clearTimeout); ladder = null; }
+    const F = S.flex, f = FLEX_POS[F.pos], seq = flexSeq(F.lvl, f), sh = INSTR[S.instr].shift;
+    ladder = { kind: 'flex', cat: 'flex', seq, secs: FLEX_HOLD, notes: seq.map(w => w - sh), key: `flex|${F.lvl}|${f}`, lvl: F.lvl, pat: null,
+               tries: 1, timers: [], art: 'lig', pre: 'fx', fails: 0, tol: FLEX_TOL, win: FLEX_WIN, pos: f };
+    jumpEnd = null;
+    $('jEnd').style.display = 'none'; $('jPlay').style.display = '';
+    $('jSkip').textContent = '⏭ Siguiente posición';
+    $('jumpView').classList.add('on');
+    renderFlex(); renderLadder();
+    listenJumps();
+  }
+  function flexDone(now) {
+    const L = ladder, F = S.flex, today = dayStr();
+    const i = FLEX_POS.indexOf(L.pos), last = i === FLEX_POS.length - 1;
+    const pts = 40 * L.notes.length + PTS.attackBonus[L.lvl] + (last ? 300 : 0);
+    addPoints(pts, false, 'flex');
+    const dd = P.flex[today] || (P.flex[today] = {}), k = L.lvl + '|' + L.pos;
+    dd[k] = (dd[k] || 0) + 1; savePoints();
+    F.pos = (i + 1) % FLEX_POS.length; saveS();
+    playFanfare(L.notes[L.notes.length - 1]);
+    (L.timers || []).forEach(clearTimeout);
+    ladder = null;
+    const r = jumpEnd = { flex: true };
+    $('jPlay').style.display = 'none'; $('jEnd').style.display = '';
+    $('jEndTitle').textContent = `🌀 ${posLabel(L.pos)} completa`;
+    $('jEndTime').textContent = fmtLong(now - L.start);
+    $('jEndMsg').textContent = (last ? '🔄 ¡Recorriste las 7 posiciones!' : `Sigue: ${posLabel(FLEX_POS[F.pos])}`) +
+      (L.tries > 1 ? ` · ${L.tries} intentos` : ' · ¡al primer intento!');
+    $('jEndPts').textContent = `+${pts} puntos`;
+    $('jAgain').textContent = 'Siguiente posición';
+    autoNext('jAuto', () => !ladder && jumpEnd === r && $('jumpView').classList.contains('on'), startFlex);
+    renderFlex();
+  }
+
+  // ---------- Messa di voce y Bends (pantalla propia: exView) ----------
+  const MESSA_LV = {
+    facil:   { secs: 8,  range: 6,  lo: 60, hi: 69, pts: 150, desc: '8 s · crecé al menos 6 dB · Do4–La4' },
+    medio:   { secs: 12, range: 10, lo: 57, hi: 74, pts: 250, desc: '12 s · crecé al menos 10 dB · La3–Re5' },
+    dificil: { secs: 16, range: 14, lo: 55, hi: 79, pts: 350, desc: '16 s · crecé al menos 14 dB · Sol3–Sol5' }
+  };
+  const BEND_LV = {
+    facil:   { depth: 50,  reps: 3, lo: 60, hi: 67, hold: 0,   pts: 150, desc: 'Bajá un cuarto de tono (−50 cents) y volvé · 3 seguidos · Do4–Sol4' },
+    medio:   { depth: 100, reps: 3, lo: 60, hi: 72, hold: 0,   pts: 250, desc: 'Bajá medio tono (−100 cents) y volvé · 3 seguidos · Do4–Do5' },
+    dificil: { depth: 100, reps: 4, lo: 55, hi: 79, hold: 800, pts: 350, desc: 'Medio tono, sostenido abajo 0,8 s · 4 seguidos · Sol3–Sol5' }
+  };
+  const XK = { messa: { icon: '📈', name: 'Messa di voce', LV: MESSA_LV }, bend: { icon: '〽', name: 'Bends', LV: BEND_LV } };
+  if (!S.messa) S.messa = { lvl: 'facil' };
+  if (!S.bend) S.bend = { lvl: 'facil' };
+  const xNote = { messa: null, bend: null };   // nota elegida en cada tarjeta (escrita)
+  let xr = null;                               // ejercicio en curso
+
+  function pickXNote(kind, avoid) {
+    const LV = XK[kind].LV[S[kind].lvl];
+    let pool = [];
+    for (let w = LV.lo; w <= LV.hi; w++) if (NATURAL(w)) pool.push(w);
+    if (pool.length > 1 && avoid != null) pool = pool.filter(w => w !== avoid);
+    return xNote[kind] = rnd(pool);
+  }
+  const xNoteOf = kind => { const L = XK[kind].LV[S[kind].lvl], w = xNote[kind]; return w == null || w < L.lo || w > L.hi ? pickXNote(kind) : w; };
+  function renderXCard(kind) {
+    const el = $(kind + 'Card'); if (!el) return;
+    const st = S[kind], L = XK[kind].LV[st.lvl], w = xNoteOf(kind), busy = xr && xr.kind === kind;
+    el.innerHTML =
+      `<div class="muted" style="margin-bottom:8px">` + (kind === 'messa'
+        ? 'Sostenés una nota <b>pp → ff → pp</b>. La app dibuja tu volumen contra la forma ideal y la afinación de toda la nota: al crecer o al bajar casi todos se corren de afinación, y acá ves cuántos cents.'
+        : 'Sostenés la nota afinada, la <b>bajás solo con los labios</b> (sin tocar los pistones) y volvés al centro. Una aguja te guía. Entrena el centro de la nota y la embocadura.') + `</div>` +
+      lvlSeg(kind + 'Lvl', st.lvl) +
+      `<div class="muted" style="font-size:13px;margin-top:6px">${L.desc}</div>` +
+      `<div style="text-align:center;font-size:44px;font-weight:800;margin-top:8px">${fullName(w)}</div>` + fingHTML(w) +
+      `<button class="btn2" id="${kind}New" style="width:100%;margin-top:6px">🔀 Otra nota</button>` +
+      (busy ? `<button class="btn1" id="${kind}Back">Volver</button>` : `<button class="btn1" id="${kind}Go">Practicar ${XK[kind].name}</button>`);
+    segPick(kind + 'Lvl', v => { st.lvl = v; saveS(); renderXCard(kind); });
+    $(kind + 'New').onclick = () => { pickXNote(kind, w); renderXCard(kind); };
+    if ($(kind + 'Go')) $(kind + 'Go').onclick = () => startEx(kind);
+    if ($(kind + 'Back')) $(kind + 'Back').onclick = () => $('exView').classList.add('on');
+  }
+
+  async function startEx(kind) {
+    cancelAuto();
+    if (!running) { await start(); if (!running) return; }
+    if (chalMode) { chalMode = false; renderChallenge(); }
+    if (atk) stopAttack();
+    if (ladder) stopJumps();
+    if (xr) (xr.timers || []).forEach(clearTimeout);
+    const lvl = S[kind].lvl, L = XK[kind].LV[lvl], w = xNoteOf(kind);
+    xr = { kind, lvl, LV: L, w, target: w - INSTR[S.instr].shift, tries: 1, fails: 0, timers: [], repPts: 0 };
+    xReset();
+    $('xPlay').style.display = ''; $('xEnd').style.display = 'none';
+    $('xNote').innerHTML = `${noteName(w)}<small>${noteOct(w)}</small>`;
+    $('xFing').innerHTML = fingHTML(w);
+    $('xTop').textContent = kind === 'messa' ? `pp → ff → pp en ${L.secs} s, sin cortar` : `${L.reps} bends seguidos sin cortar el aire`;
+    $('xGraph').innerHTML = kind === 'messa' ? '<div id="mSvg"></div>' : bendGaugeHTML(L);
+    $('xCount').textContent = `${XK[kind].icon} ${XK[kind].name} · ${LEVELS[lvl]}`;
+    tint($('exView'), null);
+    $('exView').classList.add('on');
+    renderXCard(kind);
+    xListen();
+  }
+  function xReset() {
+    Object.assign(xr, { phase: 'quiet', raw: [], silentAt: null, samples: [], rep: 0, sub: 'center', settled: false, inAt: null,
+                        minC: 0, mins: [], t0: null, lastS: 0, lastOn: 0, drawn: -1, c: null });
+  }
+  function xListen() {
+    const x = xr; if (!x) return;
+    (x.timers || []).forEach(clearTimeout); x.timers = [];
+    xReset(); x.phase = 'listen'; x.fail = null;
+    const at = (ms, fn) => x.timers.push(setTimeout(() => { if (xr === x) fn(); }, ms));
+    // "tu turno" recién cuando terminó de sonar la referencia (mientras suena, el micrófono no escucha)
+    const yourTurn = () => { const left = muteUntil - performance.now(); if (left > 0) at(left + 50, yourTurn); else x.phase = 'ready'; };
+    if (x.kind === 'messa') { playPip(x.target, 1.2); at(1300, yourTurn); }
+    else {   // centro → abajo → centro
+      playPip(x.target, 0.6);
+      at(650, () => playPip(x.target - x.LV.depth / 100, 0.6));
+      at(1300, () => playPip(x.target, 0.6));
+      at(1950, yourTurn);
+    }
+  }
+  function stopEx() {
+    cancelAuto();
+    if (xr) (xr.timers || []).forEach(clearTimeout);
+    xr = null;
+    savePoints(); renderLevel();
+    $('exView').classList.remove('on');
+    renderXCard('messa'); renderXCard('bend'); renderTuneMap();
+  }
+  function xFail(msg) {   // sin espera: vuelve a empezar en cuanto cortás el aire y atacás de nuevo
+    const x = xr;
+    x.fails++; x.tries++;
+    if (navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch {} }
+    xReset(); x.fail = msg;
+    if (replayNow(x.fails)) {
+      x.fail += ' · 🔊 escuchala';
+      x.timers.push(setTimeout(() => { if (xr === x && !x.done && (x.phase === 'quiet' || x.phase === 'ready')) xListen(); }, 500));
+    }
+  }
+  function xFeed(freq, now, muted) {
+    const x = xr;
+    if (!x || x.done || x.phase === 'listen' || muted) return;
+    if (freq) { x.raw.push(freq); if (x.raw.length > 3) x.raw.shift(); x.silentAt = null; }
+    else { x.raw = []; if (x.silentAt == null) x.silentAt = now; }
+    const f = freq ? median(x.raw) : null, c = f ? centsTo(f, x.target) : null;
+    x.c = c;
+    if (x.phase === 'quiet') { if (!f && now - x.silentAt >= ATK_SILENCE) x.phase = 'ready'; return; }
+    if (x.phase === 'ready') { if (!f) return; x.phase = 'run'; x.t0 = now; x.lastOn = now; x.fail = null; }
+    if (x.kind === 'messa') messaFeed(x, f, c, now); else bendFeed(x, f, c, now);
+  }
+
+  // Messa di voce: volumen (dB, relativo al pp del primer segundo) y afinación cada 50 ms
+  function messaFeed(x, f, c, now) {
+    const t = now - x.t0, D = x.LV.secs * 1000;
+    const on = f && Math.abs(c) <= 60;
+    if (on) x.lastOn = now;
+    else if (now - x.lastOn > 600) { xFail(f ? 'te fuiste de la nota' : 'se cortó el sonido'); return; }
+    if (on && now - x.lastS >= 50) {
+      let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      x.lastS = now; x.samples.push({ t, db: 10 * Math.log10(s / buf.length + 1e-12), c });
+    }
+    if (t >= D) messaDone();
+  }
+  function messaEval(x) {
+    const s = x.samples, D = x.LV.secs * 1000;
+    const sm = s.map((p, i) => avg(s.slice(Math.max(0, i - 3), i + 4).map(q => q.db)));      // volumen suavizado
+    const cs = s.map((p, i) => avg(s.slice(Math.max(0, i - 2), i + 3).map(q => q.c)));       // afinación suavizada
+    const pick = (a, fn) => a.filter((_, i) => fn(s[i].t));
+    const base = avg(pick(sm, t => t < 1000)), end = avg(pick(sm, t => t > D - 1000));
+    let pk = 0; sm.forEach((v, i) => { if (v > sm[pk]) pk = i; });
+    const peak = sm[pk] || base, peakT = s[pk] ? s[pk].t : 0;
+    let dev = 0; cs.forEach(v => { if (Math.abs(v) > Math.abs(dev)) dev = v; });
+    const c0 = avg(pick(cs, t => t < 1000)), cPk = avg(pick(cs, t => Math.abs(t - peakT) < 600));
+    return { rise: peak - base, back: peak - end, peakT, dev, drift: cPk - c0, mean: avg(cs) };
+  }
+  function messaSvg(x) {
+    const W = 320, H = 130, H2 = 64, top = H + 14, D = x.LV.secs * 1000, R = x.LV.range, lo = -6, hi = R + 8, s = x.samples;
+    const X = t => (Math.min(t, D) / D * W).toFixed(1);
+    const Y = v => (H - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * H).toFixed(1);
+    const Yc = c => (top + H2 / 2 - Math.max(-40, Math.min(40, c)) / 40 * (H2 / 2)).toFixed(1);
+    let tp = '';
+    for (let i = 0; i <= 40; i++) tp += (i ? 'L' : 'M') + X(D * i / 40) + ' ' + Y(R * Math.sin(Math.PI * i / 40));
+    const b0 = s.filter(p => p.t < 1000), base = avg((b0.length ? b0 : s.slice(0, 1)).map(p => p.db));
+    const vp = s.map((p, i) => (i ? 'L' : 'M') + X(p.t) + ' ' + Y(p.db - base)).join('');
+    const cp = s.map((p, i) => (i ? 'L' : 'M') + X(p.t) + ' ' + Yc(p.c)).join('');
+    const tx = (x_, y, t, a) => `<text x="${x_}" y="${y}" font-size="11" text-anchor="${a || 'start'}" fill="var(--muted)">${t}</text>`;
+    return `<svg viewBox="0 0 ${W} ${top + H2 + 4}" aria-label="Volumen y afinación">` +
+      `<rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--track)"/>` +
+      `<path d="${tp}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5"/>` +
+      (vp ? `<path d="${vp}" fill="none" stroke="#d65c8e" stroke-width="3" stroke-linejoin="round"/>` : '') +
+      tx(6, H - 6, 'pp') + tx(W / 2, 14, 'ff', 'middle') + tx(W - 6, H - 6, 'pp', 'end') + tx(W - 6, 14, 'volumen', 'end') +
+      `<rect x="0" y="${top}" width="${W}" height="${H2}" rx="8" fill="var(--track)"/>` +
+      `<rect x="0" y="${Yc(10)}" width="${W}" height="${(Yc(-10) - Yc(10)).toFixed(1)}" fill="var(--ok-bg)"/>` +
+      `<line x1="0" x2="${W}" y1="${Yc(0)}" y2="${Yc(0)}" stroke="var(--ok)" stroke-width="1"/>` +
+      (cp ? `<path d="${cp}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round"/>` : '') +
+      tx(6, top + 12, '+40 cents') + tx(6, top + H2 - 4, '−40') + tx(W - 6, top + 12, 'afinación', 'end') +
+      `</svg>`;
+  }
+  function messaDone() {
+    const x = xr, L = x.LV, D = L.secs * 1000, e = messaEval(x);
+    x.done = true;
+    const shape = e.peakT > D * 0.25 && e.peakT < D * 0.8;
+    const ok = e.rise >= L.range && e.back >= L.range * 0.6 && shape;
+    const ad = Math.abs(e.dev), bonus = ok ? (ad <= 15 ? 100 : ad <= 25 ? 50 : 0) : 0, pts = ok ? L.pts + bonus : 0;
+    if (pts) { addPoints(pts, false, 'messa'); playFanfare(x.target); }
+    const lines = [ok ? `✔ Creciste ${Math.round(e.rise)} dB y volviste a pp`
+      : e.rise < L.range ? `Faltó crecer: subiste ${Math.max(0, Math.round(e.rise))} dB de ${L.range}`
+      : !shape ? (e.peakT <= D * 0.25 ? 'El ff llegó muy pronto: crecé de a poco hasta la mitad' : 'El ff llegó muy tarde: a la mitad ya tenés que estar en ff')
+      : `Faltó volver a pp: bajaste ${Math.max(0, Math.round(e.back))} dB de ${Math.round(L.range * 0.6)}`];
+    lines.push(`Afinación: te corriste hasta ${sgnC(e.dev)} cents · promedio ${sgnC(e.mean)}`);
+    lines.push(Math.abs(e.drift) >= 5 ? `En el ff ${e.drift > 0 ? 'subiste' : 'bajaste'} ${Math.abs(Math.round(e.drift))} cents respecto del pp` : 'En el ff mantuviste la afinación del pp 👌');
+    xShowEnd(ok ? '📈' : '🔁', ok ? '¡Messa di voce completa!' : 'Casi…', lines.join('\n'),
+      pts ? `+${pts} puntos` + (bonus ? ` (incluye +${bonus} por afinación)` : '') : 'Sin puntos esta vez', messaSvg(x), false);
+  }
+
+  // Bends: centro (0,8 s afinado) → bajar con los labios → volver al centro (0,6 s), varias veces sin cortar
+  const bendRange = L => [-(L.depth + 40), 30];
+  const bendPos = (L, c) => { const [lo, hi] = bendRange(L); return ((Math.max(lo, Math.min(hi, c)) - lo) / (hi - lo) * 100).toFixed(1) + '%'; };
+  function bendGaugeHTML(L) {
+    const t1 = bendPos(L, -(L.depth + 15)), t2 = bendPos(L, -L.depth + 15), c1 = bendPos(L, -10), c2 = bendPos(L, 10);
+    return `<div class="bgauge">` +
+      `<div class="bz t" style="left:${t1};width:calc(${t2} - ${t1})"></div>` +
+      `<div class="bz c" style="left:${c1};width:calc(${c2} - ${c1})"></div>` +
+      `<div class="bneedle" id="bN" style="left:${bendPos(L, 0)}"></div>` +
+      `<span class="bl" style="left:${bendPos(L, -L.depth)}">${L.depth >= 100 ? '−½ tono' : '−¼ tono'}</span>` +
+      `<span class="bl" style="left:${bendPos(L, 0)}">centro</span></div>`;
+  }
+  function bendFeed(x, f, c, now) {
+    const L = x.LV;
+    if (!f) { if (now - x.silentAt > LIG_CUT) xFail('cortaste el aire: el bend va sin cortar'); return; }
+    if (!x.settled) {   // primero llegar a la nota (sin contar el "golpe" del ataque)
+      if (Math.abs(c) <= ENTER) x.settled = true;
+      else { if (now - x.t0 > 1500) xFail(Math.abs(c) < 50 ? (c > 0 ? `llegaste alto (+${Math.round(c)})` : `llegaste bajo (−${Math.abs(Math.round(c))})`) : 'tocaste otra nota'); return; }
+    }
+    if (c < -(L.depth + 45)) { xFail('bajaste demasiado: llegaste a otra nota'); return; }
+    if (c > 45) { xFail('te fuiste arriba de la nota'); return; }
+    if (x.sub !== 'center') x.minC = Math.min(x.minC, c);   // lo más hondo de este bend (también al volver)
+    if (x.sub === 'center' || x.sub === 'up') {
+      if (Math.abs(c) > ENTER) { x.inAt = null; return; }
+      if (x.inAt == null) { x.inAt = now; return; }
+      if (now - x.inAt < (x.sub === 'center' ? 800 : 600)) return;
+      x.inAt = null;
+      if (x.sub === 'up') {
+        x.rep++; x.mins.push(x.minC);
+        const rp = PTS.rep[x.lvl] * 3; x.repPts += rp; addPoints(rp, true, 'bend');
+        if (x.rep >= L.reps) { bendDone(); return; }
+      }
+      x.sub = 'down'; x.minC = 0;
+      return;
+    }
+    // bajando
+    if (c <= -L.depth + 15) {
+      if (!L.hold) { x.sub = 'up'; x.inAt = null; return; }
+      if (x.inAt == null) x.inAt = now; else if (now - x.inAt >= L.hold) { x.sub = 'up'; x.inAt = null; }
+    } else x.inAt = null;
+  }
+  function bendDone() {
+    const x = xr, L = x.LV;
+    x.done = true;
+    addPoints(L.pts, false, 'bend'); playFanfare(x.target);
+    xShowEnd('〽', `¡${L.reps} bends completos!`,
+      `Bajaste en promedio ${sgnC(avg(x.mins))} cents (lo más hondo: ${sgnC(Math.min(...x.mins))})` + (x.tries > 1 ? `\n${x.tries} intentos` : '\n¡Al primer intento!'),
+      `+${L.pts + x.repPts} puntos`, '', true);
+  }
+  function xShowEnd(icon, title, msg, pts, graph, auto) {
+    const x = xr;
+    $('xPlay').style.display = 'none'; $('xEnd').style.display = '';
+    $('xEndIcon').textContent = icon; $('xEndTitle').textContent = title;
+    $('xEndMsg').textContent = msg; $('xEndPts').textContent = pts;
+    $('xEndGraph').innerHTML = graph || '';
+    tint($('exView'), null);
+    savePoints(); renderLevel();
+    if (auto) autoNext('xAuto', () => xr === x && x.done && $('exView').classList.contains('on'), () => { pickXNote(x.kind, x.w); startEx(x.kind); });
+  }
+  function renderEx(now) {
+    const x = xr; if (!x || x.done) return;
+    const st = $('xStat'), c = x.phase === 'listen' ? null : x.c;
+    const say = (t, cls) => { st.textContent = t; st.className = 'jstat' + (cls ? ' ' + cls : ''); };
+    const fail = x.fail && (x.phase === 'quiet' || x.phase === 'ready');
+    if (x.kind === 'messa') {
+      tint($('exView'), c);
+      if (x.samples.length !== x.drawn) { x.drawn = x.samples.length; $('mSvg').innerHTML = messaSvg(x); }
+      const D = x.LV.secs * 1000, t = x.phase === 'run' ? Math.min(D, now - x.t0) : 0, q = t / D;
+      $('xInfo').textContent = `${(t / 1000).toFixed(1)} / ${x.LV.secs} s` + (c !== null && x.phase === 'run' ? ` · ${sgnC(c)} cents` : '');
+      if (x.phase === 'listen') say('🔊 Escuchá…');
+      else if (fail) say('✗ ' + x.fail[0].toUpperCase() + x.fail.slice(1) + ' · de nuevo', 'bad');
+      else if (x.phase !== 'run') say('¡Tu turno! Empezá pp');
+      else say(q < 0.42 ? '⬆ Crecé de a poco…' : q < 0.58 ? '🔊 ff' : '⬇ Volvé a pp…', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
+    } else {
+      $('bN').style.left = bendPos(x.LV, c === null ? 0 : c);
+      $('xInfo').textContent = `Bend ${Math.min(x.rep + 1, x.LV.reps)} de ${x.LV.reps}` + (x.repPts ? ` · +${x.repPts} pts` : '');
+      if (x.phase === 'listen') say('🔊 Escuchá: centro, abajo, centro');
+      else if (fail) say('✗ ' + x.fail[0].toUpperCase() + x.fail.slice(1) + ' · de nuevo', 'bad');
+      else if (x.phase !== 'run') say('¡Tu turno! Atacá la nota');
+      else if (!x.settled || x.sub === 'center') say('Afiná en el centro…', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
+      else if (x.sub === 'down') say(x.LV.hold && x.inAt ? '⏸ Sostené abajo…' : '⬇ Bajala con los labios');
+      else say('⬆ Volvé al centro', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
+    }
+  }
+  $('xExit').onclick = stopEx;
+  $('xClose').onclick = stopEx;
+  $('xListen').onclick = () => { if (xr && !xr.done && xr.phase !== 'listen') xListen(); };
+  $('xAgain').onclick = () => { if (xr) startEx(xr.kind); };
+  const xOther = () => { if (!xr) return; const k = xr.kind; pickXNote(k, xr.w); startEx(k); };
+  $('xNew').onclick = xOther;
+  $('xSkip').onclick = xOther;
+
+  // ---------- Mapa de afinación ----------
+  // Cada vez que una nota se queda quieta (≥ 200 ms sin moverse más de 15 cents) se anota cuánto se corre,
+  // en cualquier parte de la app (salvo en Bends, donde la movés a propósito). Muestras cada 100 ms.
+  const KEY_TM = 'notasLargas.tuning', TM_DAYS = 30, TM_MIN = 20;
+  const TM = load(KEY_TM, {});                  // { día: { notaReal: [muestras, suma de cents] } }
+  { const cut = addDays(dayStr(), -60); let ch = false;
+    for (const d of Object.keys(TM)) if (d < cut) { delete TM[d]; ch = true; }
+    if (ch) store(KEY_TM, TM); }
+  let tmBuf = [], tmLast = 0, tmSaved = 0;
+  function tmFeed(freq, now) {
+    if (!freq || (xr && xr.kind === 'bend')) { tmBuf = []; return; }
+    tmBuf.push(69 + 12 * Math.log2(freq / S.a4));
+    if (tmBuf.length > 12) tmBuf.shift();
+    if (tmBuf.length < 12 || now - tmLast < 100) return;
+    const s = [...tmBuf].sort((a, b) => a - b);
+    if ((s[11] - s[0]) * 100 > 15) return;      // todavía se está moviendo
+    const med = s[6], m = Math.round(med), c = (med - m) * 100;
+    if (Math.abs(c) > 45) return;
+    tmLast = now;
+    const d = dayStr(), day = TM[d] || (TM[d] = {}), e = day[m] || (day[m] = [0, 0]);
+    e[0]++; e[1] = Math.round((e[1] + c) * 10) / 10;
+    if (now - tmSaved > 5000) { tmSaved = now; store(KEY_TM, TM); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store(KEY_TM, TM); });
+  const SLOW5 = [73, 74, 75, 76];   // 5to armónico (Do♯5, Re5, Mi♭5, Mi5 escritas): tienden a salir bajas
+  function tmTip(w, c) {
+    const f = FING[w] || '0';
+    if (c > 0) {
+      if (f === '13' || f === '123') return 'sacá la bomba del 3er pistón (o el trigger del 1ro)';
+      if (f === '23') return 'sacá un poco la bomba del 3er pistón';
+      if (f.includes('1')) return 'sacá un poco el trigger del 1er pistón';
+      return 'bajala con los labios: aflojá un poco y abrí la garganta, sin apretar';
+    }
+    if (SLOW5.includes(w)) return 'en la trompeta tiende a salir baja (5to armónico): subila con más velocidad de aire, sin apretar';
+    return 'subila con más velocidad de aire y labios firmes, sin apretar la boquilla';
+  }
+  function renderTuneMap() {
+    const el = $('tmapCard'); if (!el) return;
+    const cut = addDays(dayStr(), -TM_DAYS), a = {}, sh = INSTR[S.instr].shift;
+    for (const [d, day] of Object.entries(TM)) if (d >= cut)
+      for (const [m, [n, s]] of Object.entries(day)) { const e = a[m] || (a[m] = [0, 0]); e[0] += n; e[1] += s; }
+    const cells = [], tips = [], vals = [];
+    let samples = 0;
+    for (let w = 54; w <= 84; w++) {
+      const e = a[w - sh], n = e ? e[0] : 0, c = n ? e[1] / n : 0, ok = n >= TM_MIN;
+      samples += n;
+      const cls = !ok ? 'nd' : Math.abs(c) <= 5 ? 't0' : c > 0 ? (c > 15 ? 'hi2' : 'hi1') : (c < -15 ? 'lo2' : 'lo1');
+      cells.push(`<div class="${cls}" title="${Math.round(n / 10)} s medidos"><b>${fullName(w)}</b><span>${ok ? sgnC(c) : '—'}</span><small>${posLabel(FING[w])}</small></div>`);
+      if (ok) { vals.push(c); if (Math.abs(c) >= 8) tips.push([w, c]); }
+    }
+    tips.sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
+    const med = vals.length ? median(vals) : 0;
+    let h = `<div class="muted" style="margin-bottom:6px">Con todo lo que tocás (notas largas y ejercicios) la app anota cuánto se corre cada nota cuando la sostenés: ` +
+      `es tu tendencia de los últimos ${TM_DAYS} días. En la trompeta cada nota tiene la suya por cómo está construida, y esto te dice dónde corregir. ` +
+      `Notas escritas; en gris, las que todavía tocaste poco.</div>`;
+    if (!vals.length) h += `<div class="muted" style="margin:6px 0">Todavía no hay datos: tocá notas largas o cualquier ejercicio y el mapa se arma solo.</div>`;
+    h += `<div class="tmap">${cells.join('')}</div>` +
+      `<div class="muted" style="font-size:12px">En cents · verde: ±5 · rojo: alta · azul: baja</div>`;
+    if (vals.length >= 6 && Math.abs(med) >= 8)
+      h += `<div style="margin-top:8px;font-size:14px">Casi todas tus notas salen <b>${med > 0 ? 'altas' : 'bajas'}</b> (${sgnC(med)}): antes de corregir nota por nota, ${med > 0 ? 'sacá' : 'meté'} un poco la bomba general de afinación.</div>`;
+    if (tips.length) h += `<div class="psub" style="margin-top:10px">Dónde corregir</div><ul class="tmtips">` +
+      tips.slice(0, 5).map(([w, c]) => `<li><b>${fullName(w)} ${sgnC(c)}</b> (${posLabel(FING[w])}): ${tmTip(w, c)}</li>`).join('') + `</ul>`;
+    h += `<div class="muted" style="font-size:12px;margin-top:6px">≈ ${Math.round(samples / 10)} s de sonido medidos</div>`;
+    el.innerHTML = h;
+  }
+  setInterval(() => { if (!S.collapsed.mapa && !document.hidden) renderTuneMap(); }, 10000);
+
   // ---------- Progreso (resumen general) ----------
   let showAllNotes = false;
   // Progreso: puntos de cada día, con un color por ejercicio
   const CATS = [
     ['notas', '🎺', 'Notas largas', '#d9a23a'], ['note', '⚡', 'Ataques', '#e0703a'],
-    ['iv', '🎵', 'Intervalos', '#5b8def'], ['jump', '🦘', 'Saltos', '#3fb489'], ['antes', '🕓', 'Antes (sin detalle)', '#8a8f9c']
+    ['iv', '🎵', 'Intervalos', '#5b8def'], ['jump', '🦘', 'Saltos', '#3fb489'],
+    ['flex', '🌀', 'Flexibilidad', '#a463d8'], ['messa', '📈', 'Messa di voce', '#d65c8e'], ['bend', '〽', 'Bends', '#2bb3c0'],
+    ['antes', '🕓', 'Antes (sin detalle)', '#8a8f9c']
   ];
   function dayPoints(d) {   // { cat: pts } de un día; el desafío cuenta como notas largas y lo viejo va a "antes"
     const c = {};
@@ -2327,14 +2846,19 @@
       if (track) track.lastGood = now;
       attackFeed(null, now, true);
       jumpFeed(null, now, true);
+      xFeed(null, now, true);
+      tmFeed(null, now);
     } else {
       const fq = detectPitch(buf, ctx.sampleRate);
       handleReading(fq, now);
       attackFeed(fq, now, false);
       jumpFeed(fq, now, false);
+      xFeed(fq, now, false);
+      tmFeed(fq, now);
     }
     updateHold(now);
     renderJumpView(now);
+    renderEx(now);
     if (atk && !atk.done) paintMeter('a', liveCents(atk.stage === 2 && atk.phase !== 'hold1' ? atk.target2 : atk.target));
   }
 
@@ -2392,6 +2916,7 @@
     if (!running) return;
     if (atk) stopAttack();
     if (ladder) stopJumps();
+    if (xr) stopEx();
     if (chalMode) { chalMode = false; renderChallenge(); }
     stop();
     $('msg').textContent = '🎤 Micrófono apagado al salir de la app. Tocá Practicar para seguir.';
@@ -2463,7 +2988,7 @@
   $('wipeAll').addEventListener('click', () => {
     if (!confirm('¿Borrar TODO el historial? Puntajes, récords, nivel, puntos, racha y saltos vuelven a cero. No se puede deshacer.')) return;
     if (!confirm('¿Seguro? Última confirmación.')) return;
-    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P, 'notasLargas.stats'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P, 'notasLargas.stats', KEY_TM].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     location.reload();
   });
   const EX_NAMES = { note: 'Ataques', iv: 'Intervalos', jump: 'Saltos' };
@@ -3127,11 +3652,13 @@
   renderChallenge();
   renderLadder();
   renderAttack();
+  renderFlex(); renderXCard('messa'); renderXCard('bend'); renderTuneMap();
   renderChart();
   updateHold(performance.now());
 
   // expuesto solo para pruebas
-  window.__detectPitch = detectPitch;})();
+  window.__detectPitch = detectPitch;
+  window.__xr = () => xr;})();
 </script>
 </body>
 </html>
