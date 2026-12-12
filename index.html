@@ -595,6 +595,8 @@
   .setcat [data-opt="replay"] { flex-wrap:wrap; }
   .setcat [data-opt="replay"] button { flex:1 1 30%; }
   .wipeinfo { font-size:13px; line-height:1.45; margin:4px 0 10px; }
+  .bkrow { display:flex; gap:8px; margin-top:8px; }
+  .bkrow button { flex:1; }
   .wipeinfo p { margin:0 0 6px; }
   .rnotes { display:flex; flex-direction:column; gap:6px; }
   .rn { display:flex; align-items:baseline; gap:8px; padding:7px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--line); }
@@ -935,19 +937,11 @@
         </select>
         <button class="btn2" id="testPip">▶ Probar</button>
       </div>
-      <small>Es el mismo sonido para los bips y las notas de referencia de todos los ejercicios.</small>
+      <small>Es el mismo sonido para los bips y las notas de referencia de todos los ejercicios. Suena la nota real; solo la guía de una nota sola (notas largas, ataques, messa di voce, bends) suena una octava abajo desde Mi5, y las notas muy agudas salen un poco más suaves para que no saturen.</small>
     </div>
     <div class="set">
       <div class="top"><span>Volumen</span><b id="v_volume"></b></div>
       <input type="range" id="volume" min="0.05" max="1" step="0.05">
-    </div>
-    <div class="set">
-      <div class="top"><span>Octava del bip</span></div>
-      <div class="seg" id="octaveSeg">
-        <button data-v="0">Misma</button>
-        <button data-v="1">Registro claro</button>
-      </div>
-      <small>Con <b>Registro claro</b> el bip suena siempre entre Do5 y Si5, con el mismo nombre de la nota tocada: es el registro donde mejor se escucha en el teléfono sin ser estridente. Por ejemplo, para Sol3, Sol4 o Sol6 suena Sol5. Con <b>Misma</b> suena la nota tal cual.</small>
     </div>
     <div class="set">
       <div class="top"><span>Notas de referencia de los ejercicios</span></div>
@@ -1168,6 +1162,16 @@
   </section>
 
   <section class="setcat card" data-cat="datos" hidden>
+    <div class="set">
+      <div class="top"><span>Copia de seguridad</span></div>
+      <div class="muted">Guarda en un archivo todo lo de la app: puntos, nivel, récords, historial, rutinas, logros y configuración. Sirve para pasar los datos a otro teléfono o para no perderlos si se borra el navegador. Al importar una copia, los datos de este teléfono se reemplazan por los del archivo.</div>
+      <div class="bkrow">
+        <button class="btn2" id="dataExport">⬇ Exportar datos</button>
+        <button class="btn2" id="dataImport">⬆ Importar datos</button>
+        <input type="file" id="dataFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
     <div class="set danger">
       <div class="top"><span>Empezar un ejercicio de cero</span></div>
       <div class="wipeinfo muted">
@@ -1188,7 +1192,7 @@
 
     <div class="set danger">
       <div class="top"><span>Borrar todo</span></div>
-      <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra puntajes, récords, nivel, puntos, racha y saltos. Los ajustes se mantienen.</div>
+      <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra puntajes, récords, nivel, puntos, racha, saltos, logros y el avance de las rutinas. Los ajustes y las rutinas armadas se mantienen.</div>
       <button class="btn2" id="wipeAll" style="width:100%;color:var(--bad);border-color:var(--bad)">🗑 Borrar todo el historial</button>
     </div>
   </section>
@@ -1200,7 +1204,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-13a';
+  const APP_VERSION = '2026-12-14b';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1211,6 +1215,8 @@
     } catch (e) {}
   }
   setTimeout(checkUpdate, 1500);
+  // copia guardada en el teléfono (sw.js): la app abre aunque no haya internet
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   const $ = id => document.getElementById(id);
 
@@ -1225,7 +1231,7 @@
   const KEY_S = 'notasLargas.settings', KEY_SC = 'notasLargas.scores';
 
   const DEFAULTS = { instr:'bb', a4:440, hold:1.5, interval:1.5, timbre:'campana',
-                     octave:0, pipLen:0.8, volume:0.7, sens:5, theme:'auto', v:3,
+                     pipLen:0.8, volume:0.7, sens:5, theme:'auto', v:3,
                      refMul:0.7, fanfare:true, vib:true, ntMode:'all', atkRef:true, ivRef:true, jRef:true, fxRef:true,
                      msRef:true, bdRef:'one', bdTune:'short', autoRest:3,
                      atkHit:false, ivHit:false, jHit:false, fxHit:false, bdHit:'off' };
@@ -1238,7 +1244,8 @@
   if (!S.refV2) { if (S.refMul === 1) S.refMul = 0.7; S.refV2 = true; }   // notas guía más cortas por defecto (una vez, a quien tenía el valor de antes)
   const scores = load(KEY_SC, {});   // { concertMidi: { best:ms, count:n } }
   const session = {};                // { concertMidi: bestMs }
-  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  let noSave = false;   // al borrar o importar todo, mientras se recarga la página
+  const store = (k, v) => { if (noSave) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const saveS = () => store(KEY_S, S);
   const saveScores = () => store(KEY_SC, scores);
 
@@ -1471,52 +1478,67 @@
       // Cadena pensada para el parlante del celular y para que se oiga sobre la trompeta:
       // volumen → saca graves que el parlante no reproduce → realce de presencia (2–3 kHz)
       // → compresor (mantiene el pip al máximo todo el tiempo) → ganancia → limitador final.
-      outGain = ctx.createGain();
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass'; hp.frequency.value = 280; hp.Q.value = 0.7;
-      const pres = ctx.createBiquadFilter();
-      pres.type = 'peaking'; pres.frequency.value = 2600; pres.Q.value = 0.8; pres.gain.value = 6;
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -30; comp.knee.value = 6; comp.ratio.value = 12;
-      comp.attack.value = 0.003; comp.release.value = 0.15;
-      const makeup = ctx.createGain(); makeup.gain.value = MAKEUP;
-      const lim = ctx.createDynamicsCompressor();
-      lim.threshold.value = -0.5; lim.knee.value = 0; lim.ratio.value = 20;
-      lim.attack.value = 0.001; lim.release.value = 0.05;
-      outGain.connect(hp); hp.connect(pres); pres.connect(comp); comp.connect(makeup); makeup.connect(lim);
-      const ceil = ctx.createGain(); ceil.gain.value = 0.8; // techo: que nunca pase de 1 (sin distorsión)
-      lim.connect(ceil); ceil.connect(ctx.destination);
+      const chain = () => {
+        const inp = ctx.createGain();
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 280; hp.Q.value = 0.7;
+        const pres = ctx.createBiquadFilter();
+        pres.type = 'peaking'; pres.frequency.value = 2600; pres.Q.value = 0.8; pres.gain.value = 6;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -30; comp.knee.value = 6; comp.ratio.value = 12;
+        comp.attack.value = 0.003; comp.release.value = 0.15;
+        const makeup = ctx.createGain(); makeup.gain.value = MAKEUP;
+        const lim = ctx.createDynamicsCompressor();
+        lim.threshold.value = -0.5; lim.knee.value = 0; lim.ratio.value = 20;
+        lim.attack.value = 0.001; lim.release.value = 0.05;
+        inp.connect(hp); hp.connect(pres); pres.connect(comp); comp.connect(makeup); makeup.connect(lim);
+        const ceil = ctx.createGain(); ceil.gain.value = CEIL; // techo: que nunca pase de 1 (sin distorsión)
+        lim.connect(ceil); ceil.connect(ctx.destination);
+        return { inp, ceil };
+      };
+      outGain = chain().inp;
+      // Las notas muy agudas van por una cadena aparte: el compresor emparejaría cualquier baja de volumen
+      // hecha antes, así que se bajan al final (en el techo), sin tocar lo que suena por la cadena normal.
+      hiOut = chain();
     }
     if (ctx.state === 'suspended') ctx.resume();
     setVolume();
   }
-  const PIP_BOOST = 2.2, MAKEUP = 4;  // al 70% el pip ya sale al máximo; arriba de eso lo sostiene el limitador
-  function setVolume() { if (outGain) outGain.gain.value = S.volume * S.volume * PIP_BOOST; }
+  const PIP_BOOST = 2.2, MAKEUP = 4, CEIL = 0.8;  // al 70% el pip ya sale al máximo; arriba de eso lo sostiene el limitador
+  let hiOut = null;   // cadena de las notas muy agudas (ver ensureCtx)
+  function setVolume() { if (outGain) outGain.gain.value = hiOut.inp.gain.value = S.volume * S.volume * PIP_BOOST; }
   // Armónicos de refuerzo (misma nota): el parlante del celu casi no da graves,
   // así el oído escucha la altura igual y el pip corta por encima de la trompeta.
-  function brillo(f, t, d, L, keep) {
-    osc('sine', f * 2, t, d, .005, .5, keep, L);
-    osc('sine', f * 3, t, d, .005, .28, keep, L);
-    if (f * 4 < 9000) osc('sine', f * 4, t, d, .005, .18, keep, L);
+  // amt < 1 en las notas agudas: los armónicos caen justo donde el parlante es más chillón.
+  function brillo(f, t, d, L, keep, amt) {
+    osc('sine', f * 2, t, d, .005, .5 * amt, keep, L);
+    osc('sine', f * 3, t, d, .005, .28 * amt, keep, L);
+    if (f * 4 < 9000) osc('sine', f * 4, t, d, .005, .18 * amt, keep, L);
   }
   const BRILLO_KEEP = { puro: 1, organo: 1, campana: .5, madera: .3, marimba: .3, suave: 1 };
 
-  // Octava del bip. 'Registro claro': cualquier nota suena en Do5–Si5 (escritas), el registro donde el bip
-  // se escucha bien en el parlante del teléfono sin ser estridente.
-  function octShift(concertMidi) {
-    if (!S.octave) return { st: 0, vol: 1 };
-    const w = written(concertMidi);
-    return { st: 72 + ((w % 12) + 12) % 12 - w, vol: 1 };
+  // Altura del bip: siempre la nota real. Única excepción: cuando la guía es UNA sola nota
+  // (notas largas, ataques, messa di voce, bends) y es Mi5 escrito o más aguda, suena una octava abajo
+  // para que no sature. En intervalos, saltos y flexibilidad suenan siempre las notas reales.
+  // one = true (nota única) o el midi que decide la octava (bends: el centro decide también la nota bajada).
+  // Lo que igual suena desde Mi5 hacia arriba se baja un poco: de −1,5 dB en Mi5 a −6 dB desde Do6.
+  const PIP_HI = 76;   // Mi5 escrito
+  function pipPitch(concertMidi, one) {
+    const ref = typeof one === 'number' ? one : concertMidi;
+    const st = one && written(ref) >= PIP_HI ? -12 : 0;
+    const w = written(concertMidi) + st;
+    const db = w < PIP_HI ? 0 : Math.min(6, 1.5 + (w - PIP_HI) * 0.5);
+    return { st, vol: Math.pow(10, -db / 20), amt: w <= 72 ? 1 : Math.max(0.4, 1 - (w - 72) * 0.05) };
   }
-  function playPip(concertMidi, len) {
+  function playPip(concertMidi, len, one) {
     ensureCtx();
-    const o = octShift(concertMidi), f = midiToFreq(concertMidi + o.st);
+    const o = pipPitch(concertMidi, one), f = midiToFreq(concertMidi + o.st);
     const t = ctx.currentTime + 0.01;
     const L = len || S.pipLen;
     let dest = outGain;
-    if (o.vol !== 1) { dest = ctx.createGain(); dest.gain.value = o.vol; dest.connect(outGain); setTimeout(() => dest.disconnect(), (L + 2) * 1000); }
+    if (o.vol < 1) { dest = hiOut.inp; hiOut.ceil.gain.setValueAtTime(CEIL * o.vol, t); }
     const dur = (TIMBRES[S.timbre] || TIMBRES.puro)(f, t, dest, L);
-    if (S.timbre in BRILLO_KEEP) brillo(f, t, dest, L, BRILLO_KEEP[S.timbre]);
+    if (S.timbre in BRILLO_KEEP) brillo(f, t, dest, L, BRILLO_KEEP[S.timbre], o.amt);
     // micrófono "sordo" durante el pip + cola de la sala
     muteUntil = performance.now() + dur * 1000 + 180;
     const nb = $('noteBox');
@@ -1524,7 +1546,7 @@
     if (S.vib && navigator.vibrate) { try { navigator.vibrate(30); } catch {} }
   }
 
-  const hitPip = m => playPip(m, S.pipLen * 0.5);   // bip corto de acierto (opcional en cada ejercicio)
+  const hitPip = (m, one) => playPip(m, S.pipLen * 0.5, one);   // bip corto de acierto (opcional en cada ejercicio)
   const refLen = v => v * (S.refMul || 1);   // duración de las notas de referencia de los ejercicios
   // Fanfarria sutil: arpegio mayor suave sobre la nota que estás tocando
   let fanfareUntil = 0;
@@ -1535,7 +1557,7 @@
     // si está sonando un pip, espera a que termine
     const delay = Math.max(0, muteUntil - 180 - now) / 1000;
     const t0 = ctx.currentTime + 0.02 + delay;
-    const base = concertMidi + octShift(concertMidi).st;
+    const base = concertMidi + pipPitch(concertMidi, true).st;   // el festejo baja una octava desde Mi5, así no satura
     const steps = [0, 4, 7, 12];
     let end = 0;
     steps.forEach((iv, i) => {
@@ -1687,7 +1709,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo se suman puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo por encima de la mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que se llega<br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados, según el nivel. Notas: el 85 % del récord en esa nota (4 pts por segundo). Ataques +150/200/250, Intervalos +300/375/450, Saltos +200/275/350 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>✅ Rutina del día completa: bonus de 20 pts por minuto estimado (de +60 a +400), una vez por día<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido (5 notas con ataque +500, 5 notas ligadas de 2 s +700)<br>🌀 Flexibilidad: 40 por nota de la serie (+300 al recorrer las 7 posiciones)<br>📈 Messa di voce +150/250/350 según el nivel, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)<br>〽 Bends +150/250/350 según el nivel; cada vez que se completa un intervalo, la próxima vez trae más saltos; +25 si mejora el tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % del nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Se puede bajar de nivel</b>.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que se llega<br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados, según el nivel. Notas: el 85 % del récord en esa nota (4 pts por segundo). Ataques +150/200/250, Intervalos +300/375/450, Saltos +200/275/350 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>✅ Rutina del día completa: bonus de 20 pts por minuto estimado (de +60 a +400), una vez por día<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido (5 notas con ataque +500, 5 notas ligadas de 2 s +700); cada vez que se completa un intervalo, la próxima vez trae más saltos; +25 si mejora el tiempo<br>🌀 Flexibilidad: 40 por nota de la serie (+300 al recorrer las 7 posiciones)<br>📈 Messa di voce +150/250/350 según el nivel, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)<br>〽 Bends +150/250/350 según el nivel<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % del nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Se puede bajar de nivel</b>.</details>`;
     renderHeadLvl();
   }
 
@@ -1777,6 +1799,8 @@
       if (good) track.lastGood = now;
       else if (now - track.lastGood > GRACE) endTrack();
     }
+    // en los ejercicios (Ataques, Saltos, Messa…) no corre Notas largas: ni récords, ni medallas, ni puntos por nota
+    if (atk || ladder || xr) { if (track) track = null; return; }
     if (!track && candidate !== null) startTrack(candidate, now);
   }
 
@@ -1806,10 +1830,10 @@
     }
     else if (!track.locked && held >= holdMs) {
       track.locked = true;
-      if (S.ntMode !== 'none') playPip(track.midi);
+      if (S.ntMode !== 'none') playPip(track.midi, 0, true);
       track.nextPip = now + intMs;
     } else if (track.locked && now >= track.nextPip) {
-      if (S.ntMode === 'all') playPip(track.midi);
+      if (S.ntMode === 'all') playPip(track.midi, 0, true);
       track.nextPip = Math.max(track.nextPip + intMs, now + intMs * 0.5);
     }
     const pct = track.locked ? 100 : Math.min(100, held / holdMs * 100);
@@ -2119,6 +2143,7 @@
     [13, '9na menor'], [14, '9na mayor'], [15, '10ma menor'], [16, '10ma mayor']
   ];
   const ivName = d => (INTERVALS.find(([s]) => s === d) || [0, d + ' semitonos'])[1];
+  const ivUna = d => (d === 6 ? 'un ' : 'una ') + ivName(d).toLowerCase();   // «sube un tritono», «una octava»
   const LEVELS = { facil: 'Fácil', medio: 'Intermedio', dificil: 'Difícil' };
   // qué sortea cada dificultad (notas escritas)
   const JUMP_LV = {
@@ -2157,7 +2182,9 @@
   const SECS_LIST = [1, 2, 3, 4, 5, 6], REPS_LIST = [2, 4, 6, 8, 10];
   let jumpEnd = null, jumpAvoid = null;
   const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
-  const ladderKey = () => { const J = S.jumps; return `saltos|${J.lvl}|${J.mode}|${J.art === 'lig' ? 'L' + J.secs : 'atk'}|${J.iv}|${J.mode === 'two' ? J.from + J.dir + J.reps : ''}`; };
+  // mejor tiempo: solo se compara con series iguales (mismo modo, articulación, intervalo y cantidad de notas)
+  const ladderKey = () => { const J = S.jumps, q = jumpSeq || [], two = jumpMode === 'two';
+    return `saltos|${J.lvl}|${jumpMode}|${J.art === 'lig' ? 'L' + jumpSecs : 'atk'}|${two && q.length > 1 ? Math.abs(q[1] - q[0]) : 'serie'}|n${q.length}`; };
   const rnd = a => a[Math.floor(Math.random() * a.length)];
 
   function genJumps() {
@@ -2304,7 +2331,7 @@
     if (!n) { el.textContent = ''; return; }
     const tick = () => {
       if (!ok()) { cancelAuto(); return; }
-      if ($('logro').classList.contains('on')) { el.textContent = '⏸ En pausa'; autoT = setTimeout(tick, 400); return; }
+      if ($('logro').classList.contains('on') || $('rutDlg').open) { el.textContent = '⏸ En pausa'; autoT = setTimeout(tick, 400); return; }
       if (n <= 0) { cancelAuto(); fn(); return; }
       el.textContent = `${lbl} en ${n}…`;
       n--;
@@ -2320,7 +2347,7 @@
     if (xr) stopEx();
     if (ladder) { (ladder.timers || []).forEach(clearTimeout); ladder = null; }
     const sh = INSTR[S.instr].shift;
-    const seq = jumpSeq || genJumps();
+    const seq = jumpSeq || (jumpSeq = genJumps());   // la clave del mejor tiempo sale de esta serie
     ladder = { seq, secs: jumpSecs, notes: seq.map(w => w - sh), key: ladderKey(), lvl: S.jumps.lvl, pat: jumpPat, tries: 1, timers: [],
                art: S.jumps.art === 'lig' ? 'lig' : 'atk', pre: jPre(S.jumps.art), fails: 0 };
     jumpEnd = null;
@@ -2501,7 +2528,7 @@
         $('jNext').style.visibility = 'hidden';
       } else if (i + 1 < n) {
         const d = L.seq[i + 1] - w;
-        $('jNextLbl').textContent = `Siguiente: ${d > 0 ? '⬆ sube' : '⬇ baja'} una ${ivName(Math.abs(d))}`;
+        $('jNextLbl').textContent = `Siguiente: ${d > 0 ? '⬆ sube' : '⬇ baja'} ${ivUna(Math.abs(d))}`;
         $('jNext').textContent = fullName(L.seq[i + 1]);
         $('jNext').style.visibility = 'visible';
       } else {
@@ -2658,7 +2685,7 @@
       const d = atk.w2 - atk.w;
       n.innerHTML = `<span class="ivpair">${noteName(atk.w)}<small>${noteOct(atk.w)}</small><span class="ivarr">${d > 0 ? '↗' : '↘'}</span>${noteName(atk.w2)}<small>${noteOct(atk.w2)}</small></span>`;
       const sm = PTS.ivSize(d);
-      $('aIvName').textContent = `${d > 0 ? '⬆ Sube' : '⬇ Baja'} una ${ivName(Math.abs(d))}` + (sm > 1 ? ` · puntos ×${String(sm).replace('.', ',')}` : '');
+      $('aIvName').textContent = `${d > 0 ? '⬆ Sube' : '⬇ Baja'} ${ivUna(Math.abs(d))}` + (sm > 1 ? ` · puntos ×${String(sm).replace('.', ',')}` : '');
     } else { n.innerHTML = `${noteName(atk.w)}<small>${noteOct(atk.w)}</small>`; $('aIvName').textContent = ''; }
     n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
     renderAtkView();
@@ -2667,7 +2694,7 @@
   function listenAttack(auto) {
     if (!atk) return;
     if (!auto || (atk.kind === 'iv' ? S.ivRef : S.atkRef)) {
-      playPip(atk.target, refLen(atk.kind === 'iv' ? 0.5 : S.pipLen));
+      playPip(atk.target, refLen(atk.kind === 'iv' ? 0.5 : S.pipLen), atk.kind !== 'iv');
       if (atk.kind === 'iv') { const L = atk; setTimeout(() => { if (atk === L) playPip(L.target2, refLen(0.5)); }, 300 + refLen(0.5) * 1000); }
     }
     atk.phase = 'quiet'; atk.stage = 1;
@@ -2691,7 +2718,7 @@
       addPoints(rp, true, atk.kind);
     }
     atk.streak = ok ? atk.streak + 1 : 0;
-    if (ok && atk.streak < atk.need && (atk.kind === 'iv' ? S.ivHit : S.atkHit)) hitPip(atk.kind === 'iv' ? atk.target2 : atk.target);
+    if (ok && atk.streak < atk.need && (atk.kind === 'iv' ? S.ivHit : S.atkHit)) hitPip(atk.kind === 'iv' ? atk.target2 : atk.target, atk.kind !== 'iv');
     atk.fails = ok ? 0 : (atk.fails || 0) + 1;
     atk.phase = 'quiet'; atk.stage = 1;
     if (atk.streak >= atk.need) attackDone();
@@ -2972,16 +2999,16 @@
     const yourTurn = () => { const left = muteUntil - performance.now(); if (left > 0) at(left + 50, yourTurn); else x.phase = 'ready'; };
     if (x.kind === 'messa') {
       if (auto && !S.msRef) { at(100, yourTurn); return; }
-      playPip(x.target, refLen(1.2)); at(100 + refLen(1.2) * 1000, yourTurn);
+      playPip(x.target, refLen(1.2), true); at(100 + refLen(1.2) * 1000, yourTurn);
       return;
     }
     // Bends: un bip (la nota), centro → abajo → centro, o nada (🔊 siempre suena)
     const mode = auto ? S.bdRef : (S.bdRef === 'three' ? 'three' : 'one'), len = refLen(0.6), gap = len * 1000 + 50;
     if (mode === 'none') { at(100, yourTurn); return; }
-    playPip(x.target, len);
+    playPip(x.target, len, x.target);
     if (mode === 'three') {
-      at(gap, () => playPip(x.target - x.LV.depth / 100, len));
-      at(gap * 2, () => playPip(x.target, len));
+      at(gap, () => playPip(x.target - x.LV.depth / 100, len, x.target));
+      at(gap * 2, () => playPip(x.target, len, x.target));
       at(gap * 3, yourTurn);
     } else at(gap, yourTurn);
   }
@@ -3105,7 +3132,7 @@
     const L = x.LV;
     if (!f) { if (now - x.silentAt > LIG_CUT) xFail('se cortó el aire: el bend va sin cortar'); return; }
     if (!x.settled) {   // primero llegar a la nota (sin contar el "golpe" del ataque)
-      if (Math.abs(c) <= ENTER) { x.settled = true; if (S.bdTune !== 'off') playPip(x.target, S.pipLen * (S.bdTune === 'short' ? 0.5 : 1)); }
+      if (Math.abs(c) <= ENTER) { x.settled = true; if (S.bdTune !== 'off') playPip(x.target, S.pipLen * (S.bdTune === 'short' ? 0.5 : 1), x.target); }
       else { if (now - x.t0 > 1500) xFail(Math.abs(c) < 50 ? (c > 0 ? `llegó alta (+${Math.round(c)})` : `llegó baja (−${Math.abs(Math.round(c))})`) : 'sonó otra nota'); return; }
     }
     if (c < -(L.depth + 45)) { xFail('bajó demasiado: llegó a otra nota'); return; }
@@ -3120,14 +3147,14 @@
         x.rep++; x.mins.push(x.minC);
         const rp = PTS.rep[x.lvl] * 3; x.repPts += rp; addPoints(rp, true, 'bend');
         if (x.rep >= L.reps) { bendDone(); return; }
-        if (S.bdHit === 'both') hitPip(x.target);
+        if (S.bdHit === 'both') hitPip(x.target, x.target);
       }
       x.sub = 'down'; x.minC = 0;
       return;
     }
     // bajando
     if (c <= -L.depth + 15) {
-      const down = () => { x.sub = 'up'; x.inAt = null; if (S.bdHit !== 'off') hitPip(x.target - L.depth / 100); };
+      const down = () => { x.sub = 'up'; x.inAt = null; if (S.bdHit !== 'off') hitPip(x.target - L.depth / 100, x.target); };
       if (!L.hold) { down(); return; }
       if (x.inAt == null) x.inAt = now; else if (now - x.inAt >= L.hold) down();
     } else x.inAt = null;
@@ -3548,13 +3575,55 @@
     });
     paint();
   }
-  bindSeg('octaveSeg', 'octave', true);
   bindSeg('themeSeg', 'theme', false, applyTheme);
 
   $('wipeAll').addEventListener('click', () => {
     if (!confirm('¿Borrar TODO el historial? Puntajes, récords, nivel, puntos, racha y saltos vuelven a cero. No se puede deshacer.')) return;
     if (!confirm('¿Seguro? Última confirmación.')) return;
-    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P, 'notasLargas.stats', KEY_TM].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    if (running) stop();
+    noSave = true;   // que nada vuelva a guardar lo viejo antes de recargar
+    [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P, KEY_X, KEY_TM, KEY_REC].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    // las rutinas armadas se conservan (son como ajustes); su historial y sus metas vuelven a cero
+    try { localStorage.setItem(KEY_R, JSON.stringify({ list: RT.list, active: RT.active, n: RT.n })); } catch (e) {}
+    location.reload();
+  });
+  // ---- copia de seguridad: todo lo de la app en un archivo .json ----
+  const APP_KEYS = () => Object.keys(localStorage).filter(k => k.startsWith('notasLargas.'));
+  $('dataExport').addEventListener('click', async () => {
+    savePoints(); saveS(); saveRT(); store(KEY_X, X);
+    const data = {}; APP_KEYS().forEach(k => { data[k] = localStorage.getItem(k); });
+    const d = new Date(), ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const txt = JSON.stringify({ app: 'Fiato', v: 1, date: d.toISOString(), data });
+    const name = `fiato-${ymd}.json`, file = new File([txt], name, { type: 'application/json' });
+    // en el teléfono: menú de compartir (guardar en Archivos, Drive, mandarlo por mensaje…); en la compu: descarga
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Copia de Fiato' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('⬇ Copia guardada: ' + name);
+  });
+  $('dataImport').addEventListener('click', () => { $('dataFile').value = ''; $('dataFile').click(); });
+  $('dataFile').addEventListener('change', async () => {
+    const f = $('dataFile').files[0]; if (!f) return;
+    let o = null;
+    try { o = JSON.parse(await f.text()); } catch (e) {}
+    const keys = o && o.app === 'Fiato' && o.data && typeof o.data === 'object' ? Object.keys(o.data).filter(k => k.startsWith('notasLargas.') && typeof o.data[k] === 'string') : [];
+    if (!keys.length) { alert('Ese archivo no es una copia de Fiato.'); return; }
+    const when = o.date ? new Date(o.date).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    if (!confirm(`¿Reemplazar los datos de este teléfono por la copia${when ? ' del ' + when : ''}? Lo que hay ahora se pierde.`)) return;
+    if (running) stop();
+    noSave = true;   // que nada vuelva a guardar lo de antes mientras se recarga
+    const before = {}; APP_KEYS().forEach(k => { before[k] = localStorage.getItem(k); });
+    try {
+      APP_KEYS().forEach(k => localStorage.removeItem(k));
+      keys.forEach(k => localStorage.setItem(k, o.data[k]));
+    } catch (e) {   // si no entra, vuelve todo a como estaba
+      APP_KEYS().forEach(k => localStorage.removeItem(k));
+      Object.entries(before).forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (er) {} });
+      noSave = false; alert('No se pudo importar la copia (falta espacio en el navegador).'); return;
+    }
     location.reload();
   });
   const EX_NAMES = { notas: 'Notas largas', messa: 'Messa di voce', bend: 'Bends', note: 'Ataques', iv: 'Intervalos', jump: 'Saltos', flex: 'Flexibilidad' };
@@ -3606,7 +3675,7 @@
     toast(`🗑 ${name} empieza de cero${pts ? ' · −' + fmtK(pts) + ' puntos' : ''}`);
   }));
   $('openSettings').addEventListener('click', renderExWipe);
-  $('testPip').addEventListener('click', () => playPip(track ? track.midi : 67)); // Sol4 real
+  $('testPip').addEventListener('click', () => playPip(track ? track.midi : 67, 0, true)); // Sol4 real
 
   $('startBtn').addEventListener('click', () => running ? stop() : start());
   $('clearScores').addEventListener('click', () => {
@@ -3909,7 +3978,7 @@
     mile('iv', tot.iv, [50, 100, 250, 500, 1000, 2500, 5000], t => ({ icon: '🎵', big: num(t), cap: 'intervalos afinados', title: `${num(t)} intervalos`,
       text: pick([`${num(t)} intervalos afinados.`, `Tu oído suma ${num(t)} intervalos.`]) }));
     mile('jump', tot.jump, [5, 10, 25, 50, 100, 250, 500], t => ({ icon: '🦘', big: num(t), cap: 'series de saltos', title: `${num(t)} series`,
-      text: pick([`${num(t)} series de saltos completas.`, `Flexibilidad: ${num(t)} series.`]) }));
+      text: pick([`${num(t)} series de saltos completas.`, `Saltos: ${num(t)} series.`]) }));
     mile('nn', tot.notas, [10, 25, 50, 100, 250, 500, 1000, 2500], t => ({ icon: '🎺', big: num(t), cap: 'notas largas de 5 s o más', title: `${num(t)} notas largas`,
       text: pick([`${num(t)} notas largas sostenidas.`, `Van ${num(t)} notas de 5 s o más.`]) }));
     const hm = t => t >= 60 ? (t % 60 ? dec(t / 60) : t / 60) + ' h' : t + ' min';
@@ -4052,7 +4121,7 @@
         const rec = prev && t.ivmax > prev;
         add({ key: `day|ivmax|${today}|${t.ivmax}`, ex: 'iv', rar: rec ? 'epico' : t.ivmax >= 9 ? 'raro' : 'comun', tpl: 'big', head: rec ? '¡Récord!' : pick(HEADS.day), icon: '📏',
           big: ivName(t.ivmax), cap: rec ? 'tu intervalo más grande' : 'el intervalo más grande de hoy', title: rec ? 'Salto récord' : 'Tu salto de hoy',
-          text: rec ? `Nunca habías afinado un intervalo tan grande. Antes: ${ivName(prev)}.` : `Hoy afinaste una ${ivName(t.ivmax)}.` });
+          text: rec ? `Nunca habías afinado un intervalo tan grande. Antes: ${ivName(prev)}.` : `Hoy afinaste ${ivUna(t.ivmax)}.` });
       }
       dayCard('ivbig', t.ivbig || 0, avgOf(d => d.ivbig || 0), 5, avg => ({ ex: 'iv', icon: '🦒', cap: 'intervalos de 5ta o más', title: 'Intervalos grandes',
         text: `Hoy afinaste ${t.ivbig} intervalos de 5ta o más.` + (avg ? ` Tu promedio: ${dec(avg).replace(',0', '')}.` : '') }));
@@ -4512,7 +4581,15 @@
     renderToday();
     return true;
   }
-  $('rutDlgX').onclick = () => $('rutDlg').close();
+  // «Terminar por hoy»: se cierra el ejercicio y se vuelve al inicio, con el micrófono apagado
+  $('rutDlgX').onclick = () => {
+    $('rutDlg').close();
+    cancelAuto(); nextBarHide();
+    if (atk) stopAttack();
+    if (ladder) stopJumps();
+    if (xr) stopEx();
+    if (exOpen) navBack(); else if (running) stop();
+  };
   $('rutDlgMore').onclick = () => { $('rutDlg').close(); xtStart(); };
   $('rutDlg').addEventListener('click', e => { if (e.target === $('rutDlg')) $('rutDlg').close(); });
   // notas largas: cada segundo con una nota afinada (en el afinador, no en los ejercicios)
@@ -4544,6 +4621,9 @@
   const navBack = () => { if (navDepth > 0) window.history.back(); else closeTop(); };
   window.addEventListener('popstate', () => { navDepth = Math.max(0, navDepth - 1); closeTop(); });
   function closeTop() {
+    // ejercicio en curso (Ataques, Saltos, Messa…): se cierra y se vuelve a su pantalla, que sigue en el historial
+    const ov = ['atkView', 'jumpView', 'exView'].find(id => $(id).classList.contains('on'));
+    if (ov) { ({ atkView: stopAttack, jumpView: stopJumps, exView: stopEx })[ov](); if (exOpen) pushNav(); return; }
     if ($('setScreen').classList.contains('on')) { setCat ? showSetCat(null) : closeSettings(); return; }
     if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); return; }
     if (rStack.length) { rStack.pop(); rStack.length ? renderR() : closeR(); return; }
@@ -4565,7 +4645,7 @@
       ['saltos', '🦘', 'Saltos y Flexibilidad', () => (S.jRef && S.fxRef ? 'Con referencia' : S.jRef ? 'Referencia solo en Saltos' : S.fxRef ? 'Referencia solo en Flexibilidad' : 'Sin referencia') + (S.jHit || S.fxHit ? ' · bip en cada nota' : '')],
       ['messa', '📈', 'Messa di voce', () => S.msRef ? 'Con nota de referencia' : 'Sin nota de referencia'],
       ['bends', '〽', 'Bends', () => ({ one: 'Un bip al empezar', three: 'Centro, abajo, centro', none: 'Sin referencia' })[S.bdRef] + ' · ' + ({ short: 'bip corto al afinar', normal: 'bip al afinar', off: 'sin bip al afinar' })[S.bdTune] + ({ off: '', down: ' · bip abajo', both: ' · bip abajo y al volver' })[S.bdHit]]]],
-    ['Datos', [['datos', '🗑', 'Borrar datos', () => 'Empezar un ejercicio de cero o todo el historial']]]
+    ['Datos', [['datos', '💾', 'Datos', () => 'Copia de seguridad · borrar un ejercicio o todo']]]
   ];
   let setCat = null;
   function renderSetMain() {
@@ -4641,10 +4721,12 @@
   function closeEx() {
     if (!exOpen) return;
     nextBarHide();
-    if (exOpen === 'notas' || exOpen === 'desafio') {
-      if (chalMode) { chalMode = false; renderChallenge(); }
-      if (running && !ladder && !(atk && !atk.done) && !xr) stop();
-    }
+    // al volver al inicio no queda nada escuchando: se cierra el ejercicio en curso y se apaga el micrófono
+    if (atk || $('atkView').classList.contains('on')) stopAttack();
+    if (ladder || $('jumpView').classList.contains('on')) stopJumps();
+    if (xr || $('exView').classList.contains('on')) stopEx();
+    if (chalMode) { chalMode = false; renderChallenge(); }
+    if (running) stop();
     putBackEx();
     exOpen = null;
     $('exScreen').classList.remove('on');
@@ -4908,6 +4990,7 @@
   $('sheet').onclick = e => { if (e.target === $('sheet')) { $('sheet').classList.remove('on'); return; } hAct(e); };
   function flashStep(i, msg) {
     ED.flash = i; ED.msg = msg;
+    if (running && !atk && !ladder && !xr) stop();
     if (exOpen) { putBackEx(); exOpen = null; $('exScreen').classList.remove('on'); navDepth = Math.max(0, navDepth - 1); }
     openR('editar');
     setTimeout(() => { if (ED && ED.flash === i) { ED.flash = null; ED.msg = null; } }, 4500);
