@@ -1198,7 +1198,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12t';
+  const APP_VERSION = '2026-12-12u';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -3007,6 +3007,13 @@
     const f = freq ? median(x.raw) : null, c = f ? centsTo(f, x.target) : null;
     x.c = c;
     if (x.phase === 'quiet') { if (!f && now - x.silentAt >= ATK_SILENCE) x.phase = 'ready'; return; }
+    // messa: el tiempo y el volumen empiezan a contar recién con la nota afinada (±20 cents durante 0,2 s), no con el ataque
+    if (x.phase === 'ready' && x.kind === 'messa') {
+      if (!f || Math.abs(c) > 20) { x.tuneAt = null; return; }
+      if (x.tuneAt == null) x.tuneAt = now;
+      if (now - x.tuneAt < 200) return;
+      x.tuneAt = null;
+    }
     if (x.phase === 'ready') { if (!f) return; x.phase = 'run'; x.t0 = now; x.lastOn = now; x.fail = null; }
     if (x.kind === 'messa') messaFeed(x, f, c, now); else bendFeed(x, f, c, now);
   }
@@ -3152,6 +3159,7 @@
       $('xInfo').textContent = `${(t / 1000).toFixed(1)} / ${x.LV.secs} s` + (c !== null && x.phase === 'run' ? ` · ${sgnC(c)} cents` : '');
       if (x.phase === 'listen') say('🔊 Escuchar…');
       else if (fail) say('✗ ' + x.fail[0].toUpperCase() + x.fail.slice(1) + ' · de nuevo', 'bad');
+      else if (x.phase === 'ready' && c !== null) say(Math.abs(c) <= 20 ? '✓ Afinada · ¡empieza!' : Math.abs(c) > 100 ? 'Esa no es: buscar ' + fullName(x.w) : (c > 0 ? '⬇ Bajar ' : '⬆ Subir ') + sgnC(c) + ' cents · empieza al afinar');
       else if (x.phase !== 'run') say('¡Ahora! Empezar pp');
       else say(q < 0.42 ? '⬆ Crecer de a poco…' : q < 0.58 ? '🔊 ff' : '⬇ Volver a pp…', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
     } else {
