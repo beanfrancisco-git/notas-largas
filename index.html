@@ -1199,7 +1199,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12y';
+  const APP_VERSION = '2026-12-12z';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -3444,21 +3444,49 @@
     endTrack();
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null; analyser = null;
-    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    if (wakeLock) { const w = wakeLock; wakeLock = null; w.release().catch(() => {}); }
+    awakeVideo(false);
     $('startBtn').textContent = 'Practicar';
     $('startBtn').classList.remove('on');
     showIdle();
     updateHold(performance.now());
   }
 
+  // Pantalla siempre prendida mientras se practica.
+  // 1) Wake Lock: se pide al empezar y se vuelve a pedir si el sistema lo suelta (aviso, llamada, cambio de app) o falla.
+  // 2) En iPhone además un video mudo e invisible: en la app instalada en la pantalla de inicio el Wake Lock no
+  //    funciona en versiones de iOS anteriores a la 18.4, y un video en reproducción evita que se bloquee.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let awakeVid = null, awakeCv = null, awakeT = 0;
   async function requestWakeLock() {
+    if (!running || document.hidden) return;
     try {
-      if ('wakeLock' in navigator) {
+      if ('wakeLock' in navigator && !wakeLock) {
         wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => { wakeLock = null; });
+        wakeLock.addEventListener('release', () => { wakeLock = null; if (running && !document.hidden) setTimeout(requestWakeLock, 1000); });
       }
+    } catch { wakeLock = null; }
+    if (IOS || !('wakeLock' in navigator) || !wakeLock) awakeVideo(true);
+  }
+  function awakeVideo(on) {
+    try {
+      if (!on) { if (awakeVid) awakeVid.pause(); clearInterval(awakeT); awakeT = 0; return; }
+      if (!awakeVid) {
+        awakeCv = document.createElement('canvas'); awakeCv.width = awakeCv.height = 2;
+        awakeVid = document.createElement('video');
+        awakeVid.muted = true; awakeVid.playsInline = true; awakeVid.loop = true;
+        awakeVid.setAttribute('playsinline', ''); awakeVid.setAttribute('muted', ''); awakeVid.setAttribute('aria-hidden', 'true');
+        awakeVid.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+        awakeVid.srcObject = awakeCv.captureStream(1);
+        document.body.appendChild(awakeVid);
+      }
+      if (!awakeT) { let k = 0; awakeT = setInterval(() => { const g = awakeCv.getContext('2d'); g.fillStyle = (k++ % 2) ? '#000' : '#010101'; g.fillRect(0, 0, 2, 2); }, 1000); }
+      if (awakeVid.paused) awakeVid.play().catch(() => {});
     } catch {}
   }
+  // por si el sistema lo soltó sin avisar: se revisa cada 15 s mientras se practica
+  setInterval(() => { if (running && !document.hidden) requestWakeLock(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && running) requestWakeLock(); });
   // al salir de la app (otra pantalla, bloqueo) se apaga el micrófono; al volver, Practicar lo prende de nuevo
   function sleepMic() {
     if (!running) return;
