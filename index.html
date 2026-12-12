@@ -274,12 +274,13 @@
   .bgauge .bz.c { background:var(--ok-bg); border:2px solid var(--ok); }
   .bgauge .bz.t { background:rgb(91 141 239 / .22); border:2px solid #5b8def; }
   .bgauge .bneedle { position:absolute; top:-8px; bottom:-8px; width:6px; margin-left:-3px; border-radius:3px; background:var(--needle); transition:left .06s linear; }
-  .bgauge .barrow { position:absolute; top:50%; width:64px; height:46px; margin-top:-23px; display:none; pointer-events:none; z-index:2;
-    filter:drop-shadow(0 0 calc(var(--g, 0) * 14px) currentColor); }
+  .bgauge .barrow { position:absolute; top:50%; width:84px; height:58px; margin-top:-29px; display:none; pointer-events:none; z-index:0;
+    transform:translateX(-50%); filter:drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+  .bgauge .bneedle { z-index:1; }
   .bgauge .barrow svg { width:100%; height:100%; display:block; }
-  .bgauge .barrow.l { color:#e53935; transform:translateX(calc(-100% - 10px)) scale(var(--s, 1)); transform-origin:right center; }
+  .bgauge .barrow.l { color:#e53935; }
   .bgauge .barrow.l svg { transform:scaleX(-1); }
-  .bgauge .barrow.r { color:#2fb35a; transform:translateX(10px) scale(var(--s, 1)); transform-origin:left center; }
+  .bgauge .barrow.r { color:#2fb35a; }
   .bgauge .bl { position:absolute; top:100%; margin-top:6px; transform:translateX(-50%); font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap; }
   /* mapa de afinación */
   .tmap { display:grid; grid-template-columns:repeat(auto-fill, minmax(62px, 1fr)); gap:6px; margin:8px 0; }
@@ -1199,7 +1200,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12z';
+  const APP_VERSION = '2026-12-13a';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2905,8 +2906,8 @@
     dificil: { secs: 16, range: 14, lo: 55, hi: 79, pts: 350, desc: '16 s · crecer al menos 14 dB · Sol3–Sol5' }
   };
   const BEND_LV = {
-    facil:   { depth: 50,  reps: 3, lo: 60, hi: 67, hold: 0,   pts: 150, desc: 'Bajar un cuarto de tono (−50 cents) y volver · 3 seguidos · Do4–Sol4' },
-    medio:   { depth: 100, reps: 3, lo: 60, hi: 72, hold: 0,   pts: 250, desc: 'Bajar medio tono (−100 cents) y volver · 3 seguidos · Do4–Do5' },
+    facil:   { depth: 50,  reps: 3, lo: 60, hi: 67, hold: 350,   pts: 150, desc: 'Bajar un cuarto de tono (−50 cents) y volver · 3 seguidos · Do4–Sol4' },
+    medio:   { depth: 100, reps: 3, lo: 60, hi: 72, hold: 350,   pts: 250, desc: 'Bajar medio tono (−100 cents) y volver · 3 seguidos · Do4–Do5' },
     dificil: { depth: 100, reps: 4, lo: 55, hi: 79, hold: 800, pts: 350, desc: 'Medio tono, sostenido abajo 0,8 s · 4 seguidos · Sol3–Sol5' }
   };
   const XK = { messa: { icon: '📈', name: 'Messa di voce', LV: MESSA_LV }, bend: { icon: '〽', name: 'Bends', LV: BEND_LV } };
@@ -3113,7 +3114,7 @@
     if (x.sub === 'center' || x.sub === 'up') {
       if (Math.abs(c) > ENTER) { x.inAt = null; return; }
       if (x.inAt == null) { x.inAt = now; return; }
-      if (now - x.inAt < (x.sub === 'center' ? 800 : 600)) return;
+      if (now - x.inAt < (x.sub === 'center' ? 600 : 500)) return;
       x.inAt = null;
       if (x.sub === 'up') {
         x.rep++; x.mins.push(x.minC);
@@ -3168,30 +3169,23 @@
       else say(q < 0.42 ? '⬆ Crecer de a poco…' : q < 0.58 ? '🔊 ff' : '⬇ Volver a pp…', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
     } else {
       $('bN').style.left = bendPos(x.LV, c === null ? 0 : c);
-      // flecha: roja a la izquierda para bajar, verde a la derecha para volver; titila más fuerte cuanto más cerca estás
+      // flecha quieta, solo indica hacia dónde ir: roja a la izquierda para bajar, verde a la derecha para volver al centro
       const a = $('bA'), D = x.LV.depth;
-      let dir = 0, q = 0;
-      if (x.phase === 'run' && x.settled && c !== null) {
-        if (x.sub === 'down' && c > -D + 15) { dir = -1; q = Math.min(1, Math.max(0, -c / (D - 15))); }
-        else if (x.sub === 'up' && Math.abs(c) > ENTER) { dir = 1; q = Math.min(1, Math.max(0, (c + D) / (D - ENTER))); }
-      }
+      const dir = x.phase === 'run' && x.settled ? (x.sub === 'down' ? -1 : x.sub === 'up' ? 1 : 0) : 0;
       if (!dir) a.style.display = 'none';
       else {
-        const per = 650 - 350 * q, on = now % per < per * 0.55;
-        a.className = 'barrow ' + (dir < 0 ? 'l' : 'r');
+        const cls = 'barrow ' + (dir < 0 ? 'l' : 'r');
+        if (a.className !== cls) a.className = cls;
         a.style.display = 'block';
-        a.style.left = bendPos(x.LV, c);
-        a.style.opacity = on ? (0.3 + 0.7 * q).toFixed(2) : (0.05 + 0.1 * q).toFixed(2);
-        a.style.setProperty('--s', (0.8 + 0.45 * q).toFixed(2));
-        a.style.setProperty('--g', q.toFixed(2));
+        a.style.left = bendPos(x.LV, -D / 2);
       }
       $('xInfo').textContent = `Bend ${Math.min(x.rep + 1, x.LV.reps)} de ${x.LV.reps}` + (x.repPts ? ` · +${x.repPts} pts` : '');
       if (x.phase === 'listen') say('🔊 Escuchar: centro, abajo, centro');
       else if (fail) say('✗ ' + x.fail[0].toUpperCase() + x.fail.slice(1) + ' · de nuevo', 'bad');
       else if (x.phase !== 'run') say('¡Ahora! Atacar la nota');
-      else if (!x.settled || x.sub === 'center') say('Afinar en el centro…', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
-      else if (x.sub === 'down') say(x.LV.hold && x.inAt ? '⏸ Sostener abajo…' : '⬇ Bajarla con los labios');
-      else say('⬆ Volver al centro', c !== null && Math.abs(c) <= ENTER ? 'ok' : '');
+      else if (!x.settled || x.sub === 'center') say('Afinar en el centro');
+      else if (x.sub === 'down') say('⬇ Bajar y quedarse abajo');
+      else say('⬆ Volver al centro');
     }
   }
   $('xExit').onclick = stopEx;
@@ -4664,7 +4658,7 @@
     const X = xtOn();
     if (i < 0 && X && X.ex === exOpen) {
       const U = UNIT[X.ex], n = Math.min(X.got, X.g);
-      return `<div class="runbar"><div class="r1"><b>Seguir practicando${X.n ? ' · ' + X.n + (X.n === 1 ? ' hecho' : ' hechos') : ''}</b><span>${U.prog(n, X.g, X.k)}</span></div>` +
+      return `<div class="runbar"><div class="r1"><b>${HEX[X.ex].name.toUpperCase()}${X.n ? ' · ' + X.n + (X.n === 1 ? ' hecho' : ' hechos') : ''}</b><span>${U.prog(n, X.g, X.k)}</span></div>` +
         `<div class="pb"><i style="width:${Math.min(100, n / X.g * 100)}%"></i></div>` +
         (compact ? '' : `<div class="r1"><span style="flex:1"></span><button class="lbtn" data-a="xtskip">Otro ejercicio ›</button></div>`) + `</div>`;
     }
