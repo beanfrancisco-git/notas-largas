@@ -1190,7 +1190,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12p';
+  const APP_VERSION = '2026-12-12q';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -3551,7 +3551,7 @@
     }
     store(KEY_X, X);
     // la rutina vuelve a calcular la meta de ese ejercicio desde cero
-    for (const h of Object.values(RT.hist)) delete h[ex];
+    for (const h of Object.values(RT.hist)) { delete h[ex]; delete h[ex + ':ok']; }
     delete RT.G[ex]; delete RT.miss[ex]; delete RT.up[ex]; saveRT();
     P.total -= pts;
     if (!P.ex) P.ex = {};
@@ -4248,7 +4248,7 @@
   const RT = Object.assign({ list: [], active: 'sug', day: null, sug: null, n: 0, hist: {}, G: {}, miss: {}, up: {} }, load(KEY_R, {}));
   for (const k of ['hist', 'G', 'miss', 'up']) if (!RT[k]) RT[k] = {};
   // metas guardadas con la cuenta vieja (podían quedar por encima del promedio): se recalculan una vez desde el 70 %
-  if (!RT.gv2) { RT.G = {}; RT.gd = {}; RT.gv2 = true; if (RT.day) delete RT.day.fix2; }
+  if (RT.gv !== 3) { RT.G = {}; RT.gd = {}; delete RT.met; RT.gv = 3; delete RT.gv2; if (RT.day) delete RT.day.fix2; }
   { const cut = addDays(dayStr(), -60); for (const d of Object.keys(RT.hist)) if (d < cut) delete RT.hist[d]; }
   const saveRT = () => store(KEY_R, RT);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveRT(); });
@@ -4257,9 +4257,9 @@
   const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   // cada ejercicio cuenta práctica real en su propia unidad (notas largas: segundos con la nota afinada)
   const UNIT = {
-    notas: { def: 60, min: 30, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
+    notas: { def: 30, min: 30, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
       lbl: g => mmss(g) + ' afinado', opt: g => g / 60 + ' min', prog: (n, g) => `${mmss(n)} / ${mmss(g)} afinado`, how: 'Cuenta el tiempo con una nota afinada.' },
-    note: { def: 2, min: 2, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
+    note: { def: 1, min: 1, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
       lbl: (g, k) => `${pl(g, 'nota', 'notas')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} notas · ${k} seguidos`, how: k => `Cuenta cada nota lograda con ${k} seguidos.` },
     iv: { def: 1, min: 1, max: 15, opts: [2, 4, 6, 10], est: (g, k) => g * (k * 9 + 12),
       lbl: (g, k) => `${pl(g, 'intervalo', 'intervalos')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} intervalos · ${k} seguidos`, how: k => `Cuenta cada intervalo logrado con ${k} seguidos.` },
@@ -4276,7 +4276,9 @@
   // cuánto se hizo de un ejercicio un día (lo registrado por la rutina, o lo que ya guardaban las estadísticas)
   function amountOn(d, ex) {
     const h = RT.hist[d];
-    if (h && h[ex] != null) return h[ex];
+    // un día con la rutina cumplida cuenta como si se hubiera podido hacer la meta / 0,7: así quien hace solo
+    // la rutina mantiene su meta (el 70 % de su promedio no la achica cada día)
+    if (h && h[ex] != null) return Math.max(h[ex], (h[ex + ':ok'] || 0) / 0.7);
     const x = X.d[d] || {};
     if (ex === 'notas') return x.notas ? x.notas.ms / 1000 : 0;
     if (ex === 'note' || ex === 'iv' || ex === 'jump')
@@ -4284,23 +4286,26 @@
     if (ex === 'flex') return Object.values((P.flex || {})[d] || {}).reduce((a, b) => a + b, 0);
     return 0;
   }
-  function baseOf(ex) {   // promedio de los últimos días (hasta 7) en que se practicó ese ejercicio, sin contar hoy
+  function baseOf(ex) {   // valor típico (mediana) de los últimos días (hasta 7) en que se practicó ese ejercicio, sin contar hoy
     const t = dayStr(), v = [];
     for (let i = 1; i <= 45 && v.length < 7; i++) { const a = amountOn(addDays(t, -i), ex); if (a > 0) v.push(a); }
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+    if (!v.length) return 0;
+    v.sort((a, b) => a - b);
+    const m = v.length >> 1;
+    return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   }
-  // Meta automática: siempre un poco por debajo del promedio de los últimos días, para que cumplirla sea alcanzable.
-  // Empieza en el 70 % del promedio; cada día que se cumple sube un 5 %, pero nunca pasa del 85 % del promedio.
-  // Sin práctica previa arranca con muy poco (def). No hay topes fijos: todo se adapta a los últimos 7 días practicados.
-  // Si el promedio sube, la meta lo sigue de a poco: como mucho un 10 % por día.
+  // Meta automática: siempre por debajo del promedio de los últimos 7 días practicados, para que cumplir la rutina
+  // sea realizable aun con poco tiempo. Empieza en el 60 % del promedio y nunca pasa del 70 %. Cada día que se cumple
+  // sube un 5 % (hasta ese 70 %); si el promedio sube, la meta lo sigue como mucho un 10 % por día.
+  // Sin práctica previa arranca con muy poco (def).
   function autoGoal(ex) {
-    const U = UNIT[ex], avg = baseOf(ex), t = dayStr();
+    const U = UNIT[ex], avg = baseOf(ex), t = dayStr(), gd = RT.gd || (RT.gd = {});
     let g = RT.G[ex];
-    if (g == null) g = avg ? avg * 0.7 : U.def;
-    else if (avg && RT.gd && RT.gd[ex] !== t && g < avg * 0.7) g = Math.min(avg * 0.7, g * 1.1);
-    if (avg) g = Math.min(g, Math.max(U.min, avg * 0.85));
+    if (g == null) g = avg ? avg * 0.6 : U.def;
+    else if (avg && gd[ex] !== t && g < avg * 0.6) g = Math.min(avg * 0.6, g * 1.1);
+    if (avg) g = Math.min(g, avg * 0.7);
     g = Math.max(U.min, g);
-    RT.G[ex] = g; (RT.gd || (RT.gd = {}))[ex] = t;
+    RT.G[ex] = g; gd[ex] = t;
     return Math.max(U.min, rdU(ex, g));
   }
   // Ataques e Intervalos: con la etapa recién empezada la rutina pide un seguido menos; casi terminada, los de la etapa
@@ -4415,7 +4420,7 @@
   function stepFinished(i) {
     const { r, D } = today(), ex = r.steps[i].ex, t = dayStr();
     D.done[i] = true;
-    if (!D.man[i] && RT.up[ex] !== t && RT.G[ex] != null) { RT.G[ex] = RT.G[ex] * 1.05; RT.up[ex] = t; RT.miss[ex] = 0; }
+    if (!D.man[i] && RT.up[ex] !== t && RT.G[ex] != null) { RT.G[ex] = RT.G[ex] * 1.05; RT.up[ex] = t; RT.miss[ex] = 0; (RT.hist[t] || (RT.hist[t] = {}))[ex + ':ok'] = D.goal[i]; }
     const nx = D.done.indexOf(false);
     if (nx >= 0) toast(`✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`);
     else if (!routineBonus()) toast('✓ Práctica de hoy completa');
@@ -4782,9 +4787,9 @@
     }
   }
   ['todayCard', 'rutCard', 'exCard', 'rIn', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
-  INFO.hoy = () => ['Práctica de hoy', `<p>Cada día se arma una rutina <b>Sugerida</b>: calentar con notas largas y después lo que hace más tiempo que no se practica.</p>` +
+  INFO.hoy = () => ['Práctica de hoy', `<p>Cada día se arma una rutina <b>Sugerida</b>: calentar con notas largas y después lo que hace más tiempo que no se practica (primero lo que todavía no se probó).</p>` +
     `<p>Cada paso cuenta solo práctica real: en notas largas, el tiempo con la nota afinada (cualquier nota suma; las sugeridas son una guía); en los demás, lo que se completa: notas logradas, series o messas.</p>` +
-    `<p>Las metas se adaptan a la propia práctica: salen del promedio de los últimos 7 días practicados y quedan siempre un poco por debajo, para que cumplir la rutina sea alcanzable. Sin práctica previa arrancan con muy poco. Suben de a poquito cada día que se cumplen. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
+    `<p>Las metas se adaptan a la propia práctica: salen de lo que se hizo en los últimos 7 días practicados (un día suelto muy largo no cuenta de más) y nunca pasan del 70 %, para que cumplir la rutina sea realizable aun con poco tiempo. Sin práctica previa arrancan con muy poco. Suben de a poquito cada día que se cumplen, y lo que ya se viene cumpliendo no baja. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
     `<p>Al completar la rutina del día se suma un <b>bonus</b>: 20 puntos por minuto estimado (de +60 a +400), una vez por día. Los pasos marcados a mano no suman al bonus.</p>` +
     `<p>En Ataques e Intervalos, con la etapa recién empezada la rutina pide un seguido menos (eso no avanza la etapa); con la etapa avanzada, pide los de la etapa.</p>`];
 
