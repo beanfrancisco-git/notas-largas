@@ -602,6 +602,13 @@
   .rn.ok { border-color:var(--ok); } .rn.ok b { color:var(--ok); }
   .rtline { width:100%; max-width:440px; margin:8px auto 0; text-align:left; }
   .rtline:empty { display:none; }
+  #nextBar { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 18px); transform:translate(-50%, 160%); z-index:30;
+    width:min(440px, calc(100% - 24px)); display:flex; align-items:center; gap:10px; padding:10px 12px 10px 16px; border-radius:16px;
+    background:var(--card); border:1.5px solid var(--gold); box-shadow:0 8px 28px rgba(0,0,0,.35); transition:transform .3s ease; }
+  #nextBar.on { transform:translate(-50%, 0); }
+  #nextBar span { flex:1; font-size:14px; font-weight:700; }
+  #nextBar .gbtn { width:auto; min-height:42px; padding:0 14px; font-size:15px; }
+  .rtline .gbtn { min-height:40px; font-size:14px; }
   .rtline .runbar { padding:8px 12px; gap:6px; border-radius:12px; }
   .sheet { position:fixed; inset:0; z-index:18; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); }
   .sheet.on { display:flex; }
@@ -797,6 +804,7 @@
 <div id="sheet" class="sheet"><div id="sheetIn"></div></div>
 <nav class="tabbar" id="tabbar" aria-label="Secciones"></nav>
 <div id="toast"></div>
+<div id="nextBar" role="status"></div>
 <div id="logro"><div class="lg-rays"></div><div id="logroCard" class="lg-card"></div></div>
 <div id="logroFx"></div>
 
@@ -1190,7 +1198,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12r';
+  const APP_VERSION = '2026-12-12s';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -4438,9 +4446,10 @@
     D.done[i] = true;
     if (!D.man[i] && RT.up[ex] !== t && RT.G[ex] != null) { RT.G[ex] = RT.G[ex] * 1.05; RT.up[ex] = t; RT.miss[ex] = 0; (RT.hist[t] || (RT.hist[t] = {}))[ex + ':ok'] = D.goal[i]; rtPush(ex, D.goal[i]); }
     const nx = D.done.indexOf(false);
-    if (nx >= 0) toast(`✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`);
+    if (nx >= 0) { if (exOpen !== ex) toast(`✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`); }   // en el ejercicio lo avisa la barra de abajo
     else if (!routineBonus()) toast('✓ Práctica de hoy completa');
     saveRT(); renderToday(); renderRunbar();
+    autoNext(ex);
   }
   // rutina del día completa: bonus de 20 pts por minuto estimado de los pasos practicados (+60 a +400), una vez por día
   function routineBonus() {
@@ -4585,6 +4594,7 @@
   }
   function closeEx() {
     if (!exOpen) return;
+    nextBarHide();
     if (exOpen === 'notas' || exOpen === 'desafio') {
       if (chalMode) { chalMode = false; renderChallenge(); }
       if (running && !ladder && !(atk && !atk.done) && !xr) stop();
@@ -4603,9 +4613,10 @@
     if (i < 0 && !justDone) return '';
     const nx = D.done.indexOf(false);
     if (i < 0) {
-      if (compact) return `<div class="runbar"><div class="r1"><b>✓ Paso cumplido</b><span>${nx < 0 ? 'Práctica de hoy completa' : 'sigue ' + HEX[r.steps[nx].ex].name}</span></div></div>`;
+      if (compact) return `<div class="runbar"><div class="r1"><b>✓ Paso cumplido</b><span>${nx < 0 ? 'Práctica de hoy completa' : ''}</span></div>` +
+        (nx < 0 ? '' : `<button class="gbtn" data-a="gonext" data-i="${nx}">Siguiente: ${HEX[r.steps[nx].ex].name} ›</button>`) + `</div>`;
       return `<div class="runbar"><div class="r1"><b>✓ Paso cumplido</b><span>${esc(r.name)}</span></div>` +
-        (nx < 0 ? `<div class="r1">Práctica de hoy completa.</div>` : `<button class="gbtn" data-a="step" data-i="${nx}">Siguiente: ${HEX[r.steps[nx].ex].name} ›</button>`) + `</div>`;
+        (nx < 0 ? `<div class="r1">Práctica de hoy completa.</div>` : `<button class="gbtn" data-a="gonext" data-i="${nx}">Siguiente: ${HEX[r.steps[nx].ex].name} ›</button>`) + `</div>`;
     }
     const ex = r.steps[i].ex, U = UNIT[ex], g = D.goal[i], k = D.k[i], n = Math.min(D.got[i], g);
     const how = typeof U.how === 'function' ? U.how(k) : U.how;
@@ -4616,12 +4627,49 @@
       (compact ? '' : `<div class="r1"><span style="flex:1">${how}</span><button class="lbtn" data-a="markdone" data-i="${i}">Marcar hecho ✓</button></div>` +
         (notes ? `<div class="r1" style="margin-bottom:-2px">Sugeridas (cualquier nota afinada suma):</div>` + notes : '')) + `</div>`;
   }
+  // ---- pasar solo al paso siguiente ----
+  // Al cumplir un paso estando en ese ejercicio, aparece abajo «Sigue X en 4 s» y se pasa solo.
+  // En notas largas espera a que la nota termine y haya 2 s de silencio, para no cortar mientras se toca.
+  let nxT = null;
+  function nextBarHide() { clearInterval(nxT); nxT = null; $('nextBar').classList.remove('on'); }
+  function goStep(nx) {
+    nextBarHide();
+    const { r } = today(); if (!r.steps[nx]) return;
+    if (atk || $('atkView').classList.contains('on')) stopAttack();
+    if (ladder || $('jumpView').classList.contains('on')) stopJumps();
+    if (xr || $('exView').classList.contains('on')) stopEx();
+    if (chalMode) { chalMode = false; renderChallenge(); }
+    if (running) stop();
+    openEx(r.steps[nx].ex);
+  }
+  function autoNext(ex) {
+    const { r, D } = today(), nx = D.done.indexOf(false);
+    nextBarHide();
+    if (nx < 0 || exOpen !== ex) return;
+    if (ex !== 'notas') cancelAuto();                      // el ejercicio no arranca otra ronda: se pasa al siguiente
+    const name = HEX[r.steps[nx].ex].name, bar = $('nextBar');
+    bar.innerHTML = '<span></span><button class="lbtn" data-nb="stay">Quedarse</button><button class="gbtn" data-nb="go">Ir ›</button>';
+    bar.classList.add('on');
+    const txt = bar.querySelector('span');
+    let quiet = 0, left = 8;                               // pasos de medio segundo
+    const tick = () => {
+      if (exOpen !== ex) { nextBarHide(); return; }
+      if (ex === 'notas' && running && track) { quiet = 0; left = 8; txt.textContent = `✓ Paso cumplido · al terminar la nota sigue ${name}`; return; }
+      if (ex === 'notas' && running && quiet < 4) { quiet++; txt.textContent = `✓ Paso cumplido · al terminar la nota sigue ${name}`; return; }
+      if (left <= 0) { goStep(nx); return; }
+      txt.textContent = `✓ Sigue ${name} en ${Math.ceil(left / 2)} s`;
+      left--;
+    };
+    tick(); nxT = setInterval(tick, 500);
+    bar.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; b.dataset.nb === 'go' ? goStep(nx) : nextBarHide(); };
+  }
   function renderRunbar() {
     $('exRun').innerHTML = runbarHTML(false);
     const c = runbarHTML(true);
     document.querySelectorAll('.rtline').forEach(el => { el.innerHTML = c; });
   }
   ['atkView', 'jumpView', 'exView'].forEach(id => { const top = document.querySelector('#' + id + ' .jtop'); if (top) top.insertAdjacentHTML('afterend', '<div class="rtline"></div>'); });
+  document.querySelectorAll('.rtline').forEach(el => { el.onclick = e => { const b = e.target.closest('[data-a="gonext"]'); if (b) goStep(Number(b.dataset.i)); }; });
   $('exRun').onclick = e => hAct(e);
   $('exAdd').onclick = () => openSheet(exOpen);
 
@@ -4761,6 +4809,7 @@
     switch (a) {
       case 'steps': S.showSteps = !S.showSteps; saveS(); renderToday(); break;
       case 'step': { const { r } = today(); if (r.steps[i]) openEx(r.steps[i].ex); break; }
+      case 'gonext': goStep(i); break;
       case 'markdone': { const { D } = today(); D.done[i] = true; (D.hand || (D.hand = []))[i] = true; saveRT(); renderRunbar(); renderToday(); if (!routineBonus()) toast('✓ Paso marcado como hecho'); break; }
       case 'rut': S.rutOpen = !S.rutOpen; saveS(); renderRut(); break;
       case 'use': useRoutine(id); break;
