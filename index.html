@@ -1198,7 +1198,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12v';
+  const APP_VERSION = '2026-12-12w';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -3069,9 +3069,9 @@
   function messaDone() {
     const x = xr, L = x.LV, D = L.secs * 1000, e = messaEval(x);
     x.done = true;
-    if (homeReady) rtCount('messa');
     const shape = e.peakT > D * 0.25 && e.peakT < D * 0.8;
     const ok = e.rise >= L.range && e.back >= L.range * 0.6 && shape;
+    if (ok && homeReady) rtCount('messa');   // en la rutina cuenta solo la messa lograda
     const ad = Math.abs(e.dev), bonus = ok ? (ad <= 15 ? 100 : ad <= 25 ? 50 : 0) : 0, pts = ok ? L.pts + bonus : 0;
     if (pts) { addPoints(pts, false, 'messa'); playFanfare(x.target); }
     if (ok) recMessa(x.w, e.dev);
