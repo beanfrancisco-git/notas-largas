@@ -1204,7 +1204,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-14b';
+  const APP_VERSION = '2026-12-14c';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2600,7 +2600,6 @@
     medio:  { name: 'Intermedio', desc: 'Hasta la octava, Sol3–Mi5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76 },
     dificil:{ name: 'Difícil',    desc: '5ta a 10ma, Fa♯3–Do6',      ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],   lo: 54, hi: 84 }
   };
-  const NATURAL = w => [0, 2, 4, 5, 7, 9, 11].includes(mod(w, 12));
   const ATK_START = 3, ATK_MAX = 8, ATK_SILENCE = 120, ATK_FRAMES = 4;
   const startOf = kind => kind === 'iv' ? 2 : ATK_START;   // intervalos arrancan en 2 seguidos, ataques en 3
   if (!S.atk) S.atk = { lvl: 'facil' };
@@ -2934,7 +2933,7 @@
   };
   const BEND_LV = {
     facil:   { depth: 50,  reps: 3, lo: 60, hi: 67, hold: 350,   pts: 150, desc: 'Bajar un cuarto de tono (−50 cents) y volver · 3 seguidos · Do4–Sol4' },
-    medio:   { depth: 100, reps: 3, lo: 60, hi: 72, hold: 350,   pts: 250, desc: 'Bajar medio tono (−100 cents) y volver · 3 seguidos · Do4–Do5' },
+    medio:   { depth: 100, reps: 3, lo: 55, hi: 72, hold: 350,   pts: 250, desc: 'Bajar medio tono (−100 cents) y volver · 3 seguidos · Sol3–Do5' },
     dificil: { depth: 100, reps: 4, lo: 55, hi: 79, hold: 800, pts: 350, desc: 'Medio tono, sostenido abajo 0,8 s · 4 seguidos · Sol3–Sol5' }
   };
   const XK = { messa: { icon: '📈', name: 'Messa di voce', LV: MESSA_LV }, bend: { icon: '〽', name: 'Bends', LV: BEND_LV } };
@@ -2946,7 +2945,7 @@
   function pickXNote(kind, avoid) {
     const LV = XK[kind].LV[S[kind].lvl];
     let pool = [];
-    for (let w = LV.lo; w <= LV.hi; w++) if (NATURAL(w)) pool.push(w);
+    for (let w = LV.lo; w <= LV.hi; w++) pool.push(w);   // todas las notas cromáticas del rango
     if (pool.length > 1 && avoid != null) pool = pool.filter(w => w !== avoid);
     return xNote[kind] = rnd(pool);
   }
