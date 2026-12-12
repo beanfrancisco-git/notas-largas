@@ -1198,7 +1198,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12u';
+  const APP_VERSION = '2026-12-12v';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1224,7 +1224,7 @@
 
   const DEFAULTS = { instr:'bb', a4:440, hold:1.5, interval:1.5, timbre:'campana',
                      octave:0, pipLen:0.8, volume:0.7, sens:5, theme:'auto', v:3,
-                     refMul:1, fanfare:true, vib:true, ntMode:'all', atkRef:true, ivRef:true, jRef:true, fxRef:true,
+                     refMul:0.7, fanfare:true, vib:true, ntMode:'all', atkRef:true, ivRef:true, jRef:true, fxRef:true,
                      msRef:true, bdRef:'one', bdTune:'short', autoRest:3,
                      atkHit:false, ivHit:false, jHit:false, fxHit:false, bdHit:'off' };
 
@@ -1233,6 +1233,7 @@
   // cambió la escala de volumen: quien tenía ajustes viejos arranca en 70%
   if (saved.v !== 3) { delete saved.volume; saved.v = 3; }
   const S = Object.assign({}, DEFAULTS, saved);
+  if (!S.refV2) { if (S.refMul === 1) S.refMul = 0.7; S.refV2 = true; }   // notas guía más cortas por defecto (una vez, a quien tenía el valor de antes)
   const scores = load(KEY_SC, {});   // { concertMidi: { best:ms, count:n } }
   const session = {};                // { concertMidi: bestMs }
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -2293,7 +2294,7 @@
   // (se pausa si aparece una tarjeta de logro; "Cerrar" lo cancela).
     let autoT = null;
   function cancelAuto() { clearTimeout(autoT); autoT = null; $('aAuto').textContent = ''; $('jAuto').textContent = ''; $('xAuto').textContent = ''; }
-  function autoNext(elId, ok, fn) {
+  function autoNext(elId, ok, fn, lbl = 'Siguiente') {
     cancelAuto();
     const el = $(elId);
     let n = S.autoRest;
@@ -2302,7 +2303,7 @@
       if (!ok()) { cancelAuto(); return; }
       if ($('logro').classList.contains('on')) { el.textContent = '⏸ En pausa'; autoT = setTimeout(tick, 400); return; }
       if (n <= 0) { cancelAuto(); fn(); return; }
-      el.textContent = `Siguiente en ${n}…`;
+      el.textContent = `${lbl} en ${n}…`;
       n--;
       autoT = setTimeout(tick, 1000);
     };
@@ -3081,7 +3082,7 @@
     lines.push(`Afinación: se corrió hasta ${sgnC(e.dev)} cents · promedio ${sgnC(e.mean)}`);
     lines.push(Math.abs(e.drift) >= 5 ? `En el ff ${e.drift > 0 ? 'subió' : 'bajó'} ${Math.abs(Math.round(e.drift))} cents respecto del pp` : 'En el ff se mantuvo la afinación del pp 👌');
     xShowEnd(ok ? '📈' : '🔁', ok ? '¡Messa di voce completa!' : 'Casi…', lines.join('\n'),
-      pts ? `+${pts} puntos` + (bonus ? ` (incluye +${bonus} por afinación)` : '') : 'Sin puntos esta vez', messaSvg(x), false);
+      pts ? `+${pts} puntos` + (bonus ? ` (incluye +${bonus} por afinación)` : '') : 'Sin puntos esta vez', messaSvg(x), ok ? false : 'again');
   }
 
   // Bends: centro (0,8 s afinado) → bajar con los labios → volver al centro (0,6 s), varias veces sin cortar
@@ -3145,7 +3146,8 @@
     $('xEndGraph').innerHTML = graph || '';
     tint($('exView'), null);
     savePoints(); renderLevel();
-    if (auto) autoNext('xAuto', () => xr === x && x.done && $('exView').classList.contains('on'), () => { pickXNote(x.kind, x.w); startEx(x.kind); });
+    // messa que no salió: se repite sola en la misma nota; lo demás sigue con otra nota
+    if (auto) autoNext('xAuto', () => xr === x && x.done && $('exView').classList.contains('on'), () => { if (auto !== 'again') pickXNote(x.kind, x.w); startEx(x.kind); }, auto === 'again' ? 'Otra vez' : undefined);
   }
   function renderEx(now) {
     const x = xr; if (!x || x.done) return;
