@@ -447,6 +447,7 @@
   .set { padding:12px 0; border-bottom:1px solid var(--line); }
   .set:last-of-type { border-bottom:0; }
   .set .top { display:flex; justify-content:space-between; font-size:15px; margin-bottom:8px; }
+  .set .top > span { display:flex; align-items:center; }
   .set .top b { font-variant-numeric:tabular-nums; }
   .set small { display:block; color:var(--muted); font-size:12px; margin-top:6px; }
   input[type=range] { width:100%; accent-color:var(--accent); height:28px; }
@@ -1188,7 +1189,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12i';
+  const APP_VERSION = '2026-12-12j';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -4507,6 +4508,16 @@
     });
     paint();
   });
+  // las explicaciones van en ⓘ: en pantalla quedan solo el título y el control
+  document.querySelectorAll('#setScreen .set').forEach((el, n) => {
+    const ex = [...el.children].filter(c => c.matches('small, .wipeinfo, div.muted'));
+    if (!ex.length) return;
+    const top = el.querySelector('.top > span'), key = 'set' + n, title = top.textContent;
+    const html = ex.map(c => c.matches('.wipeinfo') ? c.innerHTML : '<p>' + c.innerHTML + '</p>').join('');
+    ex.forEach(c => c.remove());
+    INFO[key] = () => [title, html];
+    top.insertAdjacentHTML('beforeend', '<button class="ibtn" data-info="' + key + '" aria-label="Más información">i</button>');
+  });
   // el botón 🔁 de los ejercicios también se refleja acá
   ['aReplay', 'jReplay', 'xReplay'].forEach(id => $(id).addEventListener('click', () => {
     document.querySelectorAll('#setScreen [data-opt="replay"] button').forEach(b => b.classList.toggle('sel', Number(b.dataset.v) === S.replay)); }));
@@ -4638,7 +4649,7 @@
       $('rIn').innerHTML = top2('Rutinas') +
         `<div class="card" style="margin:0;border:1.5px solid var(--gold);display:flex;flex-direction:column;gap:10px">` +
           `<div class="tname"><b style="font-size:17px">Sugerida</b><span>≈ ${estMin(sg.steps)} min</span></div>` +
-          `<span class="muted" style="margin-top:-6px">Cambia cada día: calentar y después lo que hace más tiempo que no se practica. Las metas salen del propio promedio y suben de a poquito.</span>` +
+          `<span class="muted" style="margin-top:-6px">Cambia cada día: calentar y después lo que hace más tiempo que no se practica.</span>` +
           sg.steps.map(s => `<div class="why">${ibox(s.ex, 'sm')}<span class="tx"><b>${HEX[s.ex].name}</b><small>${s.why}</small></span><span class="muted" style="text-align:right">${(q => stepLbl(s.ex, q.g, q.k))(goalOf(s))}</span></div>`).join('') +
           `<div class="rbtns">` + (RT.active === 'sug' ? `<button class="obtn" disabled>✓ En uso</button>` : `<button class="ruse" data-a="use" data-id="sug" style="min-height:44px">Usar hoy</button>`) +
           `<button class="obtn" data-a="copysug">Guardar copia</button></div></div>` +
