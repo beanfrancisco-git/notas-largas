@@ -1198,7 +1198,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12w';
+  const APP_VERSION = '2026-12-12x';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2298,6 +2298,7 @@
     cancelAuto();
     const el = $(elId);
     let n = S.autoRest;
+    if (nxT) { el.textContent = ''; return; }   // la rutina ya está pasando al paso siguiente
     if (!n) { el.textContent = ''; return; }
     const tick = () => {
       if (!ok()) { cancelAuto(); return; }
@@ -3082,7 +3083,7 @@
     lines.push(`Afinación: se corrió hasta ${sgnC(e.dev)} cents · promedio ${sgnC(e.mean)}`);
     lines.push(Math.abs(e.drift) >= 5 ? `En el ff ${e.drift > 0 ? 'subió' : 'bajó'} ${Math.abs(Math.round(e.drift))} cents respecto del pp` : 'En el ff se mantuvo la afinación del pp 👌');
     xShowEnd(ok ? '📈' : '🔁', ok ? '¡Messa di voce completa!' : 'Casi…', lines.join('\n'),
-      pts ? `+${pts} puntos` + (bonus ? ` (incluye +${bonus} por afinación)` : '') : 'Sin puntos esta vez', messaSvg(x), ok ? false : 'again');
+      pts ? `+${pts} puntos` + (bonus ? ` (incluye +${bonus} por afinación)` : '') : 'Sin puntos esta vez', messaSvg(x), ok ? true : 'again');
   }
 
   // Bends: centro (0,8 s afinado) → bajar con los labios → volver al centro (0,6 s), varias veces sin cortar
@@ -4114,7 +4115,9 @@
       muteUntil = Math.max(muteUntil, performance.now() + end * 1000 + 200);
     } catch (e) {}
   }
+  let cardTok = 0;
   function openCard(c, again) {
+    cardTok++;
     const ov = $('logro'), card = $('logroCard');
     card.className = 'lg-card lg-' + c.theme + ' lg-t-' + c.tpl + ' lg-r-' + c.rar;
     card.innerHTML = cardHTML(c, again);
@@ -4132,6 +4135,8 @@
       }
     }
     setTimeout(() => confetti(c.rar === 'epico' || c.rar === 'legendario'), 120);
+    // en plena práctica la tarjeta se cierra sola a los 7 s, para no tener que tocar el teléfono
+    if (!again && (running || atk || ladder || xr)) { const tk = ++cardTok; setTimeout(() => { if (cardTok === tk) closeCard(); }, 7000); }
     if (!again) {
       chime(c.rar);
       if (navigator.vibrate) { try { navigator.vibrate(c.rar === 'legendario' ? [30, 40, 30, 40, 60] : [25, 40, 25]); } catch (e) {} }
