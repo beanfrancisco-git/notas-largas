@@ -1190,7 +1190,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12m';
+  const APP_VERSION = '2026-12-12n';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1676,7 +1676,7 @@
       `<div class="duel">${duel}</div>` +
       `<details class="how"><summary>¿Cómo se suman puntos?</summary>` +
         `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo por encima de la mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que se llega<br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados, según el nivel. Notas: el 85 % del récord en esa nota (7,5 pts por segundo). Ataques +300/400/500, Intervalos +600/750/900, Saltos +400/550/700 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>✅ Rutina del día completa: bonus de 20 pts por minuto estimado (de +60 a +400), una vez por día<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido (5 notas con ataque +500, 5 notas ligadas de 2 s +700)<br>🌀 Flexibilidad: 40 por nota de la serie (+300 al recorrer las 7 posiciones)<br>📈 Messa di voce +150/250/350 según el nivel, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)<br>〽 Bends +150/250/350 según el nivel; cada vez que se completa un intervalo, la próxima vez trae más saltos; +25 si mejora el tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % del nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Se puede bajar de nivel</b>.</details>`;
+        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que se llega<br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados, según el nivel. Notas: el 85 % del récord en esa nota (4 pts por segundo). Ataques +150/200/250, Intervalos +300/375/450, Saltos +200/275/350 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>✅ Rutina del día completa: bonus de 20 pts por minuto estimado (de +60 a +400), una vez por día<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido (5 notas con ataque +500, 5 notas ligadas de 2 s +700)<br>🌀 Flexibilidad: 40 por nota de la serie (+300 al recorrer las 7 posiciones)<br>📈 Messa di voce +150/250/350 según el nivel, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)<br>〽 Bends +150/250/350 según el nivel; cada vez que se completa un intervalo, la próxima vez trae más saltos; +25 si mejora el tiempo<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % del nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Se puede bajar de nivel</b>.</details>`;
     renderHeadLvl();
   }
 
@@ -4255,19 +4255,19 @@
   const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   // cada ejercicio cuenta práctica real en su propia unidad (notas largas: segundos con la nota afinada)
   const UNIT = {
-    notas: { def: 60, min: 30, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
+    notas: { def: 60, amax: 300, min: 30, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
       lbl: g => mmss(g) + ' afinado', opt: g => g / 60 + ' min', prog: (n, g) => `${mmss(n)} / ${mmss(g)} afinado`, how: 'Cuenta el tiempo con una nota afinada.' },
-    note: { def: 3, min: 2, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
+    note: { def: 3, amax: 6, min: 2, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
       lbl: (g, k) => `${pl(g, 'nota', 'notas')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} notas · ${k} seguidos`, how: k => `Cuenta cada nota lograda con ${k} seguidos.` },
-    iv: { def: 2, min: 1, max: 15, opts: [2, 4, 6, 10], est: (g, k) => g * (k * 9 + 12),
+    iv: { def: 2, amax: 4, min: 1, max: 15, opts: [2, 4, 6, 10], est: (g, k) => g * (k * 9 + 12),
       lbl: (g, k) => `${pl(g, 'intervalo', 'intervalos')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} intervalos · ${k} seguidos`, how: k => `Cuenta cada intervalo logrado con ${k} seguidos.` },
-    jump: { def: 2, min: 1, max: 20, opts: [2, 4, 6, 10], est: g => g * 35,
+    jump: { def: 2, amax: 4, min: 1, max: 20, opts: [2, 4, 6, 10], est: g => g * 35,
       lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie completa.' },
-    flex: { def: 2, min: 1, max: 14, opts: [1, 2, 4, 7], est: g => g * 45,
+    flex: { def: 2, amax: 3, min: 1, max: 14, opts: [1, 2, 4, 7], est: g => g * 45,
       lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie completa.' },
-    messa: { def: 2, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 30,
+    messa: { def: 2, amax: 4, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 30,
       lbl: g => pl(g, 'messa', 'messas'), prog: (n, g) => `${n} / ${g} messas`, how: 'Cuenta cada messa completa (pp → ff → pp).' },
-    bend: { def: 2, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 35,
+    bend: { def: 2, amax: 4, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 35,
       lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie de bends completa.' }
   };
   const rdU = (ex, v) => (UNIT[ex].rd || Math.round)(v);
@@ -4288,12 +4288,14 @@
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
   }
   // meta automática: algo cómodo (85 % del promedio) que sube de a poquito cada día que se cumple
+  // tope de la meta automática (amax): el promedio sale de todo lo practicado en el día, no solo de la rutina,
+  // así que sin tope un día largo de práctica libre pedía, por ejemplo, 12 ataques completos
   function autoGoal(ex) {
     const U = UNIT[ex], b = baseOf(ex) * 0.85;
     let g = RT.G[ex];
     if (g == null) g = b || U.def;
     else if (b > g) g = b;
-    g = Math.max(U.min, Math.min(U.max, g));
+    g = Math.max(U.min, Math.min(U.amax, g));
     RT.G[ex] = g;
     return Math.max(U.min, rdU(ex, g));
   }
@@ -4364,6 +4366,8 @@
         notes: r.steps.map(s => s.ex === 'notas' ? sugNotes() : null), nh: r.steps.map(() => ({})) };
       saveRT();
     }
+    // metas automáticas ya armadas por encima del tope (de antes de que existiera): se bajan al tope
+    RT.day.exs.forEach((ex, i) => { const U = UNIT[ex]; if (U && !RT.day.man[i] && !RT.day.done[i] && RT.day.goal[i] > U.amax) { RT.day.goal[i] = rdU(ex, U.amax); if (RT.day.got[i] >= RT.day.goal[i]) RT.day.got[i] = RT.day.goal[i] - 1; saveRT(); } });
     return { r, D: RT.day };
   }
   function useRoutine(id) {
@@ -4407,7 +4411,7 @@
   function stepFinished(i) {
     const { r, D } = today(), ex = r.steps[i].ex, t = dayStr();
     D.done[i] = true;
-    if (!D.man[i] && RT.up[ex] !== t && RT.G[ex] != null) { RT.G[ex] = Math.min(UNIT[ex].max, RT.G[ex] * 1.05); RT.up[ex] = t; RT.miss[ex] = 0; }
+    if (!D.man[i] && RT.up[ex] !== t && RT.G[ex] != null) { RT.G[ex] = Math.min(UNIT[ex].amax, RT.G[ex] * 1.05); RT.up[ex] = t; RT.miss[ex] = 0; }
     const nx = D.done.indexOf(false);
     if (nx >= 0) toast(`✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`);
     else if (!routineBonus()) toast('✓ Práctica de hoy completa');
@@ -4776,7 +4780,7 @@
   ['todayCard', 'rutCard', 'exCard', 'rIn', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
   INFO.hoy = () => ['Práctica de hoy', `<p>Cada día se arma una rutina <b>Sugerida</b>: calentar con notas largas y después lo que hace más tiempo que no se practica.</p>` +
     `<p>Cada paso cuenta solo práctica real: en notas largas, el tiempo con la nota afinada (cualquier nota suma; las sugeridas son una guía); en los demás, lo que se completa: notas logradas, series o messas.</p>` +
-    `<p>Las metas salen del propio promedio: cómodas, y suben de a poquito cada día que se cumplen. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
+    `<p>Las metas salen del propio promedio: cómodas, y suben de a poquito cada día que se cumplen, hasta un tope (por ejemplo 6 notas en Ataques, 4 intervalos o 5 minutos de notas largas). Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
     `<p>Al completar la rutina del día se suma un <b>bonus</b>: 20 puntos por minuto estimado (de +60 a +400), una vez por día. Los pasos marcados a mano no suman al bonus.</p>` +
     `<p>En Ataques e Intervalos, con la etapa recién empezada la rutina pide un seguido menos (eso no avanza la etapa); con la etapa avanzada, pide los de la etapa.</p>`];
 
