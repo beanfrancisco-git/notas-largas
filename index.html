@@ -937,6 +937,7 @@
         <button data-v="0">Misma</button>
         <button data-v="1">Una arriba</button>
       </div>
+      <small>Con <b>Una arriba</b> el bip se adapta al registro para no ser estridente: hasta Si3 suena una octava arriba y un poco más suave; de Do4 a Si4, una octava arriba; de Do5 a Si5, en la misma octava de la nota; desde Do6, una octava abajo. Con <b>Misma</b> suena siempre la nota tal cual.</small>
     </div>
     <div class="set">
       <div class="top"><span>Notas de referencia de los ejercicios</span></div>
@@ -1189,7 +1190,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12j';
+  const APP_VERSION = '2026-12-12k';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1489,13 +1490,25 @@
   }
   const BRILLO_KEEP = { puro: 1, organo: 1, campana: .5, madera: .3, marimba: .3, suave: 1 };
 
+  // Octava del bip. 'Una arriba' se adapta al registro (notas escritas) para que el agudo no sea estridente:
+  // hasta Si3 una octava arriba y más suave, Do4–Si4 una arriba, Do5–Si5 en la misma octava, desde Do6 una abajo.
+  function octShift(concertMidi) {
+    if (!S.octave) return { st: 0, vol: 1 };
+    const w = written(concertMidi);
+    if (w <= 59) return { st: 12, vol: 0.7 };
+    if (w <= 71) return { st: 12, vol: 1 };
+    if (w <= 83) return { st: 0, vol: 1 };
+    return { st: -12, vol: 1 };
+  }
   function playPip(concertMidi, len) {
     ensureCtx();
-    const f = midiToFreq(concertMidi) * (S.octave ? 2 : 1);
+    const o = octShift(concertMidi), f = midiToFreq(concertMidi + o.st);
     const t = ctx.currentTime + 0.01;
     const L = len || S.pipLen;
-    const dur = (TIMBRES[S.timbre] || TIMBRES.puro)(f, t, outGain, L);
-    if (S.timbre in BRILLO_KEEP) brillo(f, t, outGain, L, BRILLO_KEEP[S.timbre]);
+    let dest = outGain;
+    if (o.vol < 1) { dest = ctx.createGain(); dest.gain.value = o.vol; dest.connect(outGain); setTimeout(() => dest.disconnect(), (L + 2) * 1000); }
+    const dur = (TIMBRES[S.timbre] || TIMBRES.puro)(f, t, dest, L);
+    if (S.timbre in BRILLO_KEEP) brillo(f, t, dest, L, BRILLO_KEEP[S.timbre]);
     // micrófono "sordo" durante el pip + cola de la sala
     muteUntil = performance.now() + dur * 1000 + 180;
     const nb = $('noteBox');
@@ -1514,7 +1527,7 @@
     // si está sonando un pip, espera a que termine
     const delay = Math.max(0, muteUntil - 180 - now) / 1000;
     const t0 = ctx.currentTime + 0.02 + delay;
-    const base = concertMidi + (S.octave ? 12 : 0);
+    const base = concertMidi + octShift(concertMidi).st;
     const steps = [0, 4, 7, 12];
     let end = 0;
     steps.forEach((iv, i) => {
