@@ -590,6 +590,10 @@
   .setcat .set:last-child { border-bottom:0; }
   .setcat .seg button { font-size:14px; padding:10px 6px; }
   .setcat .exwipe { display:flex; flex-direction:column; gap:8px; }
+  .setcat [data-opt="replay"] { flex-wrap:wrap; }
+  .setcat [data-opt="replay"] button { flex:1 1 30%; }
+  .wipeinfo { font-size:13px; line-height:1.45; margin:4px 0 10px; }
+  .wipeinfo p { margin:0 0 6px; }
   .rnotes { display:flex; flex-direction:column; gap:6px; }
   .rn { display:flex; align-items:baseline; gap:8px; padding:7px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--line); }
   .rn b { font-size:14px; min-width:56px; }
@@ -1111,6 +1115,8 @@
         <button data-v="1">Cada fallo</button>
         <button data-v="3">Cada 3</button>
         <button data-v="6">Cada 6</button>
+        <button data-v="12">Cada 12</button>
+        <button data-v="18">Cada 18</button>
         <button data-v="0">Nunca</button>
       </div>
       <small>Vale para Ataques, Intervalos, Saltos, Messa y Bends. También se cambia con 🔁 dentro de cada ejercicio.</small>
@@ -1151,16 +1157,25 @@
 
   <section class="setcat card" data-cat="datos" hidden>
     <div class="set danger">
-      <div class="top"><span>Borrar un ejercicio</span></div>
-      <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra el avance de ese ejercicio y resta los puntos ganados con él.</div>
+      <div class="top"><span>Empezar un ejercicio de cero</span></div>
+      <div class="wipeinfo muted">
+        <p><b>Para qué sirve:</b> para volver a empezar un ejercicio como la primera vez. Por ejemplo, si lo practicó otra persona en este teléfono, si se cambió de trompeta o de boquilla, o si se quiere recorrer las etapas desde el principio.</p>
+        <p><b>Qué se borra:</b> el avance de ese ejercicio (etapas, series, récords, medallas) y su promedio para las metas de la rutina. Los puntos ganados con él se restan del total, así que el nivel puede bajar.</p>
+        <p><b>Qué queda:</b> los logros del mural, el gráfico de los días anteriores, el Mapa de afinación, la configuración y los demás ejercicios.</p>
+      </div>
       <div class="exwipe">
-        <button class="btn2" data-ex="note">🗑 Ataques</button>
-        <button class="btn2" data-ex="iv">🗑 Intervalos</button>
-        <button class="btn2" data-ex="jump">🗑 Saltos</button>
+        <button class="btn2" data-ex="notas"></button>
+        <button class="btn2" data-ex="messa"></button>
+        <button class="btn2" data-ex="bend"></button>
+        <button class="btn2" data-ex="note"></button>
+        <button class="btn2" data-ex="iv"></button>
+        <button class="btn2" data-ex="jump"></button>
+        <button class="btn2" data-ex="flex"></button>
       </div>
     </div>
+
     <div class="set danger">
-      <div class="top"><span>Empezar de cero</span></div>
+      <div class="top"><span>Borrar todo</span></div>
       <div class="muted" style="font-size:13px;margin:4px 0 8px">Borra puntajes, récords, nivel, puntos, racha y saltos. Los ajustes se mantienen.</div>
       <button class="btn2" id="wipeAll" style="width:100%;color:var(--bad);border-color:var(--bad)">🗑 Borrar todo el historial</button>
     </div>
@@ -1173,7 +1188,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12h';
+  const APP_VERSION = '2026-12-12i';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2244,7 +2259,7 @@
   const LIG_WINDOW = 600, LIG_CUT = 300;   // ligado: tiempo para afinar la nota nueva / corte de aire tolerado
   // Volver a tocar el ejercicio solo después de fallar: tras cada fallo, cada 3, cada 6 o nunca (solo con 🔊).
   // Se cambia con el botón 🔁 dentro de cada ejercicio y vale para Ataques, Intervalos y Saltos.
-  const REPLAY_OPTS = [1, 3, 6, 0];
+  const REPLAY_OPTS = [1, 3, 6, 12, 18, 0];
   if (S.replay == null) { S.replay = 6; saveS(); }
   const replayNow = fails => S.replay > 0 && fails > 0 && fails % S.replay === 0;
   function paintReplay() {
@@ -3487,29 +3502,53 @@
     [KEY_SC, KEY_H, KEY_C, KEY_ST, KEY_L, KEY_P, 'notasLargas.stats', KEY_TM].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     location.reload();
   });
-  const EX_NAMES = { note: 'Ataques', iv: 'Intervalos', jump: 'Saltos' };
+  const EX_NAMES = { notas: 'Notas largas', messa: 'Messa di voce', bend: 'Bends', note: 'Ataques', iv: 'Intervalos', jump: 'Saltos', flex: 'Flexibilidad' };
+  // puntos ganados con cada ejercicio (notas largas no los llevaba aparte: salen de los puntos por día)
+  function exPts(ex) {
+    if (ex !== 'notas') return (P.ex || {})[ex] || 0;
+    return Object.values(P.dayCat || {}).reduce((t, dc) => t + (dc.notas || 0), 0) - (P.notasWiped || 0);
+  }
   function renderExWipe() {
     document.querySelectorAll('.exwipe button').forEach(b => {
-      const n = (P.ex || {})[b.dataset.ex] || 0;
-      b.innerHTML = `<span>🗑 Borrar ${EX_NAMES[b.dataset.ex]}</span><small>${n ? '−' + fmtK(n) + ' pts' : 'sin puntos'}</small>`;
+      const n = Math.max(0, Math.round(exPts(b.dataset.ex)));
+      b.innerHTML = `<span>🗑 ${EX_NAMES[b.dataset.ex]}</span><small>${n ? '−' + fmtK(n) + ' pts' : 'sin puntos'}</small>`;
     });
   }
   document.querySelectorAll('.exwipe button').forEach(b => b.addEventListener('click', () => {
-    const ex = b.dataset.ex, name = EX_NAMES[ex], pts = Math.min(P.total, (P.ex || {})[ex] || 0);
-    if (!confirm(`¿Borrar todo el historial de ${name}? Se pierde el avance de las rondas${ex === 'jump' ? ' y los récords de tiempo' : ''} y se restan ${pts} puntos. No se puede deshacer.`)) return;
-    if (ex === 'jump') {
+    const ex = b.dataset.ex, name = EX_NAMES[ex], pts = Math.max(0, Math.min(P.total, Math.round(exPts(ex))));
+    if (!confirm(`¿Empezar ${name} de cero? Se borra su avance (etapas, series, récords y medallas) y se restan ${fmtK(pts)} puntos del total. Los logros del mural se mantienen. No se puede deshacer.`)) return;
+    const strip = pre => { for (const day of Object.values(X.d || {})) for (const k of Object.keys(day)) if (k.startsWith(pre)) delete day[k]; };
+    if (ex === 'notas') {
+      for (const o of [scores, session, history]) for (const k of Object.keys(o)) delete o[k];
+      saveScores(); saveHistory();
+      P.best = {}; P.notes = {}; P.medals = {};
+      for (const day of Object.values(X.d || {})) delete day.notas;
+    } else if (ex === 'jump') {
       P.jumpReps = {}; P.ladders = {};
       for (const k of Object.keys(ladderBest)) delete ladderBest[k];
       store(KEY_L, ladderBest);
-    } else {
+      strip('jump|');
+    } else if (ex === 'note' || ex === 'iv') {
       for (const k of Object.keys(P.attacks)) if (k.startsWith('iv') === (ex === 'iv')) delete P.attacks[k];
       for (const k of Object.keys(P.attackCycle || {})) if (k.startsWith(ex + '|')) delete P.attackCycle[k];
+      strip(ex + '|');
+      if (ex === 'iv') for (const day of Object.values(X.d || {})) { delete day.ivmax; delete day.ivbig; }
+    } else if (ex === 'flex') {
+      P.flex = {}; S.flex.pos = 0; saveS();
+    } else if (ex === 'messa') {
+      REC.messa = {}; store(KEY_REC, REC);
     }
+    store(KEY_X, X);
+    // la rutina vuelve a calcular la meta de ese ejercicio desde cero
+    for (const h of Object.values(RT.hist)) delete h[ex];
+    delete RT.G[ex]; delete RT.miss[ex]; delete RT.up[ex]; saveRT();
     P.total -= pts;
-    if (P.ex) P.ex[ex] = 0;
+    if (!P.ex) P.ex = {};
+    if (ex === 'notas') P.notasWiped = (P.notasWiped || 0) + pts; else P.ex[ex] = 0;
     savePoints();
-    renderLevel(); renderLadder(); renderAttack(); renderExWipe();
-    toast(`🗑 Historial de ${name} borrado${pts ? ' · −' + pts + ' puntos' : ''}`);
+    renderLevel(); renderLadder(); renderAttack(); renderFlex(); renderXCard('messa'); renderXCard('bend'); renderScores(); renderChart(); renderExWipe();
+    if (homeReady) renderPractice();
+    toast(`🗑 ${name} empieza de cero${pts ? ' · −' + fmtK(pts) + ' puntos' : ''}`);
   }));
   $('openSettings').addEventListener('click', renderExWipe);
   $('testPip').addEventListener('click', () => playPip(track ? track.midi : 67)); // Sol4 real
@@ -4431,7 +4470,7 @@
       ['saltos', '🦘', 'Saltos y Flexibilidad', () => (S.jRef && S.fxRef ? 'Con referencia' : S.jRef ? 'Referencia solo en Saltos' : S.fxRef ? 'Referencia solo en Flexibilidad' : 'Sin referencia') + (S.jHit || S.fxHit ? ' · bip en cada nota' : '')],
       ['messa', '📈', 'Messa di voce', () => S.msRef ? 'Con nota de referencia' : 'Sin nota de referencia'],
       ['bends', '〽', 'Bends', () => ({ one: 'Un bip al empezar', three: 'Centro, abajo, centro', none: 'Sin referencia' })[S.bdRef] + ' · ' + ({ short: 'bip corto al afinar', normal: 'bip al afinar', off: 'sin bip al afinar' })[S.bdTune] + ({ off: '', down: ' · bip abajo', both: ' · bip abajo y al volver' })[S.bdHit]]]],
-    ['Datos', [['datos', '🗑', 'Borrar datos', () => 'Un ejercicio o todo el historial']]]
+    ['Datos', [['datos', '🗑', 'Borrar datos', () => 'Empezar un ejercicio de cero o todo el historial']]]
   ];
   let setCat = null;
   function renderSetMain() {
