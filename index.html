@@ -369,8 +369,8 @@
   .duel { margin-top:10px; font-size:14px; color:var(--muted); text-align:center; }
   .duel b { color:var(--text); }
   .how { margin-top:10px; font-size:13px; color:var(--muted); line-height:1.7; }
-  .how summary { cursor:pointer; text-align:center; text-decoration:underline; list-style:none; }
-  .how summary::-webkit-details-marker { display:none; }
+  .how { display:flex; align-items:center; justify-content:center; gap:6px; }
+  .how .ibtn { margin:0; }
   #ptsLine { display:flex; justify-content:space-between; font-size:13px; margin-top:6px; color:var(--muted); }
   #ptsLine b { color:#d97706; font-variant-numeric:tabular-nums; }
   [data-theme="dark"] #ptsLine b { color:#fbbf24; }
@@ -410,19 +410,6 @@
   .pnd { font-size:12px; color:var(--ok); font-weight:700; text-align:right; }
   .med { font-size:16px; }
 
-  .podium { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end; margin-bottom:14px; }
-  .step { text-align:center; }
-  .step .stars { color:#f59e0b; font-size:18px; letter-spacing:1px; min-height:22px; }
-  .step .nm { font-size:22px; font-weight:800; margin:2px 0; }
-  .step .tm { font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
-  .step .base { margin-top:6px; border-radius:10px 10px 4px 4px; background:var(--track);
-    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; color:var(--muted); }
-  .step.p1 .base { height:74px; background:#fbbf24; color:#5b3a00; }
-  .step.p2 .base { height:54px; background:#cbd5e1; color:#334155; }
-  .step.p3 .base { height:40px; background:#d6a77a; color:#4a2c12; }
-  .step.none .nm, .step.none .tm { opacity:.35; }
-  td.pos { color:var(--muted); white-space:nowrap; }
-  td.pos .st { color:#f59e0b; font-size:12px; }
   .link { background:none; border:0; color:var(--muted); font-size:13px; text-decoration:underline; cursor:pointer; }
   table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums; }
   th { text-align:left; font-size:12px; color:var(--muted); font-weight:600; padding:6px 4px; border-bottom:1px solid var(--line); }
@@ -580,6 +567,10 @@
   .rd-ic { font-size:44px; line-height:1; }
   .rd-pts { font-size:46px; font-weight:800; color:var(--gold); margin:10px 0 0; line-height:1.1; }
   .rutdone .gbtn { margin-top:18px; width:100%; }
+  .lvlpick { display:flex; flex-direction:column; gap:8px; max-width:340px; }
+  .lvlpick .sopt { width:100%; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; padding:10px 14px; }
+  .lvlpick .sopt b { font-size:16px; }
+  .lvlpick .sopt small { margin-left:0; }
   .setlist { padding:4px 14px; margin:0; }
   .setrow { display:flex; align-items:center; gap:12px; width:100%; min-height:58px; padding:8px 0; border:0; border-bottom:1px solid var(--line); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
   .setrow:last-child { border-bottom:0; }
@@ -622,7 +613,9 @@
     color:var(--text); font:inherit; font-size:15px; text-align:left; cursor:pointer; }
   .sopt small { color:var(--muted); font-size:12px; margin-left:auto; }
   /* editor de rutinas */
-  .edname { font-size:18px; font-weight:700; }
+  .edname { width:100%; font:inherit; font-size:18px; font-weight:700; padding:10px 12px; border-radius:12px;
+    border:1px solid var(--line); background:var(--bg); color:var(--text); }
+  .edname:focus { outline:2px solid var(--gold); outline-offset:1px; }
   .edstep { display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:16px; background:var(--card); border:1.5px solid var(--line); }
   .edstep.flash { animation:fiBlink 1s 4; }
   @keyframes fiBlink { 50% { border-color:var(--gold); box-shadow:0 0 0 5px color-mix(in srgb, var(--gold) 45%, transparent); } }
@@ -669,6 +662,45 @@
   .mcat .mh b { font-size:16px; }
   #mural { display:flex; flex-direction:column; gap:12px; }
   #toast { z-index:25; }
+  /* pantallas bajas (iPhone SE, 8): todo el ejercicio entra sin desplazarse */
+  @media (max-height: 740px) {
+    #jumpView, #atkView, #exView { padding-top:calc(var(--top) + 4px); padding-bottom:calc(env(safe-area-inset-bottom) + 10px); }
+    .ring { width:min(50vw, 27vh, 250px) !important; margin-top:2px; }
+    .jtop .btn2 { padding:6px 12px; }
+    .xm .scale { display:none; }
+    /* los botones de abajo, en una sola fila */
+    #jListen, #jReplay, #jSkip, #aListen, #aReplay, #aSkip, #xListen, #xReplay, #xSkip {
+      display:inline-block !important; width:auto !important; max-width:none !important; margin:8px 3px 0 !important; padding:7px 10px !important; font-size:13px !important; }
+    .jnote { font-size:clamp(52px, 17vw, 84px); }
+    #jPlay > .muted:first-child, #xTop { margin-top:2px !important; }
+    .xm .meter { margin:6px 6px 2px; }
+    .xcents { font-size:15px; margin-top:2px; min-height:18px; }
+    .xstatus { font-size:17px; padding:6px 14px; margin-top:2px; }
+    .jstat { margin-top:4px; }
+    .jnext { margin-top:8px; font-size:15px; }
+    .jnextnote { margin-top:4px; padding:2px 18px; font-size:clamp(28px, 9vw, 38px); border-width:2px; }
+    .jdots { margin-top:10px; }
+    .jtime { margin-top:6px; }
+    #jListen, #xListen { margin-top:8px !important; }
+    .btn1 { padding:11px; margin-top:8px; }
+    .rpl { margin-top:6px; }
+    .xskip { margin-top:14px !important; padding:8px 18px; }
+    .bgauge { margin:14px 6px 22px; }
+    .autonext { margin-top:10px; }
+    #aEnd > div:first-child, #jEnd > div:first-child { font-size:48px !important; margin-top:16px !important; }
+    #xEndIcon { font-size:44px !important; margin-top:8px !important; }
+  }
+  @media (max-height: 600px) {
+    .ring { width:min(44vw, 25vh) !important; }
+    .jnote { font-size:clamp(44px, 14vw, 64px); }
+    .jtop { font-size:13px; }
+    /* cents y estado en una sola línea; el botón de repetir sonido queda en Configuración */
+    .xm { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; column-gap:10px; }
+    .xm .meter { width:calc(100% - 12px); }
+    .xcents { margin-top:4px; }
+    #jReplay, #aReplay, #xReplay { display:none !important; }
+    .jnext { margin-top:6px; font-size:14px; }
+  }
 </style>
 </head>
 <body>
@@ -740,7 +772,7 @@
 
     <div class="hold">
       <div class="pbar"><div id="pfill"></div></div>
-      <div class="row"><span id="holdLabel">Tocar una nota larga</span><span id="timer">0.0 s</span></div>
+      <div class="row"><span id="holdLabel">Tocar una nota larga</span><span id="timer">0,0 s</span></div>
       <div class="race" id="race">
         <div class="rbar"><div id="rfill"></div><div id="ghost"></div><div id="mticks"></div></div>
         <div id="raceInfo"></div>
@@ -758,11 +790,6 @@
     <div class="cbody" id="challenge"></div>
   </div>
 
-  <div class="card" data-card="puntajes">
-    <h2><button class="htoggle">Puntajes <span class="chev">▾</span></button><button class="link hextra" id="clearScores">Borrar</button></h2>
-    <div class="sum" id="sum-puntajes"></div>
-    <div class="cbody"><div id="podium"></div><div id="scores"></div></div>
-  </div>
   <div class="card" data-card="escalera">
     <h2><button class="htoggle">🦘 Saltos <span class="chev">▾</span></button><button class="ibtn" data-info="saltos" aria-label="Más información">i</button></h2>
     <div class="cbody" id="ladder"></div>
@@ -907,6 +934,17 @@
     <div id="rutDlgB"></div>
     <button class="gbtn" id="rutDlgMore">Seguir practicando ›</button>
     <button class="lbtn" id="rutDlgX" style="margin-top:6px">Terminar por hoy</button>
+  </div>
+</dialog>
+
+<dialog id="lvlDlg">
+  <div class="dlg rutdone lvlpick">
+    <div class="rd-ic">🎺</div>
+    <h3>¿Desde qué nivel empezar?</h3>
+    <button class="sopt" data-lv="facil"><b>🌱 Principiante</b><small>registro medio, saltos cortos</small></button>
+    <button class="sopt" data-lv="medio"><b>🎺 Intermedio</b><small>hasta Mi5, saltos de octava</small></button>
+    <button class="sopt" data-lv="dificil"><b>🔥 Avanzado</b><small>hasta Do6, saltos grandes</small></button>
+    <div class="muted" style="margin-top:12px">Se puede cambiar después en ⚙ Práctica.</div>
   </div>
 </dialog>
 
@@ -1106,6 +1144,15 @@
 
   <section class="setcat card" data-cat="practica" hidden>
     <div class="set">
+      <div class="top"><span>Dificultad de todos los ejercicios</span></div>
+      <div class="seg" id="allLvl">
+        <button data-v="facil">Fácil</button>
+        <button data-v="medio">Intermedio</button>
+        <button data-v="dificil">Difícil</button>
+      </div>
+      <small>Pone la misma dificultad en todos los ejercicios de una vez. Después se puede cambiar cada uno por separado en su pantalla.</small>
+    </div>
+    <div class="set">
       <div class="top"><span>Pasar solo al siguiente</span></div>
       <div class="seg" data-opt="autoRest">
         <button data-v="0">No</button>
@@ -1204,7 +1251,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-14c';
+  const APP_VERSION = '2026-12-14d';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1358,12 +1405,13 @@
   const noteOct = m => Math.floor(m / 12) - 1;
   const written = m => m + INSTR[S.instr].shift;
   const fullName = m => noteName(m) + noteOct(m);
-  const fmt = ms => (ms / 1000).toFixed(1) + ' s';
+  const fmt = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
   const midiToFreq = m => S.a4 * Math.pow(2, (m - 69) / 12);
   const threshold = () => Math.pow(10, -1 - S.sens * 0.2); // RMS mínimo
 
   // ---------- Estado de audio ----------
-  let ctx = null, stream = null, analyser = null, buf = null, outGain = null;
+  let ctx = null, stream = null, analyser = null, buf = null, pbuf = null, outGain = null;
+  const PITCH_N = 1024;   // muestras para detectar el tono (el nivel de la messa usa las 2048)
   let running = false, rafId = 0, wakeLock = null;
   let muteUntil = 0;           // ignora el micrófono mientras suena el pip
   let hist = [];               // últimas frecuencias (mediana)
@@ -1596,7 +1644,6 @@
               prevBest, beat: false, medalIdx: 0, ladderDone: false,
               pts: 0 };
     $('ptsNote').textContent = '+0'; $('ptsMult').innerHTML = '';
-    renderScores();
   }
 
   let lastNote = null; // última nota hecha, se muestra unos segundos en lugar de "Tocá una nota larga"
@@ -1634,7 +1681,6 @@
     track = null;
     savePoints();
     renderLevel();
-    renderScores();
     renderChart();
   }
 
@@ -1650,8 +1696,8 @@
   // Un día "practicado" = sumaste puntos (cualquier ejercicio) o guardaste una nota de 5 s.
   // Resta un % de lo que cuesta tu nivel actual, así pesa igual en cualquier nivel, y SÍ te puede bajar de nivel.
   const DECAY = [0.03, 0.06, 0.10, 0.15, 0.20]; // 1, 2, 3, 4, 5+ días seguidos sin tocar (% del nivel)
-  const DECAY_MIN = [20, 50, 100, 150, 250];    // nunca menos que esto por día
-  const decayOf = (n, total) => { const i = Math.min(n, DECAY.length) - 1; return Math.max(DECAY_MIN[i], Math.round(levelCost(levelInfo(total).lvl) * DECAY[i])); };
+  // siempre proporcional al nivel (sin mínimos fijos, que castigaban de más a los niveles bajos)
+  const decayOf = (n, total) => { const i = Math.min(n, DECAY.length) - 1; return Math.max(1, Math.round(levelCost(levelInfo(total).lvl) * DECAY[i])); };
   const practiced = d => !!history[d] || (P.byDay[d] || 0) > 0;
   function applyDecay() {
     const yest = addDays(dayStr(), -1);
@@ -1707,9 +1753,7 @@
       `<div class="xlab"><span>Faltan <b>${fmtK(Math.ceil(need - into))}</b> para ${titleOf(lvl + 1) !== titleOf(lvl) ? titleOf(lvl + 1) : 'nivel ' + (lvl + 1)}</span></div>` +
       `<div class="goal">${nextGoal()}</div>` +
       `<div class="duel">${duel}</div>` +
-      `<details class="how"><summary>¿Cómo se suman puntos?</summary>` +
-        `Solo suman los logros <b>nuevos</b>:<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo por encima de la mejor marca +${PTS.perSecond}` +
-        `<br>🥉🥈🥇 Medallas +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (60 s) +${PTS.medals[3]} cada vez que se llega<br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados, según el nivel. Notas: el 85 % del récord en esa nota (4 pts por segundo). Ataques +150/200/250, Intervalos +300/375/450, Saltos +200/275/350 según el nivel<br>🔥 Rachas de 3, 7, 14, 30… días<br>✅ Rutina del día completa: bonus de 20 pts por minuto estimado (de +60 a +400), una vez por día<br>🦘 Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido (5 notas con ataque +500, 5 notas ligadas de 2 s +700); cada vez que se completa un intervalo, la próxima vez trae más saltos; +25 si mejora el tiempo<br>🌀 Flexibilidad: 40 por nota de la serie (+300 al recorrer las 7 posiciones)<br>📈 Messa di voce +150/250/350 según el nivel, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)<br>〽 Bends +150/250/350 según el nivel<br>⚡ Ataques, según la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+50 si es nota nueva)<br>🎵 Intervalos vale el triple: 2 seguidos +90, 3 +180, 4 +300, 5 +450, 6 +630, 7 +840, 8 +1080 (+150 si es intervalo nuevo)<br>📏 Y cuanto más grande el intervalo, más vale: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, 6ta mayor ×3, octava ×3,75, 10ma mayor ×4,75<br>✔ Cada repetición afinada ya suma: ataque +10, intervalo +30, nota de un salto +20 (Intermedio y Difícil un poco más)<br>Intermedio suma +50 y Difícil +100 (en Intervalos +150 y +300)<br><br>😴 Días seguidos sin practicar restan un % del nivel: 3 %, 6 %, 10 %, 15 % y 20 % por día desde el 5to. <b>Se puede bajar de nivel</b>.</details>`;
+      `<div class="how">¿Cómo se suman puntos? <button class="ibtn" data-info="puntos" aria-label="Más información">i</button></div>`;
     renderHeadLvl();
   }
 
@@ -1813,7 +1857,7 @@
         : running ? 'Tocar una nota larga' : 'Listo para practicar';
       $('holdLabel').classList.remove('locked');
       $('holdLabel').classList.toggle('last', !!showLast);
-      $('timer').textContent = showLast ? fmt(lastNote.dur) : '0.0 s';
+      $('timer').textContent = showLast ? fmt(lastNote.dur) : '0,0 s';
       $('timer').classList.toggle('last', !!showLast);
       $('race').classList.remove('on');
       if (chalMode) renderChalBanner(0);
@@ -1881,7 +1925,7 @@
     $('note').textContent = noteName(w);
     $('octave').textContent = noteOct(w);
     $('concert').textContent = INSTR[S.instr].shift ? 'Suena ' + fullName(midi) + ' real' : '';
-    $('freq').textContent = f.toFixed(1) + ' Hz';
+    $('freq').textContent = f.toFixed(1).replace('.', ',') + ' Hz';
 
     dispCents = (dispMidi === midi && dispCents !== null) ? dispCents * 0.55 + cents * 0.45 : cents;
     dispMidi = midi;
@@ -1914,45 +1958,24 @@
     dispCents = null; dispMidi = null;
   }
 
-  const STARS = ['★★★', '★★', '★'];
-  function renderScores() {
-    // ranking: la nota sostenida más tiempo va primero
-    const keys = Object.keys(scores).map(Number).filter(k => scores[k].best > 0)
-      .sort((a, b) => scores[b].best - scores[a].best);
-    $('sum-puntajes').innerHTML = keys.length
-      ? `<div class="s1">${medalFor(scores[keys[0]].best) ? medalFor(scores[keys[0]].best).icon + ' ' : ''}${fullName(written(keys[0]))}</div><div class="s2">${fmt(scores[keys[0]].best)} · ${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}</div>`
-      : `<div class="s1">—</div><div class="s2">Sin notas todavía</div>`;
-    if (!keys.length) {
-      $('podium').innerHTML = '';
-      $('scores').innerHTML = '<div class="empty">Todavía no hay notas largas registradas.</div>';
-      return;
-    }
-    // podio: 2° | 1° | 3°
-    let p = '<div class="podium">';
-    for (const i of [1, 0, 2]) {
-      const k = keys[i];
-      p += `<div class="step p${i + 1}${k === undefined ? ' none' : ''}">` +
-           `<div class="stars">${k === undefined ? '' : STARS[i]}</div>` +
-           `<div class="nm">${k === undefined ? '—' : fullName(written(k)) + (medalFor(scores[k].best) ? ' ' + medalFor(scores[k].best).icon : '')}</div>` +
-           `<div class="tm">${k === undefined ? '' : fmt(scores[k].best)}</div>` +
-           `<div class="base">${i + 1}°</div></div>`;
-    }
-    $('podium').innerHTML = p + '</div>';
-
-    let h = '<table><thead><tr><th>#</th><th>Nota</th><th>Récord</th><th></th><th>Hoy</th></tr></thead><tbody>';
-    keys.slice(0, 10).forEach((k, i) => {   // solo las 10 mejores
-      const sc = scores[k];
-      const cur = track && track.midi === k ? ' class="cur"' : '';
-      const st = i < 3 ? ` <span class="st">${STARS[i]}</span>` : '';
-      const md = medalFor(sc.best);
-      h += `<tr${cur}><td class="pos">${i + 1}°${st}</td><td>${fullName(written(k))}</td><td>${fmt(sc.best)}</td>` +
-           `<td class="med">${md ? md.icon : ''}</td><td>${session[k] ? fmt(session[k]) : '—'}</td></tr>`;
-    });
-    $('scores').innerHTML = h + '</tbody></table>';
-  }
 
   // ---------- ⓘ Explicaciones (popup) ----------
   const INFO = {
+    puntos: () => ['¿Cómo se suman puntos?',
+      `<p><b>🎺 Notas largas</b> (solo suman los logros nuevos)<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo por encima de la mejor marca +${PTS.perSecond}` +
+      `<br>🥉🥈🥇 Medallas a los ${MEDALS.slice(0, 3).map(m => m.ms / 1000).join(', ')} s: +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (${MEDALS[3].ms / 1000} s) +${PTS.medals[3]} cada vez que se llega</p>` +
+      `<p><b>⚡ Ataques y 🎵 Intervalos</b><br>Cada repetición afinada: ataque +${PTS.rep.facil}, intervalo +${PTS.rep.facil * PTS.ivMult} (Intermedio y Difícil un poco más)` +
+      `<br>Ataques, al completar la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+${PTS.attackNew} la primera vez)` +
+      `<br>Intervalos vale el triple: 2 seguidos +90, 3 +180 … 8 +1080 (+${PTS.attackNew * PTS.ivMult} la primera vez), y cuanto más grande el intervalo, más: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, octava ×3,75, 10ma mayor ×4,75` +
+      `<br>Intermedio +${PTS.attackBonus.medio} y Difícil +${PTS.attackBonus.dificil} por racha (en Intervalos el triple)</p>` +
+      `<p><b>🦘 Saltos y 🌀 Flexibilidad</b><br>Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido; +${PTS.ladderBest} si mejora el mejor tiempo de esa serie` +
+      `<br>Flexibilidad: 40 por nota de la serie, +300 al recorrer las 7 posiciones (Intermedio +${PTS.attackBonus.medio}, Difícil +${PTS.attackBonus.dificil})</p>` +
+      `<p><b>📈 Messa di voce y 〽 Bends</b><br>Messa: +150 / 250 / 350 según la dificultad, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)` +
+      `<br>Bends: +150 / 250 / 350 según la dificultad, más +${PTS.rep.facil * 3} / ${PTS.rep.medio * 3} / ${PTS.rep.dificil * 3} por cada bend que vuelve afinado</p>` +
+      `<p><b>📅 Cada día</b><br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados. Notas: ${PTS.chalPerSec} pts por segundo de la meta; Ataques +150 / 200 / 250, Intervalos +300 / 375 / 450, Saltos +200 / 275 / 350` +
+      `<br>✅ Rutina del día completa: 20 pts por minuto estimado (de +60 a +400), una vez por día` +
+      `<br>🔥 Rachas de ${STREAK_MILESTONES.map(m => m[0]).join(', ')} días: de +${STREAK_MILESTONES[0][1]} a +${STREAK_MILESTONES[STREAK_MILESTONES.length - 1][1]}</p>` +
+      `<p><b>😴 Días sin practicar</b><br>Cada día seguido sin tocar resta una parte de lo que cuesta el nivel actual: 3 %, 6 %, 10 %, 15 % y 20 % desde el 5to día. Se puede bajar de nivel; se recupera practicando.</p>`],
     puntajes: () => ['🎺 Notas largas', `<p>Sostener una nota afinada el mayor tiempo posible.</p><p>Medallas por duración: 🥉 18 s · 🥈 30 s · 🥇 42 s · 💎 60 s.</p>`],
     saltos: () => ['🦘 Saltos', `<p>Suena una serie y hay que repetirla.</p>` +
       `<p><b>Ligado:</b> sin cortar el aire, de nota a nota con los labios. Llegar afinado y sostener un poco cada una.</p>` +
@@ -2030,9 +2053,12 @@
   function chalNota(d) {
     // una nota que ya sostuviste 10 s o más, al 85 % de tu récord en ella
     let pool = Object.keys(scores).map(Number).filter(k => scores[k].best >= CHAL_START).sort((a, b) => a - b);
-    if (!pool.length) {
-      const sh = INSTR[S.instr].shift;
-      pool = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76].map(w => w - sh);
+    if (!pool.length) {   // todavía ninguna de 10 s: las que ya sonaron firmes, o el registro cómodo según el nivel
+      pool = Object.keys(scores).map(Number).filter(k => scores[k].best >= NEW_NOTE_MS).sort((a, b) => a - b);
+      if (!pool.length) {
+        const sh = INSTR[S.instr].shift, lv = S.atk.lvl;
+        pool = (lv === 'dificil' ? [60, 62, 64, 65, 67, 69, 71, 72, 74, 76] : lv === 'medio' ? [60, 62, 64, 65, 67, 69, 71, 72] : [60, 62, 64, 65, 67]).map(w => w - sh);
+      }
     }
     const midi = pool[hashStr(d) % pool.length];
     const rec = scores[midi] ? scores[midi].best : 0;
@@ -2128,7 +2154,7 @@
     if (!chalMode) { b.classList.remove('on'); return; }
     const c = todayChallenge();
     b.classList.add('on');
-    $('chalText').textContent = `🎯 Sostener ${fullName(written(c.midi))} · ${(held / 1000).toFixed(1)} / ${(c.target / 1000).toFixed(1)} s`;
+    $('chalText').textContent = `🎯 Sostener ${fullName(written(c.midi))} · ${(held / 1000).toFixed(1).replace('.', ',')} / ${(c.target / 1000).toFixed(1).replace('.', ',')} s`;
   }
   $('chalExit').onclick = () => { chalMode = false; renderChallenge(); };
   $('chalChip').onclick = startChallenge;
@@ -2181,7 +2207,7 @@
   const isR = v => v === 'rnd';
   const SECS_LIST = [1, 2, 3, 4, 5, 6], REPS_LIST = [2, 4, 6, 8, 10];
   let jumpEnd = null, jumpAvoid = null;
-  const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s'; };
+  const fmtLong = ms => { const s = ms / 1000; const m = Math.floor(s / 60); return (m ? m + ':' + (s - m * 60).toFixed(1).padStart(4, '0') : s.toFixed(1) + ' s').replace('.', ','); };
   // mejor tiempo: solo se compara con series iguales (mismo modo, articulación, intervalo y cantidad de notas)
   const ladderKey = () => { const J = S.jumps, q = jumpSeq || [], two = jumpMode === 'two';
     return `saltos|${J.lvl}|${jumpMode}|${J.art === 'lig' ? 'L' + jumpSecs : 'atk'}|${two && q.length > 1 ? Math.abs(q[1] - q[0]) : 'serie'}|n${q.length}`; };
@@ -2190,17 +2216,19 @@
   function genJumps() {
     const J = S.jumps, LV = JUMP_LV[J.lvl], pre = jPre(J.art);
     // intervalo: entre los menos practicados de la dificultad (así van saliendo todos)
-    const pickIv = () => {
+    // small: entre esos, uno de los dos más chicos (en dos notas: los saltos van creciendo de a poco)
+    const pickIv = small => {
       if (!isR(J.iv)) return Number(J.iv);
       let ivs = LV.ivs.filter(d => `${pre}|${J.lvl}|${d}` !== jumpAvoid);   // al cambiar, otro intervalo
       if (!ivs.length) ivs = LV.ivs;
       const m = Math.min(...ivs.map(d => repsOf(`${pre}|${J.lvl}|${d}`)));
-      return rnd(ivs.filter(d => repsOf(`${pre}|${J.lvl}|${d}`) === m));
+      const pool = ivs.filter(d => repsOf(`${pre}|${J.lvl}|${d}`) === m).sort((a, b) => a - b);
+      return rnd(small ? pool.slice(0, 2) : pool);
     };
     jumpSecs = J.art !== 'lig' ? 0 : isR(J.secs) ? rnd(LV.secs) : J.secs;   // con ataque no se sostiene
     jumpMode = isR(J.mode) ? rnd(LV.modes) : J.mode;
     if (jumpMode === 'two') {
-      const iv = pickIv();
+      const iv = pickIv(true);
       jumpPat = `${pre}|${J.lvl}|${iv}`;
       // cada vez que completás este intervalo, la próxima vez trae 2 saltos más (hasta 10)
       const reps = isR(J.reps) ? Math.min(10, LV.reps[0] + 2 * repsOf(jumpPat)) : J.reps;
@@ -2384,7 +2412,7 @@
     ladder = null;
     $('jumpView').classList.remove('on');
     renderLadder(); renderFlex(); renderTuneMap();
-    if (!fx) setTimeout(() => maybeInsight(jumpsToday ? 0.3 : 0.08, 'jump'), 700);
+    setTimeout(() => maybeInsight(fx ? 0.2 : jumpsToday ? 0.3 : 0.08, fx ? 'flex' : 'jump'), 700);
   }
   const centsTo = (f, m) => (69 + 12 * Math.log2(f / S.a4) - m) * 100;
 
@@ -2520,11 +2548,12 @@
     const key = (listen ? 'l' : 'p') + i + '|' + L.tries;
     if (L.shownIdx !== key) {
       L.shownIdx = key;
-      $('jCount').textContent = (L.kind === 'flex' ? '🌀 ' : '') + (listen ? (L.kind === 'flex' ? '🔊 Nota de inicio' : `🔊 Escuchar · ${n} notas`) : `Nota ${i + 1} de ${n}`) + (L.tries > 1 ? ` · intento ${L.tries}` : '');
+      // Saltos: desde el principio se ve si la serie va ligada o con ataque
+      $('jCount').textContent = (L.kind === 'flex' ? '🌀 ' : L.art === 'lig' ? '〰 Ligado · ' : '👅 Con ataque · ') + (listen ? (L.kind === 'flex' ? '🔊 Nota de inicio' : `🔊 Escuchar · ${n} notas`) : `Nota ${i + 1} de ${n}`) + (L.tries > 1 ? ` · intento ${L.tries}` : '');
       $('jNote').innerHTML = `${noteName(w)}<small>${noteOct(w)}</small>`;
       const jn = $('jNote'); jn.classList.remove('pop'); void jn.offsetWidth; jn.classList.add('pop');
       if (listen) {
-        $('jNextLbl').textContent = L.kind === 'flex' ? 'Se arranca desde esta nota' : 'Escuchar la serie y después repetirla';
+        $('jNextLbl').textContent = L.kind === 'flex' ? 'Se arranca desde esta nota' : `Escuchar y repetir, ${L.art === 'lig' ? 'sin cortar el aire' : 'cortando entre notas'}`;
         $('jNext').style.visibility = 'hidden';
       } else if (i + 1 < n) {
         const d = L.seq[i + 1] - w;
@@ -2549,13 +2578,13 @@
     else if (L.fail && i === 0 && (L.phase === 'quiet' || L.phase === 'ready')) {
       st.textContent = '✗ ' + L.fail[0].toUpperCase() + L.fail.slice(1) + ' · de nuevo desde la 1ra'; st.className = 'jstat bad';
     }
-    else if (L.phase === 'hold') { st.textContent = `Sostener · ${(p * secs).toFixed(1)} / ${secs} s`; st.className = 'jstat ok'; }
+    else if (L.phase === 'hold') { st.textContent = `Sostener · ${(p * secs).toFixed(1).replace('.', ',')} / ${secs} s`; st.className = 'jstat ok'; }
     else if (L.phase === 'attack' || L.phase === 'onset') { st.textContent = 'Afinar…'; st.className = 'jstat'; }
     else if (i === 0) { st.textContent = '¡Ahora! Atacar la nota'; st.className = 'jstat'; }
     else if (lig) { st.textContent = 'Ligar a ' + fullName(w) + ' sin cortar'; st.className = 'jstat'; }
     else { st.textContent = (L.phase === 'quiet' ? '✔ Cortar y atacar ' : 'Atacar ') + fullName(w); st.className = 'jstat ok'; }
     const best = ladderBest[L.key];
-    $('jTime').textContent = `Tiempo ${L.start ? fmtLong(now - L.start) : '0.0 s'} · mejor ${best ? fmtLong(best) : '—'}` + (L.repPts ? ` · +${L.repPts} pts` : '');
+    $('jTime').textContent = `Tiempo ${L.start ? fmtLong(now - L.start) : '0,0 s'} · mejor ${best ? fmtLong(best) : '—'}` + (L.repPts ? ` · +${L.repPts} pts` : '');
   }
   function showJumpEnd() {
     const r = jumpEnd;
@@ -2639,13 +2668,27 @@
   const patternsOf = (kind, lvl) => kind === 'iv'
     ? ivCombos(lvl)
     : ATK_LEVELS[lvl].notes.map(w => ({ key: `${lvl}|${w}`, w }));
+  // Intervalos: cada patrón es un intervalo con su dirección (la nota de partida se sortea cada vez dentro del registro).
+  // Así una etapa son 18 a 24 patrones y la barra avanza a buen ritmo.
   function ivCombos(lvl) {
     const LV = IV_LEVELS[lvl], out = [];
-    for (let a = LV.lo; a <= LV.hi; a++) for (const d of LV.ivs.flatMap(x => [x, -x])) {
-      const b = a + d;
-      if (b >= LV.lo && b <= LV.hi) out.push({ key: `iv3|${lvl}|${a}|${d}`, a, d });
+    for (const d of LV.ivs.flatMap(x => [x, -x])) {
+      const starts = [];
+      for (let a = LV.lo; a <= LV.hi; a++) if (a + d >= LV.lo && a + d <= LV.hi) starts.push(a);
+      if (starts.length) out.push({ key: `iv4|${lvl}|${d}`, d, starts });
     }
     return out;
+  }
+  // el avance de antes (por nota de partida) pasa a cada intervalo: se queda con lo más avanzado de cada uno
+  if (!P.iv4) {
+    for (const [k, v] of Object.entries(P.attacks || {})) {
+      const p = k.split('|');
+      if (p[0] !== 'iv3') continue;
+      const nk = `iv4|${p[1]}|${p[3]}`;
+      P.attacks[nk] = Math.max(P.attacks[nk] || 0, v);
+      delete P.attacks[k];
+    }
+    P.iv4 = 1; savePoints();
   }
   const doneOf = key => P.attacks[key] || 0;
   const needOf = key => Math.min(ATK_MAX, startOf(key.startsWith('iv') ? 'iv' : 'note') + doneOf(key));
@@ -2663,13 +2706,18 @@
     const m = Math.min(...ps.map(p => doneOf(p.key)));
     let pool = ps.filter(p => doneOf(p.key) === m);   // los de la ronda actual (también en la de 8)
     if (pool.length > 1) pool = pool.filter(p => p.key !== atk.key);
+    // intervalos: primero los más chicos de la ronda (un principiante no arranca con una 6ta)
+    if (atk.kind === 'iv') { const ds = [...new Set(pool.map(p => Math.abs(p.d)))].sort((a, b) => a - b).slice(0, 2); pool = pool.filter(p => ds.includes(Math.abs(p.d))); }
     const pat = rnd(pool);
     atk.key = pat.key;
     atk.need = needOf(pat.key);
     atk.easy = false;
     if (homeReady) { const k = rtNeed(atk.kind); if (k && k < atk.need) { atk.need = k; atk.easy = true; } }
     if (atk.kind === 'iv') {
-      [atk.w, atk.w2] = [pat.a, pat.a + pat.d];
+      let starts = pat.starts;
+      if (starts.length > 1 && atk.w != null) starts = starts.filter(a => a !== atk.w);   // otra nota de partida que la anterior
+      const a = rnd(starts);
+      [atk.w, atk.w2] = [a, a + pat.d];
       atk.target2 = atk.w2 - sh;
     } else {
       atk.w = pat.w;
@@ -2907,6 +2955,7 @@
     const i = FLEX_POS.indexOf(L.pos), last = i === FLEX_POS.length - 1;
     const pts = 40 * L.notes.length + PTS.attackBonus[L.lvl] + (last ? 300 : 0);
     addPoints(pts, false, 'flex');
+    statDone('flex', L.lvl, now - L.start, L.tries);
     const dd = P.flex[today] || (P.flex[today] = {}), k = L.lvl + '|' + L.pos;
     dd[k] = (dd[k] || 0) + 1; savePoints();
     F.pos = (i + 1) % FLEX_POS.length; saveS();
@@ -3013,6 +3062,8 @@
   }
   function stopEx() {
     cancelAuto();
+    const x0 = xr, did = x0 && (x0.done || x0.repPts);
+    if (x0) setTimeout(() => maybeInsight(did ? 0.3 : 0.08, x0.kind), 700);
     if (xr) (xr.timers || []).forEach(clearTimeout);
     xr = null;
     savePoints(); renderLevel();
@@ -3103,7 +3154,7 @@
     if (ok && homeReady) rtCount('messa');   // en la rutina cuenta solo la messa lograda
     const ad = Math.abs(e.dev), bonus = ok ? (ad <= 15 ? 100 : ad <= 25 ? 50 : 0) : 0, pts = ok ? L.pts + bonus : 0;
     if (pts) { addPoints(pts, false, 'messa'); playFanfare(x.target); }
-    if (ok) recMessa(x.w, e.dev);
+    if (ok) { recMessa(x.w, e.dev); statDone('messa', x.lvl, 0, x.tries); }
     const lines = [ok ? `✔ Creció ${Math.round(e.rise)} dB y volvió a pp`
       : e.rise < L.range ? `Faltó crecer: subió ${Math.max(0, Math.round(e.rise))} dB de ${L.range}`
       : !shape ? (e.peakT <= D * 0.25 ? 'El ff llegó muy pronto: crecer de a poco hasta la mitad' : 'El ff llegó muy tarde: a la mitad ya hay que estar en ff')
@@ -3163,6 +3214,7 @@
     x.done = true;
     if (homeReady) rtCount('bend');
     addPoints(L.pts, false, 'bend'); playFanfare(x.target);
+    statDone('bend', x.lvl, 0, x.tries);
     xShowEnd('〽', `¡${L.reps} bends completos!`,
       `Bajó en promedio ${sgnC(avg(x.mins))} cents (lo más hondo: ${sgnC(Math.min(...x.mins))})` + (x.tries > 1 ? `\n${x.tries} intentos` : '\n¡Al primer intento!'),
       `+${L.pts + x.repPts} puntos`, '', true);
@@ -3187,7 +3239,7 @@
       tint($('exView'), c);
       if (x.samples.length !== x.drawn) { x.drawn = x.samples.length; $('mSvg').innerHTML = messaSvg(x); }
       const D = x.LV.secs * 1000, t = x.phase === 'run' ? Math.min(D, now - x.t0) : 0, q = t / D;
-      $('xInfo').textContent = `${(t / 1000).toFixed(1)} / ${x.LV.secs} s` + (c !== null && x.phase === 'run' ? ` · ${sgnC(c)} cents` : '');
+      $('xInfo').textContent = `${(t / 1000).toFixed(1).replace('.', ',')} / ${x.LV.secs} s` + (c !== null && x.phase === 'run' ? ` · ${sgnC(c)} cents` : '');
       if (x.phase === 'listen') say('🔊 Escuchar…');
       else if (fail) say('✗ ' + x.fail[0].toUpperCase() + x.fail.slice(1) + ' · de nuevo', 'bad');
       else if (x.phase === 'ready' && c !== null) say(Math.abs(c) <= 20 ? '✓ Afinada · ¡empieza!' : Math.abs(c) > 100 ? 'Esa no es: buscar ' + fullName(x.w) : (c > 0 ? '⬇ Bajar ' : '⬆ Subir ') + sgnC(c) + ' cents · empieza al afinar');
@@ -3333,13 +3385,13 @@
     // hoy vs. el promedio de los días que practicaste en los 10 anteriores
     const prev10 = ptsDays.filter(d => d >= addDays(today, -10) && d < today);
     const pAvg = prev10.length ? Math.round(prev10.reduce((t, d) => t + P.byDay[d], 0) / prev10.length) : 0;
-    const pc = pAvg ? Math.round((tTot - pAvg) / pAvg * 100) : null;
+    const pc = pAvg && tTot > 0 ? Math.round((tTot - pAvg) / pAvg * 100) : null;   // antes de practicar hoy no se compara
     $('sum-progreso').innerHTML = ptsDays.length
-      ? `<div class="s1">${fmtK(tTot)} pts hoy</div><div class="s2">` + (pc === null ? 'Puntos de hoy' : `${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)} % vs. el promedio`) + `</div>`
+      ? `<div class="s1">${fmtK(tTot)} pts hoy</div><div class="s2">` + (pc === null ? (tTot ? 'Puntos de hoy' : 'Hoy todavía sin práctica') : `${pc >= 0 ? '▲' : '▼'} ${Math.abs(pc)} % vs. el promedio`) + `</div>`
       : `<div class="s1">—</div><div class="s2">Sin puntos todavía</div>`;
     if (S.collapsed.progreso) return;
     if (!ptsDays.length) {
-      $('chart').innerHTML = '<div class="empty">Cuando practiques vas a ver acá tus puntos de cada día y cómo avanzás en los ejercicios.</div>';
+      $('chart').innerHTML = '<div class="empty">Al practicar, acá aparecen los puntos de cada día y el avance en los ejercicios.</div>';
       return;
     }
     const bestDay = ptsDays.reduce((a, d) => (P.byDay[d] > (P.byDay[a] || 0) ? d : a), ptsDays[0]);
@@ -3404,10 +3456,14 @@
   }
 
   // ---------- Loop ----------
+  // como mucho ~60 análisis por segundo (en pantallas de 90–120 Hz no se analiza cada cuadro: ahorra batería)
+  let lastFrameAt = 0;
   function loop() {
     if (!running) return;
     rafId = requestAnimationFrame(loop);
     const now = performance.now();
+    if (now - lastFrameAt < 12.5) return;
+    lastFrameAt = now;
     analyser.getFloatTimeDomainData(buf);
     if (now < muteUntil) {
       // mientras suena el pip no escuchamos: la nota se considera sostenida
@@ -3417,7 +3473,7 @@
       xFeed(null, now, true);
       tmFeed(null, now);
     } else {
-      const fq = detectPitch(buf, ctx.sampleRate);
+      const fq = detectPitch(pbuf, ctx.sampleRate);   // el tono, con las 1024 muestras más recientes (alcanza y cuesta menos de la mitad)
       handleReading(fq, now);
       attackFeed(fq, now, false);
       jumpFeed(fq, now, false);
@@ -3451,6 +3507,7 @@
     analyser.fftSize = 2048;
     src.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
+    pbuf = buf.subarray(buf.length - PITCH_N);
     running = true; hist = []; track = null;
     $('startBtn').textContent = 'Parar';
     $('startBtn').classList.add('on');
@@ -3541,7 +3598,7 @@
     el.value = S[key];
     el.addEventListener('change', () => { S[key] = num ? Number(el.value) : el.value; saveS(); after && after(); });
   }
-  bindSelect('instr', 'instr', false, () => { renderScores(); renderChallenge(); if (!ladder) renderLadder(); renderChart(); });
+  bindSelect('instr', 'instr', false, () => { renderChallenge(); if (!ladder) renderLadder(); renderChart(); });
   bindSelect('a4', 'a4', true);
   bindSelect('timbre', 'timbre', false);
 
@@ -3658,8 +3715,12 @@
       if (ex === 'iv') for (const day of Object.values(X.d || {})) { delete day.ivmax; delete day.ivbig; }
     } else if (ex === 'flex') {
       P.flex = {}; S.flex.pos = 0; saveS();
+      strip('flex|');
     } else if (ex === 'messa') {
       REC.messa = {}; store(KEY_REC, REC);
+      strip('messa|');
+    } else if (ex === 'bend') {
+      strip('bend|');
     }
     store(KEY_X, X);
     // la rutina vuelve a calcular la meta de ese ejercicio desde cero
@@ -3669,7 +3730,7 @@
     if (!P.ex) P.ex = {};
     if (ex === 'notas') P.notasWiped = (P.notasWiped || 0) + pts; else P.ex[ex] = 0;
     savePoints();
-    renderLevel(); renderLadder(); renderAttack(); renderFlex(); renderXCard('messa'); renderXCard('bend'); renderScores(); renderChart(); renderExWipe();
+    renderLevel(); renderLadder(); renderAttack(); renderFlex(); renderXCard('messa'); renderXCard('bend'); renderChart(); renderExWipe();
     if (homeReady) renderPractice();
     toast(`🗑 ${name} empieza de cero${pts ? ' · −' + fmtK(pts) + ' puntos' : ''}`);
   }));
@@ -3677,11 +3738,6 @@
   $('testPip').addEventListener('click', () => playPip(track ? track.midi : 67, 0, true)); // Sol4 real
 
   $('startBtn').addEventListener('click', () => running ? stop() : start());
-  $('clearScores').addEventListener('click', () => {
-    if (!confirm('¿Borrar todos los puntajes, medallas y el historial del gráfico? (La racha del desafío se mantiene.)')) return;
-    for (const o of [scores, session, history]) for (const k of Object.keys(o)) delete o[k];
-    saveScores(); saveHistory(); renderScores(); renderChart();
-  });
 
   // si la app queda abierta y cambia el día, renueva el desafío
   setInterval(() => { applyDecay(); if (challenge && challenge.date !== dayStr()) renderChallenge(); }, 60000);
@@ -3689,7 +3745,6 @@
   applyTheme();
   initCards();
   saveS();
-  renderScores();
   if (needsMigration) {
     // los puntos viejos (por tiempo) se reemplazan por los logros ya conseguidos
     Object.assign(P, { v: 2, total: 0, byDay: {}, notes: {}, medals: {}, best: {}, streakMax: 0, ladders: {} });
@@ -3852,7 +3907,9 @@
   const dec = v => v.toFixed(1).replace('.', ',');
   const num = n => Math.round(n).toLocaleString('es');
   const fmtMin = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const EXN = { note: ['ataque', 'ataques', '⚡'], iv: ['intervalo', 'intervalos', '🎵'], jump: ['serie de saltos', 'series de saltos', '🦘'] };
+  const EXN = { note: ['ataque', 'ataques', '⚡'], iv: ['intervalo', 'intervalos', '🎵'], jump: ['serie de saltos', 'series de saltos', '🦘'],
+    flex: ['serie de flexibilidad', 'series de flexibilidad', '🌀'], messa: ['messa di voce', 'messas di voce', '📈'], bend: ['serie de bends', 'series de bends', '〽'] };
+  const BY_DONE = k => k === 'jump' || k === 'flex' || k === 'messa' || k === 'bend';   // se cuentan por ejercicio completo, no por acierto
   const HEADS = {
     up: ['Estás mejorando', 'Progreso real', 'Mirá esto', 'Se nota la práctica', 'Dato tuyo', 'Vas para arriba', 'Esto es tuyo', 'Subiendo'],
     mile: ['Logro', 'Hito alcanzado', 'Lo lograste', 'Número redondo', 'Para festejar', 'Desbloqueado'],
@@ -3923,7 +3980,7 @@
           text: pick(['Sumaste una nota a tu registro.', 'Una nota más que suena firme.']) });
     }
     // ---- Ejercicios: más rápido, más afinado, más aciertos, primeras veces ----
-    for (const kind of ['note', 'iv', 'jump']) for (const lvl of Object.keys(LEVELS)) {
+    for (const kind of ['note', 'iv', 'jump', 'flex', 'messa', 'bend']) for (const lvl of Object.keys(LEVELS)) {
       const cat = kind + '|' + lvl, nw = statSum(cat, 0, 6), od = statSum(cat, 14, 45), all = statSum(cat, 0, 400);
       const [s1, pl, ic] = EXN[kind], L = LEVELS[lvl];
       if (all.done >= 1)
@@ -3946,25 +4003,27 @@
             text: pick([`${pl[0].toUpperCase() + pl.slice(1)} ${L}: de ±${dec(a)} a ±${dec(b)} cents.`, `${Math.round((1 - b / a) * 100)} % menos desvío en ${pl}.`]) });
       }
       if (nw.tries >= 15 && od.tries >= 15) {
-        const a = kind === 'jump' ? od.done / od.tries : od.hits / od.tries, b = kind === 'jump' ? nw.done / nw.tries : nw.hits / nw.tries;
+        const a = BY_DONE(kind) ? od.done / od.tries : od.hits / od.tries, b = BY_DONE(kind) ? nw.done / nw.tries : nw.hits / nw.tries;
         if (b - a >= 0.08)
           add({ key: 'ace|' + cat, ex: kind, rar: b - a >= 0.25 ? 'epico' : 'raro', tpl: 'ring', head: pick(HEADS.up), icon: '✅', pct: Math.round(b * 100),
             title: pick(['Más aciertos', 'Fallás menos']),
             text: pick([`${Math.round(b * 10)} de cada 10 ${pl}. Antes, ${Math.round(a * 10)}.`, `${pl[0].toUpperCase() + pl.slice(1)} ${L}: ${Math.round(a * 100)} % → ${Math.round(b * 100)} %.`]) });
       }
       const td = statSum(cat, 0, 0);
-      if (kind === 'jump' && td.first >= 3)
-        add({ key: 'jfirst|' + cat + '|' + today, ex: kind, rar: 'raro', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(td.first), cap: 'series al primer intento',
-          title: 'Al primer intento', text: `Hoy, ${td.first} series de saltos ${L} sin fallar.` });
+      if (BY_DONE(kind) && td.first >= 3)
+        add({ key: 'jfirst|' + cat + '|' + today, ex: kind, rar: 'raro', tpl: 'big', head: pick(HEADS.day), icon: '🎯', big: String(td.first), cap: kind === 'messa' ? 'messas al primer intento' : 'series al primer intento',
+          title: 'Al primer intento', text: `Hoy, ${td.first} ${pl} ${L} sin fallar.` });
     }
     // ---- Hitos (cada uno sale una sola vez, con el próximo a la vista) ----
-    const tot = { note: 0, iv: 0, jump: 0, notas: 0, notasMs: 0 };
+    const tot = { note: 0, iv: 0, jump: 0, flex: 0, messa: 0, bend: 0, notas: 0, notasMs: 0 };
     for (const t of Object.values(X.d)) for (const [c, s] of Object.entries(t)) {
       if (c !== 'notas' && !c.includes('|')) continue;
       if (c === 'notas') { tot.notas += s.n; tot.notasMs += s.ms; continue; }
       const k = c.split('|')[0];
-      tot[k] += k === 'jump' ? s.done : s.hits;
+      if (k in tot) tot[k] += BY_DONE(k) ? s.done || 0 : s.hits || 0;
     }
+    // Flexibilidad, Messa y Bends ya se contaban antes por otro lado: se toma lo más alto
+    tot.flex = Math.max(tot.flex, exTotal('flex')); tot.messa = Math.max(tot.messa, exTotal('messa')); tot.bend = Math.max(tot.bend, exTotal('bend'));
     const mile = (key, n, steps, f, fmt = num, gap = fmt) => {
       const i = steps.filter(x => n >= x).length - 1;
       if (i < 0) return;
@@ -3978,6 +4037,12 @@
       text: pick([`${num(t)} intervalos afinados.`, `Tu oído suma ${num(t)} intervalos.`]) }));
     mile('jump', tot.jump, [5, 10, 25, 50, 100, 250, 500], t => ({ icon: '🦘', big: num(t), cap: 'series de saltos', title: `${num(t)} series`,
       text: pick([`${num(t)} series de saltos completas.`, `Saltos: ${num(t)} series.`]) }));
+    mile('flex', tot.flex, [5, 10, 25, 50, 100, 250, 500], t => ({ icon: '🌀', big: num(t), cap: 'series de flexibilidad', title: `${num(t)} series`,
+      text: pick([`${num(t)} series de flexibilidad completas.`, `Labios más ágiles: ${num(t)} series.`]) }));
+    mile('messa', tot.messa, [3, 10, 25, 50, 100, 250, 500], t => ({ icon: '📈', big: num(t), cap: 'messas di voce logradas', title: `${num(t)} messas`,
+      text: pick([`${num(t)} messas di voce completas.`, `pp → ff → pp, ${num(t)} veces.`]) }));
+    mile('bend', tot.bend, [5, 10, 25, 50, 100, 250, 500], t => ({ icon: '〽', big: num(t), cap: 'series de bends', title: `${num(t)} series de bends`,
+      text: pick([`${num(t)} series de bends completas.`, `${num(t)} veces bajando y volviendo al centro.`]) }));
     mile('nn', tot.notas, [10, 25, 50, 100, 250, 500, 1000, 2500], t => ({ icon: '🎺', big: num(t), cap: 'notas largas de 5 s o más', title: `${num(t)} notas largas`,
       text: pick([`${num(t)} notas largas sostenidas.`, `Van ${num(t)} notas de 5 s o más.`]) }));
     const hm = t => t >= 60 ? (t % 60 ? dec(t / 60) : t / 60) + ' h' : t + ' min';
@@ -4273,7 +4338,7 @@
   // ex: el ejercicio que acabás de terminar → sus tarjetas tienen más chance de salir
   // inPopup: en el descanso entre series, dentro del ejercicio (todavía menos probable)
   function maybeInsight(prob, ex, inPopup) {
-    if (document.hidden || (!inPopup && (atk || ladder)) || track || chalMode || $('logro').classList.contains('on')) return false;
+    if (document.hidden || (!inPopup && (atk || ladder || xr)) || track || chalMode || $('logro').classList.contains('on')) return false;
     if (X.last && Date.now() - X.last < (inPopup ? 600000 : ex ? 120000 : 180000)) return false;   // no dos pegadas: 3 min (10 min dentro de un ejercicio)
     if (Math.random() > prob) return false;
     let cs = insightCandidates();
@@ -4308,7 +4373,7 @@
       ? `<div class="mchips">` + [['all', 'Todos'], ...CAT.map(g => [g[0], g[1]])].map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-a="lcat" data-id="${k}">${l}</button>`).join('') + `</div>` +
         (groups.map(([g, ix]) => `<div class="card mcat" style="margin:0"><div class="mh"><span class="ib sm" style="--c:${g[2]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${g[3]}"/></svg></span><b>${g[1]}</b></div>` +
           `<div class="mt-grid">${ix.map(tile).join('')}</div></div>`).join('') || `<div class="card empty" style="margin:0">Todavía nada en esta categoría.</div>`)
-      : `<div class="card" style="margin:0"><div class="mt-sum" style="margin:0">Practicá y van a ir apareciendo tus logros acá ✨</div></div>`;
+      : `<div class="card" style="margin:0"><div class="mt-sum" style="margin:0">Los logros van apareciendo acá al practicar ✨</div></div>`;
     el.innerHTML += `<div class="muted" style="text-align:center">Siempre hay más por descubrir…</div>`;
     el.querySelectorAll('.mt[data-i]').forEach(b => b.onclick = () => openCard(W[Number(b.dataset.i)], true));
   }
@@ -4473,7 +4538,11 @@
     const why = n => n === Infinity ? 'todavía sin practicar' : n === 0 ? 'ya practicado hoy' : n === 1 ? 'practicado ayer' : `sin practicar hace ${n} días`;
     const old = a => a.map(e => [e, lastDays(e)]).sort((x, y) => y[1] - x[1])[0];
     const p = old(['note', 'iv']), a = old(['jump', 'flex']), s = old(['messa', 'bend']);
-    return [{ ex: 'notas', why: 'para calentar' }, { ex: p[0], why: why(p[1]) }, { ex: a[0], why: why(a[1]) }, { ex: s[0], why: why(s[1]) }];
+    const out = [{ ex: 'notas', why: 'para calentar' }, { ex: p[0], why: why(p[1]) }, { ex: a[0], why: why(a[1]) }];
+    // principiantes: los primeros días sin Messa ni Bends (primero sonido firme, ataques y saltos cortos)
+    const pdays = Object.keys(P.byDay).filter(d => P.byDay[d] > 0 && d < dayStr()).length;
+    if (pdays >= 3 || S.messa.lvl !== 'facil') out.push({ ex: s[0], why: why(s[1]) });
+    return out;
   }
   function sugToday() {
     const t = dayStr();
@@ -4691,6 +4760,30 @@
     INFO[key] = () => [title, html];
     top.insertAdjacentHTML('beforeend', '<button class="ibtn" data-info="' + key + '" aria-label="Más información">i</button>');
   });
+  // ---- dificultad de todos los ejercicios a la vez (y la primera vez, el nivel para empezar) ----
+  const lvlStates = () => [S.atk, S.ivx, S.jumps, S.flex, S.messa, S.bend];
+  function paintAllLvl() {
+    const ls = lvlStates().map(st => st.lvl), one = ls.every(v => v === ls[0]) ? ls[0] : null;
+    $('allLvl').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === one));
+  }
+  function setAllLevels(v) {
+    lvlStates().forEach(st => { st.lvl = v; }); saveS();
+    jumpSeq = null;
+    if (!atk) renderAttack();
+    if (!ladder) { renderLadder(); renderFlex(); }
+    if (!xr) { renderXCard('messa'); renderXCard('bend'); }
+    paintAllLvl();
+  }
+  $('allLvl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setAllLevels(b.dataset.v); toast('Dificultad: ' + LEVELS[b.dataset.v] + ' en todos los ejercicios'); } });
+  paintAllLvl();
+  $('lvlDlg').addEventListener('click', e => {
+    const b = e.target.closest('[data-lv]'); if (!b) return;
+    setAllLevels(b.dataset.lv);
+    // la sugerida de hoy se vuelve a armar con el nivel elegido (todavía no se practicó nada)
+    if (RT.active === 'sug' && !Object.keys(P.byDay).length) { RT.sug = null; RT.day = null; saveRT(); renderPractice(); }
+    $('lvlDlg').close();
+  });
+  $('lvlDlg').addEventListener('close', () => { S.lvlAsked = 1; saveS(); });
   // el botón 🔁 de los ejercicios también se refleja acá
   ['aReplay', 'jReplay', 'xReplay'].forEach(id => $(id).addEventListener('click', () => {
     document.querySelectorAll('#setScreen [data-opt="replay"] button').forEach(b => b.classList.toggle('sel', Number(b.dataset.v) === S.replay)); }));
@@ -5063,6 +5156,14 @@
     const k = fullName(w), v = Math.round(Math.abs(dev)), o = REC.messa[k];
     if (!o || v < o.v) { REC.messa[k] = { v, d: dayStr() }; store(KEY_REC, REC); }
   }
+  // series completas de Flexibilidad, Messa y Bends en un día (lo más alto entre lo que guardaron la rutina y las estadísticas)
+  function exDayCount(d, ex) {
+    const st = Object.entries(X.d[d] || {}).reduce((t, [c, s]) => t + (c.startsWith(ex + '|') && s ? s.done || 0 : 0), 0);
+    const fl = ex === 'flex' ? Object.values((P.flex || {})[d] || {}).reduce((a, b) => a + b, 0) : 0;
+    return Math.max(st, fl, (RT.hist[d] || {})[ex] || 0);
+  }
+  function exDays(ex) { return [...new Set([...Object.keys(X.d), ...Object.keys(RT.hist), ...(ex === 'flex' ? Object.keys(P.flex || {}) : [])])]; }
+  function exTotal(ex) { return exDays(ex).reduce((t, d) => t + exDayCount(d, ex), 0); }
   function recData() {
     const box = (c, d) => `<span class="ib lg" style="--c:${c}">${SVGI(d)}</span>`;
     const days = Object.keys(X.d).sort();
@@ -5071,6 +5172,8 @@
     const bestDate = k => { const b = scores[k].best; const ds = Object.keys(history).filter(d => history[d][k] >= b - 50).sort(); return ds.length ? dLbl(ds[ds.length - 1]) : ''; };
     const notas = Object.keys(scores).map(Number).filter(k => scores[k].best >= MIN_RECORD).sort((a, b) => scores[b].best - scores[a].best)
       .map(k => ({ lb: fullName(written(k)), d: bestDate(k), v: dec(scores[k].best / 1000) + ' s' }));
+    const exRows = (ex, lbl) => exDays(ex).map(d => [d, exDayCount(d, ex)]).filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 30).map(([d, n]) => ({ lb: dLbl(d), d: '', v: lbl(n) }));
     const ivFirst = {};
     days.forEach(d => { const m = X.d[d].ivmax; if (m && !ivFirst[m]) ivFirst[m] = d; });
     const ivs = Object.keys(ivFirst).map(Number).sort((a, b) => b - a).map(s => ({ lb: ivName(s), d: dLbl(ivFirst[s]), v: '' }));
@@ -5083,8 +5186,12 @@
       { id: 'iv', name: 'Intervalos', what: 'El salto más grande acertado', how: 'Primera nota afinada y llegada afinada a la segunda. Fecha de la primera vez.', empty: 'Todavía no hay intervalos registrados.', box: box(HCOL.iv, HEX.iv.icon), rows: ivs },
       { id: 'jump', name: 'Saltos', what: 'Series completas en un día', how: 'Series de saltos terminadas.', empty: 'Todavía no hay series completas.', box: box(HCOL.jump, HEX.jump.icon),
         rows: perDay(t => sumOf(t, 'jump|', 'done')).slice(0, 30).map(([d, n]) => ({ lb: dLbl(d), d: '', v: n + (n === 1 ? ' serie' : ' series') })) },
+      { id: 'flex', name: 'Flexibilidad', what: 'Series completas en un día', how: 'Series de flexibilidad terminadas.', empty: 'Todavía no hay series de flexibilidad completas.', box: box(HCOL.flex, HEX.flex.icon),
+        rows: exRows('flex', n => n + (n === 1 ? ' serie' : ' series')) },
       { id: 'messa', name: 'Messa di voce', what: 'Afinación más estable, por nota', how: 'En una messa completa, lo máximo que se corrió la afinación. Menos es mejor.', empty: 'Todavía no hay una messa di voce completa.', box: box(HCOL.messa, HEX.messa.icon),
-        rows: Object.entries(REC.messa).sort((a, b) => a[1].v - b[1].v).map(([k, o]) => ({ lb: k, d: dLbl(o.d), v: '±' + o.v + ' cents' })) }
+        rows: Object.entries(REC.messa).sort((a, b) => a[1].v - b[1].v).map(([k, o]) => ({ lb: k, d: dLbl(o.d), v: '±' + o.v + ' cents' })) },
+      { id: 'bend', name: 'Bends', what: 'Series completas en un día', how: 'Series de bends terminadas (bajar y volver al centro sin cortar).', empty: 'Todavía no hay series de bends completas.', box: box(HCOL.bend, HEX.bend.icon),
+        rows: exRows('bend', n => n + (n === 1 ? ' serie' : ' series')) }
     ];
   }
   const recRow = (p, i) => `<div class="recp"><span class="ps${i < 3 ? ' p' + (i + 1) : ''}">${i + 1}°</span><span class="lb">${p.lb}</span><small>${p.d}</small><span class="vv">${p.v}</span></div>`;
@@ -5112,6 +5219,11 @@
   renderHeadLvl();
   setTab(S.tab);
   homeReady = true;
+  // primera vez: elegir desde qué nivel empezar (quien ya tiene datos no lo ve)
+  if (!S.lvlAsked) {
+    if (P.total || Object.keys(scores).length || Object.keys(P.byDay).length) { S.lvlAsked = 1; saveS(); }
+    else setTimeout(() => { const dl = $('lvlDlg'); if (!dl.open && dl.showModal) dl.showModal(); }, 400);
+  }
 
   // expuesto solo para pruebas
   window.__detectPitch = detectPitch;
