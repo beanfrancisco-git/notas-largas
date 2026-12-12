@@ -902,7 +902,8 @@
     <div class="rd-ic">🎉</div>
     <h3>¡Rutina terminada!</h3>
     <div id="rutDlgB"></div>
-    <button class="gbtn" id="rutDlgX">¡Bien!</button>
+    <button class="gbtn" id="rutDlgMore">Seguir practicando ›</button>
+    <button class="lbtn" id="rutDlgX" style="margin-top:6px">Terminar por hoy</button>
   </div>
 </dialog>
 
@@ -1198,7 +1199,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12x';
+  const APP_VERSION = '2026-12-12y';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -4443,14 +4444,19 @@
   // seguidos que pide la rutina en Ataques / Intervalos (0 si no hay un paso pendiente de ese ejercicio abierto)
   function rtNeed(kind) {
     if (exOpen !== kind) return 0;
-    const i = pendingStep(kind);
-    return i >= 0 ? RT.day.k[i] : 0;
+    const i = pendingStep(kind), X = xtOn();
+    return i >= 0 ? RT.day.k[i] : X && X.ex === kind ? X.k : 0;
   }
   let rtTick = 0;
   function rtCount(ex, n = 1, midi) {
     const t = dayStr(), h = RT.hist[t] || (RT.hist[t] = {});
     h[ex] = (h[ex] || 0) + n;
-    const i = pendingStep(ex), D = RT.day;
+    const i = pendingStep(ex), D = RT.day, X = xtOn();
+    if (i < 0 && X && X.ex === ex && practicing(ex)) {
+      X.got += n;
+      if (X.got >= X.g) xtDone(); else { if (ex !== 'notas' || X.got % 5 === 0) saveRT(); renderRunbar(); }
+      return;
+    }
     if (i < 0 || !practicing(ex)) { if (ex !== 'notas' || ++rtTick % 10 === 0) saveRT(); return; }
     D.got[i] += n;
     if (midi != null && D.notes[i] && D.notes[i].some(o => o.m === midi)) D.nh[i][midi] = (D.nh[i][midi] || 0) + n;
@@ -4465,7 +4471,7 @@
     const nx = D.done.indexOf(false);
     if (nx >= 0) { if (exOpen !== ex) toast(`✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`); }   // en el ejercicio lo avisa la barra de abajo
     else if (!routineBonus()) toast('✓ Práctica de hoy completa');
-    saveRT(); renderToday(); renderRunbar();
+    saveRT(); renderToday(); renderRunbar(); renderRut();
     rtNext(ex);
   }
   // rutina del día completa: bonus de 20 pts por minuto estimado de los pasos practicados (+60 a +400), una vez por día
@@ -4485,6 +4491,7 @@
     return true;
   }
   $('rutDlgX').onclick = () => $('rutDlg').close();
+  $('rutDlgMore').onclick = () => { $('rutDlg').close(); xtStart(); };
   $('rutDlg').addEventListener('click', e => { if (e.target === $('rutDlg')) $('rutDlg').close(); });
   // notas largas: cada segundo con una nota afinada (en el afinador, no en los ejercicios)
   setInterval(() => {
@@ -4626,6 +4633,13 @@
     if (!exOpen || exOpen === 'desafio') return '';
     const { r, D } = today();
     const i = r.steps.findIndex((s, k) => !D.done[k] && s.ex === exOpen);
+    const X = xtOn();
+    if (i < 0 && X && X.ex === exOpen) {
+      const U = UNIT[X.ex], n = Math.min(X.got, X.g);
+      return `<div class="runbar"><div class="r1"><b>Seguir practicando${X.n ? ' · ' + X.n + (X.n === 1 ? ' hecho' : ' hechos') : ''}</b><span>${U.prog(n, X.g, X.k)}</span></div>` +
+        `<div class="pb"><i style="width:${Math.min(100, n / X.g * 100)}%"></i></div>` +
+        (compact ? '' : `<div class="r1"><span style="flex:1"></span><button class="lbtn" data-a="xtskip">Otro ejercicio ›</button></div>`) + `</div>`;
+    }
     const justDone = i < 0 && r.steps.some((s, k) => D.done[k] && s.ex === exOpen);
     if (i < 0 && !justDone) return '';
     const nx = D.done.indexOf(false);
@@ -4651,10 +4665,8 @@
   function nextBarHide() { clearInterval(nxT); nxT = null; $('nextBar').classList.remove('on'); }
   // La rutina entra al ejercicio y lo arranca sola, ya planteado: no hay nada que elegir (eso queda para los ejercicios sueltos).
   // El micrófono sigue prendido entre pasos (en el iPhone no se puede volver a prender sin un toque).
-  async function rtStart(i) {
+  async function exGo(ex, art) {
     nextBarHide();
-    const { r, D } = today(), st = r.steps[i]; if (!st) return;
-    const ex = st.ex;
     if (atk || $('atkView').classList.contains('on')) stopAttack();
     if (ladder || $('jumpView').classList.contains('on')) stopJumps();
     if (xr || $('exView').classList.contains('on')) stopEx();
@@ -4666,19 +4678,21 @@
     else if (ex === 'flex') startFlex();
     else if (ex === 'messa' || ex === 'bend') startEx(ex);
     else if (ex === 'jump') {   // la rutina elige si la serie va con ataque o ligada (sin tocar la elección del ejercicio suelto)
-      const jv = D.jv || (D.jv = {});
-      if (!jv[i]) { jv[i] = Math.random() < 0.5 ? 'lig' : 'atk'; saveRT(); }
-      rtKeepArt = S.jumps.art; S.jumps.art = jv[i]; jumpSeq = null;
+      rtKeepArt = S.jumps.art; S.jumps.art = art || (Math.random() < 0.5 ? 'lig' : 'atk'); jumpSeq = null;
       startLadder();
     }
   }
+  function rtStart(i) {
+    const { r, D } = today(), st = r.steps[i]; if (!st) return;
+    let art;
+    if (st.ex === 'jump') { const jv = D.jv || (D.jv = {}); if (!jv[i]) { jv[i] = Math.random() < 0.5 ? 'lig' : 'atk'; saveRT(); } art = jv[i]; }
+    return exGo(st.ex, art);
+  }
   const goStep = nx => rtStart(nx);
-  function rtNext(ex) {
-    const { r, D } = today(), nx = D.done.indexOf(false);
-    nextBarHide();
-    if (nx < 0 || exOpen !== ex) return;
+  // barra de abajo: «✓ Sigue X en 4 s» (en notas largas, después de que termine la nota)
+  function nextBarRun(ex, name, go) {
     if (ex !== 'notas') cancelAuto();                      // el ejercicio no arranca otra ronda: se pasa al siguiente
-    const name = HEX[r.steps[nx].ex].name, bar = $('nextBar');
+    const bar = $('nextBar');
     bar.innerHTML = '<span></span><button class="lbtn" data-nb="stay">Quedarse</button><button class="gbtn" data-nb="go">Ir ›</button>';
     bar.classList.add('on');
     const txt = bar.querySelector('span');
@@ -4687,12 +4701,55 @@
       if (exOpen !== ex) { nextBarHide(); return; }
       if (ex === 'notas' && running && track) { quiet = 0; left = 8; txt.textContent = `✓ Paso cumplido · al terminar la nota sigue ${name}`; return; }
       if (ex === 'notas' && running && quiet < 4) { quiet++; txt.textContent = `✓ Paso cumplido · al terminar la nota sigue ${name}`; return; }
-      if (left <= 0) { goStep(nx); return; }
+      if (left <= 0) { go(); return; }
       txt.textContent = `✓ Sigue ${name} en ${Math.ceil(left / 2)} s`;
       left--;
     };
     tick(); nxT = setInterval(tick, 500);
-    bar.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; b.dataset.nb === 'go' ? goStep(nx) : nextBarHide(); };
+    bar.onclick = e => { const b = e.target.closest('[data-nb]'); if (!b) return; b.dataset.nb === 'go' ? go() : nextBarHide(); };
+  }
+  function rtNext(ex) {
+    const { r, D } = today(), nx = D.done.indexOf(false);
+    nextBarHide();
+    if (nx < 0 || exOpen !== ex) return;
+    nextBarRun(ex, HEX[r.steps[nx].ex].name, () => rtStart(nx));
+  }
+
+  // ---- Seguir practicando: después de la rutina, la app va proponiendo pasos cortos, uno tras otro ----
+  // Elige primero lo que todavía no se practicó hoy, después lo que hace más días que no se toca,
+  // sin repetir la misma clase de ejercicio dos veces seguidas. Cada paso es la mitad de la meta de la rutina.
+  const XT_EX = ['notas', 'note', 'iv', 'jump', 'flex', 'messa', 'bend'];
+  const xtOn = () => RT.xt && RT.xt.date === dayStr() ? RT.xt : null;
+  function xtPick(prev) {
+    const h = RT.hist[dayStr()] || {};
+    let best = null, bs = -1e9;
+    for (const e of XT_EX) {
+      if (e === prev) continue;
+      const sc = (h[e] ? 0 : 3) + Math.min(lastDays(e), 14) / 7 - (prev && HEX[e].cls === HEX[prev].cls ? 2 : 0) + Math.random() * 1.5;
+      if (sc > bs) { bs = sc; best = e; }
+    }
+    return best;
+  }
+  function xtSet(ex) {
+    const U = UNIT[ex], X = xtOn() || { date: dayStr(), n: 0 };
+    Object.assign(X, { ex, g: Math.max(U.min, rdU(ex, autoGoal(ex) * 0.5)), k: kFor(ex), got: 0 });
+    RT.xt = X; saveRT();
+    return X;
+  }
+  function xtGo(ex) { const X = xtSet(ex); renderToday(); return exGo(X.ex); }
+  function xtStart() {   // botón «Seguir practicando»: retoma el paso a medias o propone uno nuevo
+    const X = xtOn();
+    if (X && X.ex && X.got < X.g) { renderToday(); return exGo(X.ex); }
+    return xtGo(xtPick(X && X.last));
+  }
+  function xtDone() {
+    const X = xtOn(), ex = X.ex;
+    X.n++; X.last = ex; X.ex = null; saveRT();
+    renderToday(); renderRunbar();
+    const nx = xtPick(ex);
+    nextBarHide();
+    if (exOpen !== ex) { toast(`✓ Hecho · sigue ${HEX[nx].name}`); return; }
+    nextBarRun(ex, HEX[nx].name, () => xtGo(nx));
   }
   function renderRunbar() {
     $('exRun').innerHTML = runbarHTML(false);
@@ -4721,7 +4778,8 @@
       `<div class="ctitle"><h2>Práctica de hoy<button class="ibtn" data-info="hoy" aria-label="Más información">i</button></h2></div>` +
       `<div class="tname"><b>${esc(r.name)}</b><span>${any ? nd + ' de ' + r.steps.length + ' pasos' : '≈ ' + estMin(r.steps) + ' min'}</span></div>` + stepSeg(r.steps, D) +
       `<button class="tsteps-t" data-a="steps" aria-expanded="${!!S.showSteps}">${S.showSteps ? 'Ocultar los pasos' : `Ver los ${r.steps.length} pasos`}${i >= 0 && any ? ` · paso ${i + 1}` : ''}<span>${S.showSteps ? '▴' : '▾'}</span></button>` + steps +
-      (i < 0 ? `<button class="gbtn alt" data-a="steps">✓ Práctica de hoy completa${RT.bonusDay === dayStr() && RT.bonusPts ? ' · +' + RT.bonusPts + ' de bonus' : ''}</button>`
+      (i < 0 ? `<button class="gbtn alt" data-a="steps">✓ Práctica de hoy completa${RT.bonusDay === dayStr() && RT.bonusPts ? ' · +' + RT.bonusPts + ' de bonus' : ''}</button>` +
+        `<button class="gbtn" data-a="more" style="margin-top:8px">Seguir practicando${xtOn() && xtOn().n ? ' · ' + xtOn().n + (xtOn().n === 1 ? ' hecho' : ' hechos') : ''} ›</button>`
         : `<button class="gbtn" data-a="step" data-i="${i}">${any ? 'Seguir' : 'Empezar'}: ${HEX[r.steps[i].ex].name}</button>`);
   }
 
@@ -4730,7 +4788,7 @@
     const on = RT.active === r.id;
     const note = isSug ? `Se arma cada día · ≈ ${estMin(r.steps)} min` : `${r.steps.length} ${r.steps.length === 1 ? 'paso' : 'pasos'} · ≈ ${estMin(r.steps)} min`;
     return `<div class="rrow${on ? ' on' : ''}"><div class="tx"><b>${esc(r.name)}${isSug ? '<span class="rtag">HOY</span>' : ''}</b>${stepSeg(r.steps, null, true)}<small>${note}</small></div>` +
-      (on ? `<button class="ruse on" disabled>✓ En uso</button>` : `<button class="ruse" data-a="use" data-id="${r.id}">Usar hoy</button>`) + `</div>`;
+      (on ? `<button class="ruse on" disabled>${!today().D.done.includes(false) ? '✓ Completa' : '✓ En uso'}</button>` : `<button class="ruse" data-a="use" data-id="${r.id}">Usar hoy</button>`) + `</div>`;
   }
   function renderRut() {
     const cur = routineOf(RT.active) || routineOf('sug');
@@ -4841,7 +4899,9 @@
       case 'steps': S.showSteps = !S.showSteps; saveS(); renderToday(); break;
       case 'step': rtStart(i); break;
       case 'gonext': goStep(i); break;
-      case 'markdone': { const { D } = today(); D.done[i] = true; (D.hand || (D.hand = []))[i] = true; saveRT(); renderRunbar(); renderToday(); if (!routineBonus()) toast('✓ Paso marcado como hecho'); break; }
+      case 'more': xtStart(); break;
+      case 'xtskip': { const X = xtOn(); xtGo(xtPick(X && X.ex)); break; }
+      case 'markdone': { const { D } = today(); D.done[i] = true; (D.hand || (D.hand = []))[i] = true; saveRT(); renderRunbar(); renderToday(); renderRut(); if (!routineBonus()) toast('✓ Paso marcado como hecho'); break; }
       case 'rut': S.rutOpen = !S.rutOpen; saveS(); renderRut(); break;
       case 'use': useRoutine(id); break;
       case 'ex': openEx(ex); break;
@@ -4887,6 +4947,7 @@
     `<p>Cada paso cuenta solo práctica real: en notas largas, el tiempo con la nota afinada (cualquier nota suma; las sugeridas son una guía); en los demás, lo que se completa: notas logradas, series o messas.</p>` +
     `<p>Las metas se adaptan a la propia práctica: salen de lo que se hizo en los últimos 7 días practicados (un día suelto muy largo no cuenta de más) y nunca pasan del 70 %, para que cumplir la rutina sea realizable aun con poco tiempo. Sin práctica previa arrancan con muy poco. Suben de a poquito cada día que se cumplen, y lo que ya se viene cumpliendo no baja. Cada 2 semanas de cumplirla sin quedar a medias, la meta sube un poquito. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
     `<p>Al completar la rutina del día se suma un <b>bonus</b>: 20 puntos por minuto estimado (de +60 a +400), una vez por día. Los pasos marcados a mano no suman al bonus.</p>` +
+    `<p>Con la rutina completa, <b>Seguir practicando</b> va proponiendo pasos cortos uno tras otro: primero lo que todavía no se practicó hoy, después lo que hace más días que no se toca.</p>` +
     `<p>En Ataques e Intervalos, con la etapa recién empezada la rutina pide un seguido menos (eso no avanza la etapa); con la etapa avanzada, pide los de la etapa.</p>`];
 
   // ---- Récords ----
