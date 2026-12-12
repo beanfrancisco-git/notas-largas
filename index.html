@@ -27,7 +27,8 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; background:var(--bg); color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  body { padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 16px); }
+  :root { --top: calc(env(safe-area-inset-top) + 16px); }
+  body { padding:var(--top) 12px calc(env(safe-area-inset-bottom) + 16px); }
   .wrap { max-width:520px; margin:0 auto; }
   header { display:flex; align-items:center; justify-content:space-between; padding:12px 4px; }
   header h1 { font-size:20px; margin:0; font-weight:700; letter-spacing:.2px; }
@@ -139,7 +140,7 @@
   #chalBanner button { background:none; border:0; color:inherit; font-size:18px; cursor:pointer; padding:0 6px; }
   .btn1.gold { background:#f59e0b; color:#3b2300; }
 
-  #toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translate(-50%,-150%);
+  #toast { position:fixed; left:50%; top:calc(var(--top) + 6px); transform:translate(-50%,-150%);
     background:var(--text); color:var(--bg); padding:12px 18px; border-radius:14px; font-weight:700; font-size:16px;
     box-shadow:0 8px 24px rgba(0,0,0,.25); transition:transform .3s; z-index:10; max-width:92vw; text-align:center; }
   #toast.show { transform:translate(-50%,0); }
@@ -295,7 +296,7 @@
   .xskip { display:block; margin:44px auto 0; padding:10px 22px; font-size:15px; }
   /* saltos */
   #jumpView, #atkView, #exView { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column; align-items:center;
-    text-align:center; padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
+    text-align:center; padding:calc(var(--top) + 8px) 20px calc(env(safe-area-inset-bottom) + 20px); overflow:auto; }
   #jumpView.on, #atkView.on, #exView.on { display:flex; }
   .autonext { margin-top:18px; font-size:15px; font-weight:700; color:var(--muted); min-height:20px; }
   #jumpView > div, #atkView > div, #exView > div { width:100%; max-width:480px; }
@@ -551,7 +552,7 @@
   .chtile > b { font-size:20px; }
   /* pantallas */
   .screen { position:fixed; inset:0; z-index:15; display:none; overflow:auto; background:var(--bg);
-    padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 28px); }
+    padding:calc(var(--top) + 6px) 12px calc(env(safe-area-inset-bottom) + 28px); }
   .screen.on { display:block; }
   #rScreen { z-index:16; }
   .sin { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
@@ -969,7 +970,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12c';
+  const APP_VERSION = '2026-12-12d';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
