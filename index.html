@@ -571,6 +571,14 @@
   .runbar .pb { height:6px; border-radius:3px; background:var(--track); overflow:hidden; }
   .runbar .pb i { display:block; height:100%; background:var(--gold); transition:width .5s; }
   .runbar .gbtn { min-height:44px; font-size:15px; }
+  .rnotes { display:flex; flex-direction:column; gap:6px; }
+  .rn { display:flex; align-items:baseline; gap:8px; padding:7px 10px; border-radius:10px; background:var(--bg); border:1px solid var(--line); }
+  .rn b { font-size:14px; min-width:56px; }
+  .rn small { font-size:12px; color:var(--muted); }
+  .rn.ok { border-color:var(--ok); } .rn.ok b { color:var(--ok); }
+  .rtline { width:100%; max-width:440px; margin:8px auto 0; text-align:left; }
+  .rtline:empty { display:none; }
+  .rtline .runbar { padding:8px 12px; gap:6px; border-radius:12px; }
   .sheet { position:fixed; inset:0; z-index:18; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); }
   .sheet.on { display:flex; }
   .sheet > div { width:100%; max-width:520px; background:var(--card); border-radius:22px 22px 0 0; display:flex; flex-direction:column; gap:8px;
@@ -970,7 +978,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12d';
+  const APP_VERSION = '2026-12-12e';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2208,6 +2216,7 @@
     chalProgress('jump', L.lvl);
     jumpEnd = { total, rec, prev, pts, n, tries: L.tries };
     statDone('jump', L.lvl, total, L.tries);
+    if (homeReady) rtCount('jump');
     (L.timers || []).forEach(clearTimeout);
     ladder = null; jumpSeq = null;
     showJumpEnd();
@@ -2386,6 +2395,8 @@
     const pat = rnd(pool);
     atk.key = pat.key;
     atk.need = needOf(pat.key);
+    atk.easy = false;
+    if (homeReady) { const k = rtNeed(atk.kind); if (k && k < atk.need) { atk.need = k; atk.easy = true; } }
     if (atk.kind === 'iv') {
       [atk.w, atk.w2] = [pat.a, pat.a + pat.d];
       atk.target2 = atk.w2 - sh;
@@ -2396,7 +2407,7 @@
     atk.patT0 = performance.now();
     Object.assign(atk, { streak: 0, fails: 0, stage: 1, phase: 'quiet', samples: [], raw: [], silentAt: null, last: null, done: false });
     $('aPlay').style.display = ''; $('aEnd').style.display = 'none';
-    $('aTop').textContent = atk.kind === 'iv' ? `Tocar este intervalo ${atk.need} veces seguidas` : `Atacar esta nota ${atk.need} veces seguidas`;
+    $('aTop').textContent = (atk.kind === 'iv' ? `Tocar este intervalo ${atk.need} veces seguidas` : `Atacar esta nota ${atk.need} veces seguidas`) + (atk.easy ? ' · ritmo de rutina' : '');
     const n = $('aNote');
     if (atk.kind === 'iv') {
       const d = atk.w2 - atk.w;
@@ -2492,17 +2503,18 @@
   function attackDone() {
     atk.done = true; atk.count++;
     statDone(atk.kind, atk.lvl, performance.now() - atk.patT0);
-    const key = atk.key;
-    const n = doneOf(key) + 1;                     // cuántas veces completaste este patrón
-    P.attacks[key] = n;
+    const key = atk.key, easy = atk.easy;
+    const n = doneOf(key) + (easy ? 0 : 1);        // cuántas veces se completó este patrón (el ritmo de rutina no avanza la etapa)
+    if (!easy) P.attacks[key] = n;
+    if (homeReady) rtCount(atk.kind);
     if (!P.attackCycle) P.attackCycle = {};
     const ck = atk.kind + '|' + atk.lvl, cycle = P.attackCycle[ck] || 0;
     // cuanto más larga la racha, más puntos (+50 la primera vez que lográs un patrón)
-    const pts = atkMult(PTS.streak(atk.need) + (n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl]);
+    const pts = atkMult(PTS.streak(atk.need) + (!easy && n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl]);
     // ¿completaste toda la categoría en 8 seguidos? → vuelve a empezar desde 3 (los puntos quedan)
     const ps = patternsOf(atk.kind, atk.lvl);
     let restarted = false;
-    if (ps.every(p => doneOf(p.key) > ATK_MAX - startOf(atk.kind))) {
+    if (!easy && ps.every(p => doneOf(p.key) > ATK_MAX - startOf(atk.kind))) {
       ps.forEach(p => delete P.attacks[p.key]);
       P.attackCycle[ck] = cycle + 1; restarted = true;
     }
@@ -2514,8 +2526,8 @@
     $('aEndNote').textContent = atk.kind === 'iv' ? `${fullName(atk.w)} → ${fullName(atk.w2)}` : fullName(atk.w);
     $('aEndNote').style.fontSize = atk.kind === 'iv' ? '40px' : '64px';
     $('aEndPts').style.whiteSpace = 'pre-line';
-    $('aEndPts').textContent = `+${pts} puntos` + (n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
-      (restarted ? `\n🔄 ¡Categoría completa en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
+    $('aEndPts').textContent = `+${pts} puntos` + (!easy && n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
+      (easy ? `\nRitmo de rutina · la etapa pide ${needOf(key)} seguidos` : restarted ? `\n🔄 ¡Categoría completa en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
         : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nEtapa ${R.stage} de ${R.stages} · ${R.pct} %`);
     const A = atk, endShown = () => atk === A && A.done;
     setTimeout(() => {
@@ -2616,6 +2628,7 @@
     listenJumps();
   }
   function flexDone(now) {
+    if (homeReady) rtCount('flex');
     const L = ladder, F = S.flex, today = dayStr();
     const i = FLEX_POS.indexOf(L.pos), last = i === FLEX_POS.length - 1;
     const pts = 40 * L.notes.length + PTS.attackBonus[L.lvl] + (last ? 300 : 0);
@@ -2630,7 +2643,7 @@
     $('jPlay').style.display = 'none'; $('jEnd').style.display = '';
     $('jEndTitle').textContent = `🌀 Serie desde ${flexName(L.lvl, L.pos)} completa`;
     $('jEndTime').textContent = fmtLong(now - L.start);
-    $('jEndMsg').textContent = (last ? '🔄 ¡Recorriste las 7 series!' : `Sigue: desde ${flexName(L.lvl, FLEX_POS[F.pos])}`) +
+    $('jEndMsg').textContent = (last ? '🔄 ¡Las 7 series recorridas!' : `Sigue: desde ${flexName(L.lvl, FLEX_POS[F.pos])}`) +
       (L.tries > 1 ? ` · ${L.tries} intentos` : ' · ¡al primer intento!');
     $('jEndPts').textContent = `+${pts} puntos`;
     $('jAgain').textContent = 'Siguiente serie';
@@ -2797,6 +2810,7 @@
   function messaDone() {
     const x = xr, L = x.LV, D = L.secs * 1000, e = messaEval(x);
     x.done = true;
+    if (homeReady) rtCount('messa');
     const shape = e.peakT > D * 0.25 && e.peakT < D * 0.8;
     const ok = e.rise >= L.range && e.back >= L.range * 0.6 && shape;
     const ad = Math.abs(e.dev), bonus = ok ? (ad <= 15 ? 100 : ad <= 25 ? 50 : 0) : 0, pts = ok ? L.pts + bonus : 0;
@@ -2857,9 +2871,10 @@
   function bendDone() {
     const x = xr, L = x.LV;
     x.done = true;
+    if (homeReady) rtCount('bend');
     addPoints(L.pts, false, 'bend'); playFanfare(x.target);
     xShowEnd('〽', `¡${L.reps} bends completos!`,
-      `Bajaste en promedio ${sgnC(avg(x.mins))} cents (lo más hondo: ${sgnC(Math.min(...x.mins))})` + (x.tries > 1 ? `\n${x.tries} intentos` : '\n¡Al primer intento!'),
+      `Bajó en promedio ${sgnC(avg(x.mins))} cents (lo más hondo: ${sgnC(Math.min(...x.mins))})` + (x.tries > 1 ? `\n${x.tries} intentos` : '\n¡Al primer intento!'),
       `+${L.pts + x.repPts} puntos`, '', true);
   }
   function xShowEnd(icon, title, msg, pts, graph, auto) {
@@ -3967,15 +3982,94 @@
 
   // ---- rutinas ----
   const KEY_R = 'notasLargas.routines';
-  const RT = Object.assign({ list: [], active: 'sug', day: null, sug: null, n: 0 }, load(KEY_R, {}));
+  const RT = Object.assign({ list: [], active: 'sug', day: null, sug: null, n: 0, hist: {}, G: {}, miss: {}, up: {} }, load(KEY_R, {}));
+  for (const k of ['hist', 'G', 'miss', 'up']) if (!RT[k]) RT[k] = {};
+  { const cut = addDays(dayStr(), -60); for (const d of Object.keys(RT.hist)) if (d < cut) delete RT.hist[d]; }
   const saveRT = () => store(KEY_R, RT);
-  const MAX_STEPS = 6, STEP_MINS = [2, 3, 5, 10];
-  const minsOf = st => st.reduce((t, s) => t + s.min, 0);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveRT(); });
+  const MAX_STEPS = 6;
+  const mmss = v => Math.floor(v / 60) + ':' + String(Math.round(v) % 60).padStart(2, '0');
+  const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+  // cada ejercicio cuenta práctica real en su propia unidad (notas largas: segundos con la nota afinada)
+  const UNIT = {
+    notas: { def: 60, min: 30, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
+      lbl: g => mmss(g) + ' afinado', opt: g => g / 60 + ' min', prog: (n, g) => `${mmss(n)} / ${mmss(g)} afinado`, how: 'Cuenta el tiempo con una nota afinada.' },
+    note: { def: 3, min: 2, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
+      lbl: (g, k) => `${pl(g, 'nota', 'notas')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} notas · ${k} seguidos`, how: k => `Cuenta cada nota lograda con ${k} seguidos.` },
+    iv: { def: 2, min: 1, max: 15, opts: [2, 4, 6, 10], est: (g, k) => g * (k * 9 + 12),
+      lbl: (g, k) => `${pl(g, 'intervalo', 'intervalos')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} intervalos · ${k} seguidos`, how: k => `Cuenta cada intervalo logrado con ${k} seguidos.` },
+    jump: { def: 2, min: 1, max: 20, opts: [2, 4, 6, 10], est: g => g * 35,
+      lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie completa.' },
+    flex: { def: 2, min: 1, max: 14, opts: [1, 2, 4, 7], est: g => g * 45,
+      lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie completa.' },
+    messa: { def: 2, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 30,
+      lbl: g => pl(g, 'messa', 'messas'), prog: (n, g) => `${n} / ${g} messas`, how: 'Cuenta cada messa completa (pp → ff → pp).' },
+    bend: { def: 2, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 35,
+      lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie de bends completa.' }
+  };
+  const rdU = (ex, v) => (UNIT[ex].rd || Math.round)(v);
+  // cuánto se hizo de un ejercicio un día (lo registrado por la rutina, o lo que ya guardaban las estadísticas)
+  function amountOn(d, ex) {
+    const h = RT.hist[d];
+    if (h && h[ex] != null) return h[ex];
+    const x = X.d[d] || {};
+    if (ex === 'notas') return x.notas ? x.notas.ms / 1000 : 0;
+    if (ex === 'note' || ex === 'iv' || ex === 'jump')
+      return Object.entries(x).filter(([k]) => k.startsWith(ex + '|')).reduce((t, [, s]) => t + (s.done || 0), 0);
+    if (ex === 'flex') return Object.values((P.flex || {})[d] || {}).reduce((a, b) => a + b, 0);
+    return 0;
+  }
+  function baseOf(ex) {   // promedio de los últimos días (hasta 7) en que se practicó ese ejercicio, sin contar hoy
+    const t = dayStr(), v = [];
+    for (let i = 1; i <= 45 && v.length < 7; i++) { const a = amountOn(addDays(t, -i), ex); if (a > 0) v.push(a); }
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+  }
+  // meta automática: algo cómodo (85 % del promedio) que sube de a poquito cada día que se cumple
+  function autoGoal(ex) {
+    const U = UNIT[ex], b = baseOf(ex) * 0.85;
+    let g = RT.G[ex];
+    if (g == null) g = b || U.def;
+    else if (b > g) g = b;
+    g = Math.max(U.min, Math.min(U.max, g));
+    RT.G[ex] = g;
+    return Math.max(U.min, rdU(ex, g));
+  }
+  // Ataques e Intervalos: con la etapa recién empezada la rutina pide un seguido menos; casi terminada, los de la etapa
+  function kFor(ex) {
+    if (ex !== 'note' && ex !== 'iv') return 0;
+    const R = roundInfo(ex, ex === 'iv' ? S.ivx.lvl : S.atk.lvl);
+    return R.pct >= 60 || R.need <= 2 ? R.need : R.need - 1;
+  }
+  const goalOf = s => ({ g: s.g || autoGoal(s.ex), k: kFor(s.ex) });
+  const stepLbl = (ex, g, k) => UNIT[ex].lbl(g, k);
+  const estSecs = (ex, g, k) => UNIT[ex].est(g, k);
+  const estMin = steps => Math.max(1, Math.round(steps.reduce((t, s) => { const q = goalOf(s); return t + estSecs(s.ex, q.g, q.k); }, 0) / 60));
+
+  // notas sugeridas para el paso de notas largas: una cómoda, una que el Mapa marca desafinada y una un poco más aguda
+  function sugNotes() {
+    const sh = INSTR[S.instr].shift, out = [], has = m => out.some(o => o.m === m);
+    const held = Object.entries(scores).map(([m, s]) => [+m, s]).filter(([, s]) => (s.best || 0) >= 5000);
+    const easy = held.length ? [...held].sort((a, b) => ((b[1].count || 0) - (a[1].count || 0)) || (b[1].best - a[1].best))[0][0] : 67 - sh;
+    out.push({ m: easy, why: 'para calentar' });
+    const cut = addDays(dayStr(), -TM_DAYS), a = {};
+    for (const [d, day] of Object.entries(TM)) if (d >= cut)
+      for (const [m, [n, s]] of Object.entries(day)) { const e = a[m] || (a[m] = [0, 0]); e[0] += n; e[1] += s; }
+    const off = Object.entries(a).map(([m, [n, s]]) => [+m, n ? s / n : 0, n]).filter(([m, c, n]) => n >= TM_MIN && Math.abs(c) >= 8 && !has(m))
+      .sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0];
+    if (off) out.push({ m: off[0], why: off[1] > 0 ? 'suele salir alta' : 'suele salir baja' });
+    else if (!has(62 - sh)) out.push({ m: 62 - sh, why: 'para afinar' });
+    let hi = held.length ? Math.max(...held.map(h => h[0])) + 2 : 72 - sh;
+    hi = Math.min(hi, 84 - sh);
+    while (has(hi) && hi > 55 - sh) hi--;
+    if (!has(hi)) out.push({ m: hi, why: 'un poco más aguda' });
+    return out;
+  }
+
   function sugSteps() {   // cada día: calentar con notas largas y después lo que hace más que no se practica de cada clase
     const why = n => n === Infinity ? 'todavía sin practicar' : n === 0 ? 'ya practicado hoy' : n === 1 ? 'practicado ayer' : `sin practicar hace ${n} días`;
     const old = a => a.map(e => [e, lastDays(e)]).sort((x, y) => y[1] - x[1])[0];
     const p = old(['note', 'iv']), a = old(['jump', 'flex']), s = old(['messa', 'bend']);
-    return [{ ex: 'notas', min: 3, why: 'para calentar' }, { ex: p[0], min: 4, why: why(p[1]) }, { ex: a[0], min: 4, why: why(a[1]) }, { ex: s[0], min: 3, why: why(s[1]) }];
+    return [{ ex: 'notas', why: 'para calentar' }, { ex: p[0], why: why(p[1]) }, { ex: a[0], why: why(a[1]) }, { ex: s[0], why: why(s[1]) }];
   }
   function sugToday() {
     const t = dayStr();
@@ -3983,13 +4077,28 @@
     return RT.sug.steps;
   }
   const routineOf = id => id === 'sug' ? { id: 'sug', name: 'Sugerida', steps: sugToday() } : RT.list.find(r => r.id === id);
-  function today() {   // rutina en uso y cuánto se hizo hoy de cada paso
+  function rollDay(old) {   // al cambiar de día: si un paso automático quedó a medias dos veces, su meta baja un poquito
+    if (!old || !old.got || !old.exs) return;
+    old.exs.forEach((ex, k) => {
+      if (old.man && old.man[k]) return;
+      if (old.done[k]) RT.miss[ex] = 0;
+      else if (old.got[k] > 0) {
+        RT.miss[ex] = (RT.miss[ex] || 0) + 1;
+        if (RT.miss[ex] >= 2 && RT.G[ex] != null) { RT.G[ex] = Math.max(UNIT[ex].min, RT.G[ex] * 0.92); RT.miss[ex] = 0; }
+      }
+    });
+  }
+  function today() {   // rutina en uso, la meta de cada paso para hoy y cuánto se hizo
     const t = dayStr();
     let r = routineOf(RT.active);
     if (!r || !r.steps.length) { RT.active = 'sug'; r = routineOf('sug'); }
-    const sig = JSON.stringify(r.steps.map(s => [s.ex, s.min]));
-    if (!RT.day || RT.day.date !== t || RT.day.rid !== r.id || RT.day.sig !== sig) {
-      RT.day = { date: t, rid: r.id, sig, done: r.steps.map(() => false), secs: r.steps.map(() => 0) };
+    const sig = JSON.stringify(r.steps.map(s => [s.ex, s.g || 0]));
+    if (!RT.day || RT.day.date !== t || RT.day.rid !== r.id || RT.day.sig !== sig || !RT.day.got) {
+      if (RT.day && RT.day.date !== t) rollDay(RT.day);
+      const q = r.steps.map(goalOf);
+      RT.day = { date: t, rid: r.id, sig, exs: r.steps.map(s => s.ex), man: r.steps.map(s => !!s.g),
+        done: r.steps.map(() => false), got: r.steps.map(() => 0), goal: q.map(x => x.g), k: q.map(x => x.k),
+        notes: r.steps.map(s => s.ex === 'notas' ? sugNotes() : null), nh: r.steps.map(() => ({})) };
       saveRT();
     }
     return { r, D: RT.day };
@@ -4004,7 +4113,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ---- el paso en curso suma tiempo solo mientras se practica ese ejercicio ----
+  // ---- el paso en curso suma solo práctica real de ese ejercicio ----
   function practicing(ex) {
     if (ex === 'notas') return running && exOpen === 'notas';
     if (ex === 'jump') return $('jumpView').classList.contains('on') && ladder && ladder.kind !== 'flex';
@@ -4013,19 +4122,38 @@
     if (ex === 'messa' || ex === 'bend') return $('exView').classList.contains('on') && xr && xr.kind === ex;
     return false;
   }
-  setInterval(() => {
-    if (document.hidden || !running) return;
-    const { r, D } = today();
-    const i = r.steps.findIndex((s, k) => !D.done[k] && practicing(s.ex));
-    if (i < 0) return;
-    D.secs[i]++;
-    if (D.secs[i] >= r.steps[i].min * 60) {
-      D.done[i] = true;
-      const nx = D.done.indexOf(false);
-      toast(nx < 0 ? '✓ Práctica de hoy completa' : `✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`);
-      saveRT(); renderToday();
-    } else if (D.secs[i] % 5 === 0) saveRT();
+  const pendingStep = ex => { const { r, D } = today(); return r.steps.findIndex((s, k) => !D.done[k] && s.ex === ex); };
+  // seguidos que pide la rutina en Ataques / Intervalos (0 si no hay un paso pendiente de ese ejercicio abierto)
+  function rtNeed(kind) {
+    if (exOpen !== kind) return 0;
+    const i = pendingStep(kind);
+    return i >= 0 ? RT.day.k[i] : 0;
+  }
+  let rtTick = 0;
+  function rtCount(ex, n = 1, midi) {
+    const t = dayStr(), h = RT.hist[t] || (RT.hist[t] = {});
+    h[ex] = (h[ex] || 0) + n;
+    const i = pendingStep(ex), D = RT.day;
+    if (i < 0 || !practicing(ex)) { if (ex !== 'notas' || ++rtTick % 10 === 0) saveRT(); return; }
+    D.got[i] += n;
+    if (midi != null && D.notes[i] && D.notes[i].some(o => o.m === midi)) D.nh[i][midi] = (D.nh[i][midi] || 0) + n;
+    if (D.got[i] >= D.goal[i]) stepFinished(i);
+    else if (ex !== 'notas' || D.got[i] % 5 === 0) saveRT();
     renderRunbar();
+  }
+  function stepFinished(i) {
+    const { r, D } = today(), ex = r.steps[i].ex, t = dayStr();
+    D.done[i] = true;
+    if (!D.man[i] && RT.up[ex] !== t && RT.G[ex] != null) { RT.G[ex] = Math.min(UNIT[ex].max, RT.G[ex] * 1.05); RT.up[ex] = t; RT.miss[ex] = 0; }
+    const nx = D.done.indexOf(false);
+    toast(nx < 0 ? '✓ Práctica de hoy completa' : `✓ Paso cumplido · sigue ${HEX[r.steps[nx].ex].name}`);
+    saveRT(); renderToday(); renderRunbar();
+  }
+  // notas largas: cada segundo con una nota afinada (en el afinador, no en los ejercicios)
+  setInterval(() => {
+    if (document.hidden || !running || !track || atk || ladder || xr) return;
+    if (performance.now() - track.lastGood > 500) return;
+    rtCount('notas', 1, track.midi);
   }, 1000);
 
   // ---- pestañas ----
@@ -4089,41 +4217,51 @@
     renderPractice();
   }
   $('exBack').onclick = navBack;
-  function renderRunbar() {
-    const el = $('exRun');
-    if (!exOpen || exOpen === 'desafio') { el.innerHTML = ''; return; }
+  function runbarHTML(compact) {
+    if (!exOpen || exOpen === 'desafio') return '';
     const { r, D } = today();
-    let i = r.steps.findIndex((s, k) => !D.done[k] && s.ex === exOpen);
+    const i = r.steps.findIndex((s, k) => !D.done[k] && s.ex === exOpen);
     const justDone = i < 0 && r.steps.some((s, k) => D.done[k] && s.ex === exOpen);
-    if (i < 0 && !justDone) { el.innerHTML = ''; return; }
+    if (i < 0 && !justDone) return '';
     const nx = D.done.indexOf(false);
     if (i < 0) {
-      el.innerHTML = `<div class="runbar"><div class="r1"><b>✓ Paso cumplido</b><span>${r.name}</span></div>` +
+      if (compact) return `<div class="runbar"><div class="r1"><b>✓ Paso cumplido</b><span>${nx < 0 ? 'Práctica de hoy completa' : 'sigue ' + HEX[r.steps[nx].ex].name}</span></div></div>`;
+      return `<div class="runbar"><div class="r1"><b>✓ Paso cumplido</b><span>${esc(r.name)}</span></div>` +
         (nx < 0 ? `<div class="r1">Práctica de hoy completa.</div>` : `<button class="gbtn" data-a="step" data-i="${nx}">Siguiente: ${HEX[r.steps[nx].ex].name} ›</button>`) + `</div>`;
-      return;
     }
-    const s = r.steps[i], sec = D.secs[i], tot = s.min * 60, mm = v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
-    el.innerHTML = `<div class="runbar"><div class="r1"><b>Práctica de hoy · paso ${i + 1} de ${r.steps.length}</b><span>${mm(sec)} / ${mm(tot)}</span></div>` +
-      `<div class="pb"><i style="width:${Math.min(100, sec / tot * 100)}%"></i></div>` +
-      `<div class="r1"><span style="flex:1">El tiempo corre mientras se practica.</span><button class="lbtn" data-a="markdone" data-i="${i}">Marcar hecho ✓</button></div></div>`;
+    const ex = r.steps[i].ex, U = UNIT[ex], g = D.goal[i], k = D.k[i], n = Math.min(D.got[i], g);
+    const how = typeof U.how === 'function' ? U.how(k) : U.how;
+    const notes = D.notes[i] ? `<div class="rnotes">` + D.notes[i].map(o => { const b = scores[o.m] && scores[o.m].best, ok = (D.nh[i][o.m] || 0) >= 3;
+      return `<span class="rn${ok ? ' ok' : ''}"><b>${ok ? '✓ ' : ''}${fullName(written(o.m))}</b><small>${b ? 'récord ' + Math.round(b / 1000) + ' s' : 'sin récord'} · ${o.why}</small></span>`; }).join('') + `</div>` : '';
+    return `<div class="runbar"><div class="r1"><b>${compact ? 'Rutina' : 'Práctica de hoy'} · paso ${i + 1} de ${r.steps.length}</b><span>${U.prog(n, g, k)}</span></div>` +
+      `<div class="pb"><i style="width:${Math.min(100, n / g * 100)}%"></i></div>` +
+      (compact ? '' : `<div class="r1"><span style="flex:1">${how}</span><button class="lbtn" data-a="markdone" data-i="${i}">Marcar hecho ✓</button></div>` +
+        (notes ? `<div class="r1" style="margin-bottom:-2px">Sugeridas (cualquier nota afinada suma):</div>` + notes : '')) + `</div>`;
   }
+  function renderRunbar() {
+    $('exRun').innerHTML = runbarHTML(false);
+    const c = runbarHTML(true);
+    document.querySelectorAll('.rtline').forEach(el => { el.innerHTML = c; });
+  }
+  ['atkView', 'jumpView', 'exView'].forEach(id => { const top = document.querySelector('#' + id + ' .jtop'); if (top) top.insertAdjacentHTML('afterend', '<div class="rtline"></div>'); });
   $('exRun').onclick = e => hAct(e);
   $('exAdd').onclick = () => openSheet(exOpen);
 
   // ---- Práctica de hoy ----
   function stepSeg(steps, D, sm) {
-    return `<div class="tseg${sm ? ' sm' : ''}">` + steps.map((s, i) => `<i style="--m:${s.min};--c:${HCOL[s.ex]}" class="${!D || D.done[i] ? 'done' : ''}"></i>`).join('') + `</div>`;
+    return `<div class="tseg${sm ? ' sm' : ''}">` + steps.map((s, i) => { const q = D ? { g: D.goal[i], k: D.k[i] } : goalOf(s);
+      return `<i style="--m:${Math.max(1, Math.round(estSecs(s.ex, q.g, q.k) / 30))};--c:${HCOL[s.ex]}" class="${!D || D.done[i] ? 'done' : ''}"></i>`; }).join('') + `</div>`;
   }
   function renderToday() {
-    const { r, D } = today(), i = D.done.indexOf(false), tot = minsOf(r.steps);
-    const did = Math.floor(r.steps.reduce((t, s, k) => t + (D.done[k] ? s.min : D.secs[k] / 60), 0));
-    const any = D.done.some(Boolean) || D.secs.some(v => v > 0);
+    const { r, D } = today(), i = D.done.indexOf(false);
+    const nd = D.done.filter(Boolean).length;
+    const any = nd > 0 || D.got.some(v => v > 0);
     const steps = S.showSteps ? `<div class="tsteps">` + r.steps.map((s, k) =>
       `<button class="tstep${D.done[k] ? ' done' : k === i ? ' cur' : ''}" data-a="step" data-i="${k}"><span class="bd">${D.done[k] ? '✓' : k + 1}</span>` +
-      `<span class="tx"><b>${HEX[s.ex].name}</b><small>${D.done[k] ? 'hecho' : s.why || HCLS.find(c => c[0] === HEX[s.ex].cls)[1]}</small></span><small>${s.min} min</small></button>`).join('') + `</div>` : '';
+      `<span class="tx"><b>${HEX[s.ex].name}</b><small>${D.done[k] ? 'hecho' : s.why || HCLS.find(c => c[0] === HEX[s.ex].cls)[1]}</small></span><small>${stepLbl(s.ex, D.goal[k], D.k[k])}</small></button>`).join('') + `</div>` : '';
     $('todayCard').innerHTML =
       `<div class="ctitle"><h2>Práctica de hoy<button class="ibtn" data-info="hoy" aria-label="Más información">i</button></h2></div>` +
-      `<div class="tname"><b>${esc(r.name)}</b><span>${did} / ${tot} min</span></div>` + stepSeg(r.steps, D) +
+      `<div class="tname"><b>${esc(r.name)}</b><span>${any ? nd + ' de ' + r.steps.length + ' pasos' : '≈ ' + estMin(r.steps) + ' min'}</span></div>` + stepSeg(r.steps, D) +
       `<button class="tsteps-t" data-a="steps" aria-expanded="${!!S.showSteps}">${S.showSteps ? 'Ocultar los pasos' : `Ver los ${r.steps.length} pasos`}${i >= 0 && any ? ` · paso ${i + 1}` : ''}<span>${S.showSteps ? '▴' : '▾'}</span></button>` + steps +
       (i < 0 ? `<button class="gbtn alt" data-a="steps">✓ Práctica de hoy completa</button>`
         : `<button class="gbtn" data-a="step" data-i="${i}">${any ? 'Seguir' : 'Empezar'}: ${HEX[r.steps[i].ex].name}</button>`);
@@ -4132,7 +4270,7 @@
   // ---- Rutinas (tarjeta plegable) ----
   function routineRow(r, isSug) {
     const on = RT.active === r.id;
-    const note = isSug ? `Se arma cada día · ${minsOf(r.steps)} min` : `${r.steps.length} ${r.steps.length === 1 ? 'paso' : 'pasos'} · ${minsOf(r.steps)} min`;
+    const note = isSug ? `Se arma cada día · ≈ ${estMin(r.steps)} min` : `${r.steps.length} ${r.steps.length === 1 ? 'paso' : 'pasos'} · ≈ ${estMin(r.steps)} min`;
     return `<div class="rrow${on ? ' on' : ''}"><div class="tx"><b>${esc(r.name)}${isSug ? '<span class="rtag">HOY</span>' : ''}</b>${stepSeg(r.steps, null, true)}<small>${note}</small></div>` +
       (on ? `<button class="ruse on" disabled>✓ En uso</button>` : `<button class="ruse" data-a="use" data-id="${r.id}">Usar hoy</button>`) + `</div>`;
   }
@@ -4170,9 +4308,9 @@
       const sg = routineOf('sug');
       $('rIn').innerHTML = top2('Rutinas') +
         `<div class="card" style="margin:0;border:1.5px solid var(--gold);display:flex;flex-direction:column;gap:10px">` +
-          `<div class="tname"><b style="font-size:17px">Sugerida</b><span>${minsOf(sg.steps)} min</span></div>` +
-          `<span class="muted" style="margin-top:-6px">Cambia cada día: calentar y después lo que hace más tiempo que no se practica.</span>` +
-          sg.steps.map(s => `<div class="why">${ibox(s.ex, 'sm')}<span class="tx"><b>${HEX[s.ex].name}</b><small>${s.why}</small></span><span class="muted">${s.min} min</span></div>`).join('') +
+          `<div class="tname"><b style="font-size:17px">Sugerida</b><span>≈ ${estMin(sg.steps)} min</span></div>` +
+          `<span class="muted" style="margin-top:-6px">Cambia cada día: calentar y después lo que hace más tiempo que no se practica. Las metas salen del propio promedio y suben de a poquito.</span>` +
+          sg.steps.map(s => `<div class="why">${ibox(s.ex, 'sm')}<span class="tx"><b>${HEX[s.ex].name}</b><small>${s.why}</small></span><span class="muted" style="text-align:right">${(q => stepLbl(s.ex, q.g, q.k))(goalOf(s))}</span></div>`).join('') +
           `<div class="rbtns">` + (RT.active === 'sug' ? `<button class="obtn" disabled>✓ En uso</button>` : `<button class="ruse" data-a="use" data-id="sug" style="min-height:44px">Usar hoy</button>`) +
           `<button class="obtn" data-a="copysug">Guardar copia</button></div></div>` +
         `<span class="sublbl" style="margin:6px 2px 0">Rutinas guardadas</span>` +
@@ -4190,10 +4328,11 @@
           `<button class="nm" data-a="pick" data-i="${i}"><b>${i + 1}. ${HEX[s.ex].name}</b><small>Cambiar ejercicio ›</small></button>` +
           (i ? `<button class="x" data-a="up" data-i="${i}" aria-label="Subir">↑</button>` : '') +
           `<button class="x" data-a="del" data-i="${i}" aria-label="Quitar">✕</button></div>` +
-          `<div class="minc"><span>min</span>${STEP_MINS.map(m => `<button class="${s.min === m ? 'sel' : ''}" data-a="min" data-i="${i}" data-m="${m}">${m}</button>`).join('')}</div></div>`).join('') +
+          `<div class="minc"><span>meta</span><button class="${!s.g ? 'sel' : ''}" data-a="goal" data-i="${i}" data-g="0">Auto</button>${UNIT[s.ex].opts.map(g => `<button class="${s.g === g ? 'sel' : ''}" data-a="goal" data-i="${i}" data-g="${g}">${UNIT[s.ex].opt ? UNIT[s.ex].opt(g) : g}</button>`).join('')}</div>` +
+          `<small class="muted" style="font-size:12px">${(q => (s.g ? 'Meta fija: ' : 'Meta automática hoy: ') + stepLbl(s.ex, q.g, q.k))(goalOf(s))}</small></div>`).join('') +
         (full ? `<div class="muted" style="text-align:center">Máximo ${MAX_STEPS} pasos.</div>` : `<button class="obtn dash" data-a="pick" data-i="new" style="width:100%">+ Agregar paso</button>`) +
         (miss && tipEx && !full ? `<div class="edtip"><span>Falta ${miss[1].toLowerCase()}: sugerencia, sumar ${HEX[tipEx].name}.</span><button class="lbtn" data-a="addtip" data-ex="${tipEx}">Sumar</button></div>` : '') +
-        `<div class="muted">Total: ${minsOf(ED.steps)} min</div>` +
+        `<div class="muted">${ED.steps.length ? 'Duración aproximada: ' + estMin(ED.steps) + ' min' : ''}</div>` +
         `<button class="gbtn" data-a="save"${ED.steps.length ? '' : ' disabled'}>Guardar y usar hoy</button>` +
         (ED.id ? `<button class="obtn" data-a="delr" style="color:var(--bad);border-color:var(--bad)">Borrar rutina</button>` : '');
       $('edName').oninput = e => { ED.name = e.target.value; };
@@ -4209,7 +4348,7 @@
   }
   function saveED() {
     const name = (ED.name || '').trim() || 'Rutina';
-    const steps = ED.steps.map(s => ({ ex: s.ex, min: s.min }));
+    const steps = ED.steps.map(s => s.g ? { ex: s.ex, g: s.g } : { ex: s.ex });
     let id = ED.id;
     if (id) Object.assign(RT.list.find(r => r.id === id), { name, steps });
     else { id = 'r' + (++RT.n); RT.list.push({ id, name, steps }); }
@@ -4243,24 +4382,24 @@
     switch (a) {
       case 'steps': S.showSteps = !S.showSteps; saveS(); renderToday(); break;
       case 'step': { const { r } = today(); if (r.steps[i]) openEx(r.steps[i].ex); break; }
-      case 'markdone': { const { D } = today(); D.done[i] = true; saveRT(); renderRunbar(); renderToday(); toast('✓ Paso marcado como hecho'); break; }
+      case 'markdone': { const { D } = today(); D.done[i] = true; D.man[i] = true; saveRT(); renderRunbar(); renderToday(); toast('✓ Paso marcado como hecho'); break; }
       case 'rut': S.rutOpen = !S.rutOpen; saveS(); renderRut(); break;
       case 'use': useRoutine(id); break;
       case 'ex': openEx(ex); break;
       case 'rutinas': openR('rutinas'); break;
-      case 'new': ED = { id: null, name: 'Rutina nueva', steps: [{ ex: 'notas', min: 3 }] }; openR('editar'); break;
+      case 'new': ED = { id: null, name: 'Rutina nueva', steps: [{ ex: 'notas' }] }; openR('editar'); break;
       case 'edit': { const r = RT.list.find(x => x.id === id); ED = { id, name: r.name, steps: r.steps.map(s => ({ ...s })) }; openR('editar'); break; }
-      case 'copysug': ED = { id: null, name: 'Rutina nueva', steps: sugToday().map(s => ({ ex: s.ex, min: s.min })) }; openR('editar'); break;
+      case 'copysug': ED = { id: null, name: 'Rutina nueva', steps: sugToday().map(s => ({ ex: s.ex })) }; openR('editar'); break;
       case 'back': navBack(); break;
       case 'pick': ED.pick = i; ED.name = $('edName') ? $('edName').value : ED.name; openR('elegir'); break;
       case 'chose':
-        if (ED.pick === 'new') { ED.steps.push({ ex, min: 3 }); ED.flash = ED.steps.length - 1; }
-        else ED.steps[ED.pick].ex = ex;
+        if (ED.pick === 'new') { ED.steps.push({ ex }); ED.flash = ED.steps.length - 1; }
+        else ED.steps[ED.pick] = { ex };
         navBack(); break;
       case 'up': [ED.steps[i - 1], ED.steps[i]] = [ED.steps[i], ED.steps[i - 1]]; ED.flash = null; renderR(); break;
       case 'del': ED.steps.splice(i, 1); ED.flash = null; renderR(); break;
-      case 'min': ED.steps[i].min = Number(b.dataset.m); renderR(); break;
-      case 'addtip': if (ED.steps.length < MAX_STEPS) { ED.steps.push({ ex, min: 3 }); ED.flash = ED.steps.length - 1; ED.msg = null; renderR(); } break;
+      case 'goal': ED.steps[i].g = Number(b.dataset.g) || undefined; renderR(); break;
+      case 'addtip': if (ED.steps.length < MAX_STEPS) { ED.steps.push({ ex }); ED.flash = ED.steps.length - 1; ED.msg = null; renderR(); } break;
       case 'save': saveED(); break;
       case 'delr':
         if (!confirm(`¿Borrar la rutina «${ED.name}»?`)) break;
@@ -4268,16 +4407,16 @@
         saveRT(); ED = null; toast('Rutina borrada'); navBack(); renderPractice(); break;
       case 'addto': {
         $('sheet').classList.remove('on');
-        const base = id === 'sug' ? { id: null, name: 'Rutina nueva', steps: sugToday().map(s => ({ ex: s.ex, min: s.min })) }
+        const base = id === 'sug' ? { id: null, name: 'Rutina nueva', steps: sugToday().map(s => ({ ex: s.ex })) }
           : (r => ({ id: r.id, name: r.name, steps: r.steps.map(s => ({ ...s })) }))(RT.list.find(r => r.id === id));
         if (base.steps.length >= MAX_STEPS) { ED = base; flashStep(-1, `«${base.name}» ya tiene ${MAX_STEPS} pasos: quitar uno para sumar ${HEX[sheetEx].name}.`); break; }
-        base.steps.push({ ex: sheetEx, min: 3 }); ED = base;
+        base.steps.push({ ex: sheetEx }); ED = base;
         flashStep(base.steps.length - 1, `Nuevo paso ${base.steps.length} en «${base.name}»: ${HEX[sheetEx].name}. Falta guardar.`);
         break;
       }
       case 'addnew':
         $('sheet').classList.remove('on');
-        ED = { id: null, name: 'Rutina con ' + HEX[sheetEx].name, steps: [{ ex: sheetEx, min: 3 }] };
+        ED = { id: null, name: 'Rutina con ' + HEX[sheetEx].name, steps: [{ ex: sheetEx }] };
         flashStep(0, `Rutina nueva con ${HEX[sheetEx].name}. Falta sumar pasos y guardar.`); break;
       case 'rec': recOpen = recOpen === id ? null : id; renderRecs(); break;
       case 'recall': recId = id; openR('rec'); break;
@@ -4286,8 +4425,9 @@
   }
   ['todayCard', 'rutCard', 'exCard', 'rIn', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
   INFO.hoy = () => ['Práctica de hoy', `<p>Cada día se arma una rutina <b>Sugerida</b>: calentar con notas largas y después lo que hace más tiempo que no se practica.</p>` +
-    `<p>Se puede usar así, guardar una copia o elegir una rutina guardada. El botón lleva paso por paso.</p>` +
-    `<p>Cada paso se cumple al practicar ese ejercicio los minutos que pide (cuenta solo mientras se toca).</p>`];
+    `<p>Cada paso cuenta solo práctica real: en notas largas, el tiempo con la nota afinada (cualquier nota suma; las sugeridas son una guía); en los demás, lo que se completa: notas logradas, series o messas.</p>` +
+    `<p>Las metas salen del propio promedio: cómodas, y suben de a poquito cada día que se cumplen. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
+    `<p>En Ataques e Intervalos, con la etapa recién empezada la rutina pide un seguido menos (eso no avanza la etapa); con la etapa avanzada, pide los de la etapa.</p>`];
 
   // ---- Récords ----
   let recOpen = null;
