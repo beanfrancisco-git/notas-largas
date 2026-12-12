@@ -932,12 +932,12 @@
       <input type="range" id="volume" min="0.05" max="1" step="0.05">
     </div>
     <div class="set">
-      <div class="top"><span>Octava</span></div>
+      <div class="top"><span>Octava del bip</span></div>
       <div class="seg" id="octaveSeg">
         <button data-v="0">Misma</button>
-        <button data-v="1">Una arriba</button>
+        <button data-v="1">Registro claro</button>
       </div>
-      <small>Con <b>Una arriba</b> el bip se adapta al registro para no ser estridente: hasta Si4 suena una octava arriba (de Sol♯3 a Do3, cada vez un poco más fuerte para que no se pierda); de Do5 a Si5, en la misma octava de la nota; desde Do6, una octava abajo. Con <b>Misma</b> suena siempre la nota tal cual.</small>
+      <small>Con <b>Registro claro</b> el bip suena siempre entre Do5 y Si5, con el mismo nombre de la nota tocada: es el registro donde mejor se escucha en el teléfono sin ser estridente. Por ejemplo, para Sol3, Sol4 o Sol6 suena Sol5. Con <b>Misma</b> suena la nota tal cual.</small>
     </div>
     <div class="set">
       <div class="top"><span>Notas de referencia de los ejercicios</span></div>
@@ -1190,7 +1190,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12l';
+  const APP_VERSION = '2026-12-12m';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1490,16 +1490,12 @@
   }
   const BRILLO_KEEP = { puro: 1, organo: 1, campana: .5, madera: .3, marimba: .3, suave: 1 };
 
-  // Octava del bip. 'Una arriba' se adapta al registro (notas escritas) para que el agudo no sea estridente:
-  // hasta Si4 una octava arriba, Do5–Si5 en la misma octava, desde Do6 una abajo.
-  // De Sol♯3 a Do3 (y más abajo) el volumen sube de a poco, porque ahí el bip se pierde.
+  // Octava del bip. 'Registro claro': cualquier nota suena en Do5–Si5 (escritas), el registro donde el bip
+  // se escucha bien en el parlante del teléfono sin ser estridente.
   function octShift(concertMidi) {
     if (!S.octave) return { st: 0, vol: 1 };
     const w = written(concertMidi);
-    if (w <= 56) return { st: 12, vol: 1 + (57 - Math.max(48, w)) * 0.08 };   // Sol♯3 ×1,08 … Do3 ×1,72
-    if (w <= 71) return { st: 12, vol: 1 };
-    if (w <= 83) return { st: 0, vol: 1 };
-    return { st: -12, vol: 1 };
+    return { st: 72 + ((w % 12) + 12) % 12 - w, vol: 1 };
   }
   function playPip(concertMidi, len) {
     ensureCtx();
