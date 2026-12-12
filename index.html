@@ -937,7 +937,7 @@
         <button data-v="0">Misma</button>
         <button data-v="1">Una arriba</button>
       </div>
-      <small>Con <b>Una arriba</b> el bip se adapta al registro para no ser estridente: hasta Si3 suena una octava arriba y un poco más suave; de Do4 a Si4, una octava arriba; de Do5 a Si5, en la misma octava de la nota; desde Do6, una octava abajo. Con <b>Misma</b> suena siempre la nota tal cual.</small>
+      <small>Con <b>Una arriba</b> el bip se adapta al registro para no ser estridente: hasta Si4 suena una octava arriba (de Sol♯3 a Do3, cada vez un poco más fuerte para que no se pierda); de Do5 a Si5, en la misma octava de la nota; desde Do6, una octava abajo. Con <b>Misma</b> suena siempre la nota tal cual.</small>
     </div>
     <div class="set">
       <div class="top"><span>Notas de referencia de los ejercicios</span></div>
@@ -1190,7 +1190,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-12k';
+  const APP_VERSION = '2026-12-12l';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1491,11 +1491,12 @@
   const BRILLO_KEEP = { puro: 1, organo: 1, campana: .5, madera: .3, marimba: .3, suave: 1 };
 
   // Octava del bip. 'Una arriba' se adapta al registro (notas escritas) para que el agudo no sea estridente:
-  // hasta Si3 una octava arriba y más suave, Do4–Si4 una arriba, Do5–Si5 en la misma octava, desde Do6 una abajo.
+  // hasta Si4 una octava arriba, Do5–Si5 en la misma octava, desde Do6 una abajo.
+  // De Sol♯3 a Do3 (y más abajo) el volumen sube de a poco, porque ahí el bip se pierde.
   function octShift(concertMidi) {
     if (!S.octave) return { st: 0, vol: 1 };
     const w = written(concertMidi);
-    if (w <= 59) return { st: 12, vol: 0.7 };
+    if (w <= 56) return { st: 12, vol: 1 + (57 - Math.max(48, w)) * 0.08 };   // Sol♯3 ×1,08 … Do3 ×1,72
     if (w <= 71) return { st: 12, vol: 1 };
     if (w <= 83) return { st: 0, vol: 1 };
     return { st: -12, vol: 1 };
@@ -1506,7 +1507,7 @@
     const t = ctx.currentTime + 0.01;
     const L = len || S.pipLen;
     let dest = outGain;
-    if (o.vol < 1) { dest = ctx.createGain(); dest.gain.value = o.vol; dest.connect(outGain); setTimeout(() => dest.disconnect(), (L + 2) * 1000); }
+    if (o.vol !== 1) { dest = ctx.createGain(); dest.gain.value = o.vol; dest.connect(outGain); setTimeout(() => dest.disconnect(), (L + 2) * 1000); }
     const dur = (TIMBRES[S.timbre] || TIMBRES.puro)(f, t, dest, L);
     if (S.timbre in BRILLO_KEEP) brillo(f, t, dest, L, BRILLO_KEEP[S.timbre]);
     // micrófono "sordo" durante el pip + cola de la sala
