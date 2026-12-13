@@ -1396,7 +1396,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15e';
+  const APP_VERSION = '2026-12-15f';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2125,19 +2125,22 @@
     saltos: () => ['🦘 Saltos', `<p>Suena una serie y hay que repetirla.</p>` +
       `<p><b>Ligado:</b> sin cortar el aire, de nota a nota con los labios. Llegar afinado y sostener un poco cada una.</p>` +
       `<p><b>Con ataque:</b> cortar el aire entre nota y nota. Cuenta lo primero que suena.</p>` +
+      `<p><b>Zona que se abre:</b> cada nivel arranca en una zona cómoda (Fácil: Do4–Sol4) y se abre medio tono por vez, abajo y arriba, a medida que se logran las notas, hasta el registro completo del nivel.</p><p>Intermedio incluye los intervalos de Fácil. Difícil también trae, menos seguido, saltos chicos: los que más fallan.</p>` +
       `<p>En ⚙ Opciones se pueden fijar el intervalo, la nota de inicio, la dirección y cuántos saltos.</p>`],
     ataque: () => ['⚡ Ataques', `<p>Suena una nota y hay que atacarla afinada. Cuenta lo primero que suena: el ataque tiene que salir centrado.</p>` +
-      `<p>Cada nota empieza pidiendo <b>3 seguidos</b>. Al completarlas todas, la etapa siguiente pide uno más, hasta 8.</p>`],
+      `<p>Cada nota empieza pidiendo <b>3 seguidos</b>. Al completarlas todas, la etapa siguiente pide uno más, hasta 8.</p><p><b>Zona que se abre:</b> cada nivel arranca en una zona cómoda (Fácil: Do4–Sol4) y se abre medio tono por vez, abajo y arriba, a medida que se logran las notas, hasta el registro completo del nivel.</p>` +
+      `<p><b>Niveles acumulativos:</b> la etapa cuenta las notas nuevas del nivel, y más o menos 1 de cada 3 es un <b>repaso</b> de los niveles anteriores, eligiendo las notas que más fallan. El repaso suma puntos pero no avanza la etapa.</p>`],
     intervalos: () => ['🎵 Intervalos', `<p>Suenan dos notas: atacar la primera afinada y saltar a la segunda.</p>` +
-      `<p>Salen al azar <b>todas las combinaciones</b> del rango. Cada una empieza en <b>2 seguidos</b>; al completarlas todas, la etapa siguiente pide uno más, hasta 8.</p>`],
+      `<p>Salen al azar <b>todas las combinaciones</b> del rango. Cada una empieza en <b>2 seguidos</b>; al completarlas todas, la etapa siguiente pide uno más, hasta 8.</p><p><b>Zona que se abre:</b> cada nivel arranca en una zona cómoda (Fácil: Do4–Sol4) y se abre medio tono por vez, abajo y arriba, a medida que se logran las notas, hasta el registro completo del nivel.</p>` +
+      `<p>Los intervalos grandes aparecen a medida que la zona les deja lugar. Intermedio incluye los de Fácil; en Difícil, más o menos 1 de cada 3 es un <b>repaso</b> de un intervalo chico, de los que más fallan.</p>`],
     flex: () => ['🌀 Flexibilidad', `<p>Lip slurs: con <b>la misma digitación</b>, subir y bajar por los armónicos sin cortar el aire. Todo sale de los labios y del aire.</p>` +
       `<p>Suena solo la nota de inicio. Cada nota: llegar (±${FLEX_TOL} cents) y sostener ${String(FLEX_HOLD).replace('.', ',')} s.</p>` +
       `<p>Al terminar una serie se pasa a la siguiente, medio tono más abajo.</p>`],
     messa: () => ['📈 Messa di voce', `<p>Una nota <b>pp → ff → pp</b> sin cortar.</p>` +
-      `<p>Se ven el volumen contra la forma ideal y la afinación en toda la nota. Al crecer o al bajar casi todos se desafinan: acá se ve cuántos cents.</p>`],
+      `<p>Se ven el volumen contra la forma ideal y la afinación en toda la nota. Al crecer o al bajar casi todos se desafinan: acá se ve cuántos cents.</p><p><b>Zona que se abre:</b> cada nivel arranca en una zona cómoda (Fácil: Do4–Sol4) y se abre medio tono por vez, abajo y arriba, a medida que se logran las notas, hasta el registro completo del nivel.</p><p>No se repite una nota hasta haber pasado por todas las de la zona.</p>`],
     bend: () => ['〽 Bends', `<p>Sostener la nota afinada, <b>bajarla solo con los labios</b> y volver al centro, varias veces sin cortar el aire.</p>` +
       `<p>Flecha <b style="color:#e53935">roja</b>: bajar. Flecha <b style="color:#2fb35a">verde</b>: volver. Brillan más cuanto más cerca.</p>` +
-      `<p>Entrena el centro de la nota y la embocadura.</p>`],
+      `<p>Entrena el centro de la nota y la embocadura.</p><p><b>Zona que se abre:</b> cada nivel arranca en una zona cómoda (Fácil: Do4–Sol4) y se abre medio tono por vez, abajo y arriba, a medida que se logran las notas, hasta el registro completo del nivel.</p><p>No se repite una nota hasta haber pasado por todas las de la zona.</p>`],
     mapa: () => ['🗺 Mapa de afinación', `<p>Al tocar (notas largas y ejercicios, salvo Bends) cada nota se mide en cuatro partes:</p>` +
       `<p><b>Sostenida:</b> el tiempo dentro del margen, desde los 0,3 s hasta que termina la nota, aunque se esté moviendo.<br>` +
       `<b>Ataque:</b> lo primero que suena después de un silencio (de 0,02 a 0,15 s), contra la nota en que queda: si entra corrido (desde abajo o desde arriba) y después se acomoda, es un ataque desafinado.<br>` +
@@ -2323,6 +2326,35 @@
   const ivUna = d => (d === 6 ? 'un ' : 'una ') + ivName(d).toLowerCase();   // «sube un tritono», «una octava»
   const LEVELS = { facil: 'Fácil', medio: 'Intermedio', dificil: 'Difícil' };
   // qué sortea cada dificultad (notas escritas)
+  // ---- Zona que se abre de a poco ----
+  // Cada nivel arranca en una zona cómoda (notas escritas) y se abre medio tono por vez, alternando abajo y arriba,
+  // cada ZN logros en ese ejercicio y nivel, hasta el registro completo del nivel. En Intermedio y Difícil la zona
+  // arranca en el registro del nivel anterior (Ataques: con sus primeras notas nuevas de cada lado, para no repetir siempre las mismas).
+  const ZN = { note: 3, iv: 3, jump: 1, messa: 2, bend: 1 };
+  const ZCORE = {
+    note:  { facil: [60, 67], medio: [55, 74], dificil: [54, 78] },
+    iv:    { facil: [60, 67], medio: [57, 72], dificil: [55, 76] },
+    jump:  { facil: [60, 67], medio: [57, 72], dificil: [55, 76] },
+    messa: { facil: [60, 67], medio: [60, 69], dificil: [57, 74] },
+    bend:  { facil: [60, 67], medio: [60, 67], dificil: [55, 72] }
+  };
+  if (!P.zone) P.zone = {};
+  function zoneOf(ex, lvl, lo, hi) {
+    const c = ZCORE[ex][lvl];
+    let l = Math.max(lo, Math.min(hi, c[0])), h = Math.min(hi, Math.max(l, c[1])), k = Math.floor((P.zone[ex + '|' + lvl] || 0) / ZN[ex]), dn = true;
+    while (k-- > 0 && (l > lo || h < hi)) { if ((dn && l > lo) || h >= hi) l--; else h++; dn = !dn; }
+    return [l, h];
+  }
+  const zoneFull = (ex, lvl, lo, hi) => { const [l, h] = zoneOf(ex, lvl, lo, hi); return l <= lo && h >= hi; };
+  const zoneHit = (ex, lvl) => { P.zone[ex + '|' + lvl] = (P.zone[ex + '|' + lvl] || 0) + 1; };
+  const zoneTxt = (ex, lvl, lo, hi) => { const [l, h] = zoneOf(ex, lvl, lo, hi); return l <= lo && h >= hi ? '' : ` · por ahora ${fullName(l)}–${fullName(h)}`; };
+  // lo que más cuesta: [logrados, fallados] por nota de Ataques, intervalo o salto (con signo en intervalos)
+  if (!P.hard) P.hard = {};
+  function hardRec(k, ok) { const h = P.hard[k] || (P.hard[k] = [0, 0]); h[ok ? 0 : 1]++; }
+  const hardW = k => { const h = P.hard[k] || [0, 0]; return 1 + 4 * (h[1] + 1) / (h[0] + h[1] + 2); };   // sin datos 3; lo que sale ≈1; lo que falla hasta 5
+  function rndW(arr, wf) { const ws = arr.map(wf); let r = Math.random() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < arr.length; i++) if ((r -= ws[i]) <= 0) return arr[i]; return arr[arr.length - 1]; }
+  const SMALL_IV = [1, 2, 3, 4, 5, 6];   // Difícil (Intervalos y Saltos): también estos, menos seguido y los que más cuestan
+
   const JUMP_LV = {
     // secs: solo en ligado (con ataque cuenta cómo empieza cada nota, no se sostiene)
     facil:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 57, hi: 72, reps: [2, 4], secs: [1], modes: ['two'],              len: 4,
@@ -2330,7 +2362,7 @@
     medio:   { ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76, reps: [3, 5], secs: [1, 2], modes: ['two', 'series'], len: 4,
                desc: 'Hasta la octava, Sol3–Mi5' },
     dificil: { ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], lo: 54, hi: 84, reps: [6, 8], secs: [2, 3], modes: ['two', 'series'], len: 7,
-               desc: 'De 5ta a 10ma, Fa♯3–Do6' }
+               desc: 'De 5ta a 10ma (y repaso de los chicos), Fa♯3–Do6' }
   };
   const ART = { atk: '👅 Con ataque', lig: '〰 Ligado' };
   const FROM_NOTES = [55, 57, 58, 60, 62, 63, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79];
@@ -2365,12 +2397,20 @@
   const rnd = a => a[Math.floor(Math.random() * a.length)];
 
   function genJumps() {
-    const J = S.jumps, LV = JUMP_LV[J.lvl], pre = jPre(J.art);
+    const J = S.jumps, LV0 = JUMP_LV[J.lvl], pre = jPre(J.art);
+    // registro: la zona abierta hasta ahora (un intervalo elegido a mano que no entra usa todo el registro)
+    let [zlo, zhi] = zoneOf('jump', J.lvl, LV0.lo, LV0.hi);
+    if (!isR(J.iv) && Number(J.iv) > zhi - zlo) [zlo, zhi] = [LV0.lo, LV0.hi];
+    const LV = Object.assign({}, LV0, { lo: zlo, hi: zhi, ivs: LV0.ivs.filter(d => d <= zhi - zlo) });
+    if (!LV.ivs.length) LV.ivs = [Math.min(...LV0.ivs)];
     // intervalo: entre los menos practicados de la dificultad (así van saliendo todos)
     // small: entre esos, uno de los dos más chicos (en dos notas: los saltos van creciendo de a poco)
-    const pickIv = small => {
+    // Difícil: 1 de cada 4, un intervalo chico (2da a 5ta disminuida), los que más fallan
+    const pickIv = (small, fit = () => true) => {
       if (!isR(J.iv)) return Number(J.iv);
-      let ivs = LV.ivs.filter(d => `${pre}|${J.lvl}|${d}` !== jumpAvoid);   // al cambiar, otro intervalo
+      if (J.lvl === 'dificil' && Math.random() < 0.25) { const sm = SMALL_IV.filter(fit); if (sm.length) return rndW(sm, d => hardW('jump|' + d)); }
+      let ivs = LV.ivs.filter(d => fit(d) && `${pre}|${J.lvl}|${d}` !== jumpAvoid);   // al cambiar, otro intervalo
+      if (!ivs.length) ivs = LV.ivs.filter(fit);
       if (!ivs.length) ivs = LV.ivs;
       const m = Math.min(...ivs.map(d => repsOf(`${pre}|${J.lvl}|${d}`)));
       const pool = ivs.filter(d => repsOf(`${pre}|${J.lvl}|${d}`) === m).sort((a, b) => a - b);
@@ -2404,7 +2444,7 @@
     jumpPat = `${pre}|${J.lvl}|series`;
     const len = Math.min(LV.len + 4, LV.len + repsOf(jumpPat));  // cada serie completada alarga la próxima
     while (seq.length < len) {
-      const prev = seq[seq.length - 1], iv = pickIv();
+      const prev = seq[seq.length - 1], iv = pickIv(false, d => prev + d <= LV.hi || prev - d >= LV.lo);
       let next = prev + (Math.random() < 0.5 ? iv : -iv);
       if (next < LV.lo || next > LV.hi) next = prev + (next < LV.lo ? iv : -iv);
       seq.push(next);
@@ -2436,7 +2476,7 @@
         `<button data-v="${k}" class="${k === (J.art || 'atk') ? 'sel' : ''}">${n}</button>`).join('') + `</div>` +
       `<div class="seg" id="jLvl" style="margin-top:8px">` + Object.entries(LEVELS).map(([k, n]) =>
         `<button data-v="${k}" class="${k === J.lvl ? 'sel' : ''}">${n}</button>`).join('') + `</div>` +
-      `<div class="muted" style="font-size:13px;margin-top:6px">${JUMP_LV[J.lvl].desc}${lig ? ', ' + JUMP_LV[J.lvl].secs.join('–') + ' s por nota' : ''}</div>` +
+      `<div class="muted" style="font-size:13px;margin-top:6px">${JUMP_LV[J.lvl].desc}${zoneTxt('jump', J.lvl, JUMP_LV[J.lvl].lo, JUMP_LV[J.lvl].hi)}${lig ? ', ' + JUMP_LV[J.lvl].secs.join('–') + ' s por nota' : ''}</div>` +
       `<div class="chips">${chipRow(jumpSeq, () => '')}</div>` +
       `<div class="muted" style="margin-bottom:8px">${jumpMode === 'two' ? 'Dos notas · ' + ivName(Math.abs(jumpSeq[1] - jumpSeq[0])) : 'Serie'} · ${jumpSecs ? jumpSecs + ' s por nota' : 'atacando cada nota'} · ${jumpSeq.length} notas` +
         `${jumpPat && repsOf(jumpPat) ? ` · ${repsOf(jumpPat) + 1}ª vez (más larga)` : ''}</div>` +
@@ -2640,6 +2680,7 @@
     const L = ladder;
     L.fails++; L.tries++;
     L.fail = msg;
+    { const d = L.kind !== 'flex' && +String(L.pat || '').split('|')[2]; if (d) hardRec('jump|' + d, false); }
     if (navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch {} }
     Object.assign(L, { phase: 'quiet', idx: 0, start: null, prevNote: null, raw: [], samples: [], silentAt: null, shownIdx: null });
     if (replayNow(L.fails)) {   // según el ajuste 🔁, la app vuelve a tocar la serie
@@ -2661,6 +2702,8 @@
     const n = (P.ladders[L.key] === true ? 1 : (P.ladders[L.key] || 0)) + 1;
     P.ladders[L.key] = n;
     if (L.pat) P.jumpReps[L.pat] = repsOf(L.pat) + 1;
+    { const d = +String(L.pat || '').split('|')[2]; if (d) hardRec('jump|' + d, true); }
+    zoneHit('jump', L.lvl);
     {
       // todos los intervalos de la dificultad completados con 10 saltos → vuelven a empezar
       const LV = JUMP_LV[L.lvl], top = (10 - LV.reps[0]) / 2;
@@ -2779,14 +2822,14 @@
   // Intervalos: la app toca dos notas; atacá la primera afinada y saltá a la segunda (400 ms para afinar),
   // 3 veces seguidas.
   const ATK_LEVELS = {
-    facil:  { name: 'Fácil',      desc: 'La3 a Do5 (16 notas)',   notes: [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72] },
-    medio:  { name: 'Intermedio', desc: 'Sol3–Si3 y Do♯5–Mi5',    notes: [55, 56, 57, 58, 59, 73, 74, 75, 76] },
-    dificil:{ name: 'Difícil',    desc: 'Fa♯3 y Fa5–Do6',         notes: [54, 77, 78, 79, 80, 81, 82, 83, 84] }
+    facil:  { name: 'Fácil',      desc: 'La3 a Do5',                     lo: 57, hi: 72 },
+    medio:  { name: 'Intermedio', desc: 'Suma Sol3–Sol♯3 y Do♯5–Mi5 · repasa Fácil',     lo: 55, hi: 76 },
+    dificil:{ name: 'Difícil',    desc: 'Suma Fa♯3 y Fa5–Do6 · repasa todo lo anterior', lo: 54, hi: 84 }
   };
   const IV_LEVELS = {
     facil:  { name: 'Fácil',      desc: 'De 2da menor a 6ta mayor, La3–Do5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9], lo: 57, hi: 72 },
     medio:  { name: 'Intermedio', desc: 'Hasta la octava, Sol3–Mi5', ivs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], lo: 55, hi: 76 },
-    dificil:{ name: 'Difícil',    desc: '5ta a 10ma, Fa♯3–Do6',      ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],   lo: 54, hi: 84 }
+    dificil:{ name: 'Difícil',    desc: '5ta a 10ma (y repaso de los chicos), Fa♯3–Do6', ivs: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16],   lo: 54, hi: 84 }
   };
   const ATK_START = 3, ATK_MAX = 8, ATK_SILENCE = 120, ATK_FRAMES = 4;
   const startOf = kind => kind === 'iv' ? 2 : ATK_START;   // intervalos arrancan en 2 seguidos, ataques en 3
@@ -2802,7 +2845,7 @@
     el.innerHTML =
       `<div class="seg" id="${p}Lvl">` + Object.entries(LV).map(([k, v]) =>
         `<button data-v="${k}" class="${k === L ? 'sel' : ''}">${v.name}</button>`).join('') + `</div>` +
-      `<div class="muted" style="font-size:13px;margin-top:10px">${LV[L].desc}</div>` +
+      `<div class="muted" style="font-size:13px;margin-top:10px">${LV[L].desc}${zoneTxt(kind, L, LV[L].lo, LV[L].hi)}</div>` +
       `<div class="lstat" style="margin-top:6px"><span>Etapa <b>${R.stage}</b> de ${R.stages}</span><b>${R.need} seguidos</b></div>` +
       `<div class="xbar"><div style="width:${R.pct}%"></div></div>` +
       `<div class="xlab"><span>${R.stage < R.stages ? 'Hacia la etapa ' + (R.stage + 1) : 'Hacia completar todo'}${(P.attackCycle || {})[kind + '|' + L] ? ` · vuelta ${P.attackCycle[kind + '|' + L] + 1}` : ''}</span><b>${R.pct} %</b></div>` +
@@ -2824,16 +2867,34 @@
   // Patrones de cada categoría: en Ataques cada nota; en Intervalos cada intervalo con su dirección.
   // Cada patrón arranca pidiendo 3 seguidos y cada vez que lo completás pide uno más (hasta 8).
   // Un patrón ya completado no vuelve a salir hasta que completes todos los de esa categoría.
+  // Niveles acumulativos: en Ataques cada nivel cuenta solo sus notas nuevas (lo de antes sale como repaso), dentro de su zona.
+  const LV_PREV = { facil: null, medio: 'facil', dificil: 'medio' };
+  function atkNotes(lvl, all) {
+    const L = ATK_LEVELS[lvl], A = LV_PREV[lvl] && ATK_LEVELS[LV_PREV[lvl]], [l, h] = zoneOf('note', lvl, L.lo, L.hi), out = [];
+    for (let w = L.lo; w <= L.hi; w++) {
+      if (A && w >= A.lo && w <= A.hi) continue;
+      if (all || (w >= l && w <= h) || doneOf(`${lvl}|${w}`)) out.push(w);
+    }
+    return out;
+  }
   const patternsOf = (kind, lvl) => kind === 'iv'
     ? ivCombos(lvl)
-    : ATK_LEVELS[lvl].notes.map(w => ({ key: `${lvl}|${w}`, w }));
+    : atkNotes(lvl).map(w => ({ key: `${lvl}|${w}`, w }));
+  // al abrirse la zona, lo que entra arranca en la etapa en curso (así la etapa no vuelve atrás)
+  function zoneGrow(kind, lvl) {
+    const ps0 = patternsOf(kind, lvl), had = new Set(ps0.map(p => p.key)), m = Math.min(...ps0.map(p => doneOf(p.key)));
+    zoneHit(kind, lvl);
+    if (m > 0) patternsOf(kind, lvl).forEach(p => { if (!had.has(p.key) && !doneOf(p.key)) P.attacks[p.key] = m; });
+  }
+  const atkFull = (kind, lvl) => { const L = (kind === 'iv' ? IV_LEVELS : ATK_LEVELS)[lvl]; return zoneFull(kind, lvl, L.lo, L.hi); };
   // Intervalos: cada patrón es un intervalo con su dirección (la nota de partida se sortea cada vez dentro del registro).
   // Así una etapa son 18 a 24 patrones y la barra avanza a buen ritmo.
   function ivCombos(lvl) {
-    const LV = IV_LEVELS[lvl], out = [];
+    const LV = IV_LEVELS[lvl], out = [], [lo, hi] = zoneOf('iv', lvl, LV.lo, LV.hi);
+    const st = (a0, b0, d) => { const s = []; for (let a = a0; a <= b0; a++) if (a + d >= a0 && a + d <= b0) s.push(a); return s; };
     for (const d of LV.ivs.flatMap(x => [x, -x])) {
-      const starts = [];
-      for (let a = LV.lo; a <= LV.hi; a++) if (a + d >= LV.lo && a + d <= LV.hi) starts.push(a);
+      let starts = st(lo, hi, d);   // solo los que entran en la zona (los grandes aparecen a medida que se abre)
+      if (!starts.length && doneOf(`iv4|${lvl}|${d}`)) starts = st(LV.lo, LV.hi, d);
       if (starts.length) out.push({ key: `iv4|${lvl}|${d}`, d, starts });
     }
     return out;
@@ -2867,10 +2928,29 @@
     if (pool.length > 1) pool = pool.filter(p => p.key !== atk.key);
     // intervalos: primero los más chicos de la ronda (un principiante no arranca con una 6ta)
     if (atk.kind === 'iv') { const ds = [...new Set(pool.map(p => Math.abs(p.d)))].sort((a, b) => a - b).slice(0, 2); pool = pool.filter(p => ds.includes(Math.abs(p.d))); }
-    const pat = rnd(pool);
+    let pat = rnd(pool);
     atk.key = pat.key;
     atk.need = needOf(pat.key);
     atk.easy = false;
+    // repaso: 1 de cada 3 (nunca dos seguidos), lo de los niveles anteriores que más cuesta. No avanza la etapa; suma puntos.
+    atk.rev = false;
+    if ((atk.kind === 'iv' ? atk.lvl === 'dificil' : atk.lvl !== 'facil') && !atk.lastRev && Math.random() < 0.34) {
+      if (atk.kind === 'iv') {
+        const [lo, hi] = zoneOf('iv', atk.lvl, IV_LEVELS[atk.lvl].lo, IV_LEVELS[atk.lvl].hi);
+        const ds = SMALL_IV.flatMap(x => [x, -x]).filter(d => d !== atk.lastD);
+        const d = rndW(ds, d => hardW('iv|' + d)), starts = [];
+        for (let a = lo; a <= hi; a++) if (a + d >= lo && a + d <= hi) starts.push(a);
+        if (starts.length) { pat = { key: 'rev|iv|' + d, d, starts }; atk.rev = true; }
+      } else {
+        const A = ATK_LEVELS[LV_PREV[atk.lvl]], ws = [];
+        for (let w = A.lo; w <= A.hi; w++) if (w !== atk.w) ws.push(w);
+        const w = rndW(ws, w => hardW('note|' + w));
+        pat = { key: 'rev|' + w, w }; atk.rev = true;
+      }
+      if (atk.rev) { atk.key = pat.key; atk.need = roundInfo(atk.kind, atk.lvl).need; }
+    }
+    atk.lastRev = atk.rev;
+    if (atk.kind === 'iv') atk.lastD = pat.d;
     if (homeReady) { const k = rtNeed(atk.kind); if (k && k < atk.need) { atk.need = k; atk.easy = true; } }
     if (atk.kind === 'iv') {
       let starts = pat.starts;
@@ -2885,7 +2965,7 @@
     atk.patT0 = performance.now();
     Object.assign(atk, { streak: 0, fails: 0, stage: 1, phase: 'quiet', samples: [], raw: [], silentAt: null, last: null, done: false });
     $('aPlay').style.display = ''; $('aEnd').style.display = 'none';
-    $('aTop').textContent = (atk.kind === 'iv' ? `Tocar este intervalo ${atk.need} veces seguidas` : `Atacar esta nota ${atk.need} veces seguidas`) + (atk.easy ? ' · ritmo de rutina' : '');
+    $('aTop').textContent = (atk.kind === 'iv' ? `Tocar este intervalo ${atk.need} veces seguidas` : `Atacar esta nota ${atk.need} veces seguidas`) + (atk.rev ? ' · repaso' : atk.easy ? ' · ritmo de rutina' : '');
     const n = $('aNote');
     if (atk.kind === 'iv') {
       const d = atk.w2 - atk.w;
@@ -2918,6 +2998,7 @@
   function attackResult(ok, c, midi, which) {
     atk.last = { c, midi, ok, which };
     statTry(atk.kind, atk.lvl, ok, c, atk.kind === 'iv' && ok ? Math.abs(atk.w2 - atk.w) : 0);
+    hardRec(atk.kind === 'iv' ? 'iv|' + (atk.w2 - atk.w) : 'note|' + atk.w, ok);
     if (ok) {   // cada repetición afinada ya suma, aunque después cambies de nota
       const rp = atkMult(atk.kind === 'iv' ? PX.iv : PX.atk);
       atk.last.pts = rp; atk.repPts = (atk.repPts || 0) + rp;
@@ -2984,9 +3065,10 @@
   function attackDone() {
     atk.done = true; atk.count++;
     statDone(atk.kind, atk.lvl, performance.now() - atk.patT0);
-    const key = atk.key, easy = atk.easy;
-    const n = doneOf(key) + (easy ? 0 : 1);        // cuántas veces se completó este patrón (el ritmo de rutina no avanza la etapa)
+    const key = atk.key, easy = atk.easy || atk.rev;
+    const n = doneOf(key) + (easy ? 0 : 1);        // cuántas veces se completó este patrón (el ritmo de rutina y el repaso no avanzan la etapa)
     if (!easy) P.attacks[key] = n;
+    if (!atk.rev) zoneGrow(atk.kind, atk.lvl);
     if (homeReady) rtCount(atk.kind);
     if (!P.attackCycle) P.attackCycle = {};
     const ck = atk.kind + '|' + atk.lvl, cycle = P.attackCycle[ck] || 0;
@@ -2995,7 +3077,7 @@
     // ¿completaste toda la categoría en 8 seguidos? → vuelve a empezar desde 3 (los puntos quedan)
     const ps = patternsOf(atk.kind, atk.lvl);
     let restarted = false;
-    if (!easy && ps.every(p => doneOf(p.key) > ATK_MAX - startOf(atk.kind))) {
+    if (!easy && atkFull(atk.kind, atk.lvl) && ps.every(p => doneOf(p.key) > ATK_MAX - startOf(atk.kind))) {
       ps.forEach(p => delete P.attacks[p.key]);
       P.attackCycle[ck] = cycle + 1; restarted = true;
     }
@@ -3008,7 +3090,7 @@
     $('aEndNote').style.fontSize = atk.kind === 'iv' ? '40px' : '64px';
     $('aEndPts').style.whiteSpace = 'pre-line';
     $('aEndPts').textContent = `+${pts + (atk.repPts || 0)} puntos` + (!easy && n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
-      (easy ? `\nRitmo de rutina · la etapa pide ${needOf(key)} seguidos` : restarted ? `\n🔄 ¡Categoría completa en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
+      (atk.rev ? `\nRepaso · no cuenta para la etapa` : easy ? `\nRitmo de rutina · la etapa pide ${needOf(key)} seguidos` : restarted ? `\n🔄 ¡Categoría completa en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
         : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nEtapa ${R.stage} de ${R.stages} · ${R.pct} %`);
     const A = atk, endShown = () => atk === A && A.done;
     setTimeout(() => {
@@ -3150,12 +3232,16 @@
   const xNote = { messa: null, bend: null };   // nota elegida en cada tarjeta (escrita)
   let xr = null;                               // ejercicio en curso
 
+  // todas las notas cromáticas de la zona, sin repetir hasta pasar por todas (P.xbag: las que ya salieron en esta vuelta)
+  if (!P.xbag) P.xbag = {};
   function pickXNote(kind, avoid) {
-    const LV = XK[kind].LV[S[kind].lvl];
-    let pool = [];
-    for (let w = LV.lo; w <= LV.hi; w++) pool.push(w);   // todas las notas cromáticas del rango
-    if (pool.length > 1 && avoid != null) pool = pool.filter(w => w !== avoid);
-    return xNote[kind] = rnd(pool);
+    const lvl = S[kind].lvl, LV = XK[kind].LV[lvl], [lo, hi] = zoneOf(kind, lvl, LV.lo, LV.hi), bk = kind + '|' + lvl;
+    const all = []; for (let w = lo; w <= hi; w++) all.push(w);
+    let bag = P.xbag[bk] || [], pool = all.filter(w => !bag.includes(w) && w !== avoid);
+    if (!pool.length) { bag = []; pool = all.filter(w => w !== avoid); if (!pool.length) pool = all; }
+    const w = rnd(pool);
+    P.xbag[bk] = bag.concat(w); savePoints();
+    return xNote[kind] = w;
   }
   const xNoteOf = kind => { const L = XK[kind].LV[S[kind].lvl], w = xNote[kind]; return w == null || w < L.lo || w > L.hi ? pickXNote(kind) : w; };
   function renderXCard(kind) {
@@ -3163,7 +3249,7 @@
     const st = S[kind], L = XK[kind].LV[st.lvl], w = xNoteOf(kind), busy = xr && xr.kind === kind;
     el.innerHTML =
       lvlSeg(kind + 'Lvl', st.lvl) +
-      `<div class="muted" style="font-size:13px;margin-top:6px">${L.desc}</div>` +
+      `<div class="muted" style="font-size:13px;margin-top:6px">${L.desc}${zoneTxt(kind, st.lvl, L.lo, L.hi)}</div>` +
       `<div style="text-align:center;font-size:44px;font-weight:800;margin-top:8px">${fullName(w)}</div>` +
       `<button class="btn2" id="${kind}New" style="width:100%;margin-top:6px">🔀 Otra nota</button>` +
       (busy ? `<button class="btn1" id="${kind}Back">Volver</button>` : `<button class="btn1" id="${kind}Go">Practicar ${XK[kind].name}</button>`);
@@ -3313,6 +3399,7 @@
     const shape = e.peakT > D * 0.25 && e.peakT < D * 0.8;
     const ok = e.rise >= L.range && e.back >= L.range * 0.6 && shape;
     if (ok && homeReady) rtCount('messa');   // en la rutina cuenta solo la messa lograda
+    if (ok) zoneHit('messa', x.lvl);
     const ad = Math.abs(e.dev), bonus = ok ? Math.round((ad <= 15 ? 20 : ad <= 25 ? 10 : 0) * dif(x.lvl)) : 0, pts = ok ? Math.round(PX.messa * dif(x.lvl)) + bonus : 0;
     if (pts) { addPoints(pts, false, 'messa'); playFanfare(x.target); }
     if (ok) { recMessa(x.w, e.dev); statDone('messa', x.lvl, 0, x.tries); }
@@ -3373,6 +3460,7 @@
   function bendDone() {
     const x = xr, L = x.LV;
     x.done = true;
+    zoneHit('bend', x.lvl);
     if (homeReady) rtCount('bend');
     const pts = Math.round(PX.series * L.reps * dif(x.lvl));
     addPoints(pts, false, 'bend'); playFanfare(x.target);
@@ -4087,6 +4175,8 @@
     } else if (ex === 'bend') {
       strip('bend|');
     }
+    // zona abierta, lo que más cuesta y las notas ya sorteadas de ese ejercicio
+    for (const o of [P.zone, P.hard, P.xbag]) if (o) for (const k of Object.keys(o)) if (k.startsWith(ex + '|')) delete o[k];
     store(KEY_X, X);
     // la rutina vuelve a calcular la meta de ese ejercicio desde cero
     for (const h of Object.values(RT.hist)) { delete h[ex]; delete h[ex + ':ok']; }
