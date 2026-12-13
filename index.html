@@ -314,16 +314,24 @@
   .tmchart circle { fill:var(--gold); }
   .tmchart text { fill:var(--muted); font:11px system-ui, sans-serif; }
   .tmchart .okt { fill:var(--ok); }
-  .tmaxis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); padding:8px 60px 2px 56px; }
-  .tmrow { display:grid; grid-template-columns:48px 1fr 40px 12px; align-items:center; gap:8px; min-height:42px; width:100%; padding:0; border:0;
+  .tmrow { display:grid; grid-template-columns:48px 1fr 58px 12px; align-items:center; gap:8px; min-height:42px; width:100%; padding:0; border:0;
     border-top:1px solid var(--line); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
   .tmrow:first-child { border-top:0; }
   .tmrow b { font-size:14px; }
   .tmrow .v { font-size:13px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
   .tmrow .chev { width:12px; }
   .tmbar { position:relative; height:10px; border-radius:5px; background:var(--track); }
-  .tmbar::after { content:''; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--muted); opacity:.5; }
-  .tmbar i { position:absolute; top:0; bottom:0; border-radius:5px; }
+  .tmbar::after { content:''; position:absolute; left:80%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--ok); opacity:.6; }
+  .tmbar i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; }
+  .tmtr { font-size:13px; font-weight:700; } .tmtr.up { color:var(--ok); } .tmtr.dn { color:var(--bad); }
+  .ntabs { margin-top:12px; gap:4px; }
+  .ntabs button { flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-size:12px; font-weight:700; min-width:0; white-space:nowrap; }
+  .ntabs button small { font-size:12px; font-weight:600; opacity:.85; font-variant-numeric:tabular-nums; }
+  .ntbody { margin-top:12px; }
+  .ntbig { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .ntbig b { font-size:26px; font-weight:800; }
+  .ntbig span { font-size:13px; color:var(--muted); }
+  .ntline { margin-top:4px; font-size:14px; }
   .tmc-t0 { color:var(--ok); } .tmc-hi { color:var(--bad); } .tmc-lo { color:#5b8def; }
   .tmbar i.tmc-t0 { background:var(--ok); } .tmbar i.tmc-hi { background:var(--bad); } .tmbar i.tmc-lo { background:#5b8def; }
   .nthero { display:flex; align-items:center; gap:14px; }
@@ -403,22 +411,28 @@
   .muted { color:var(--muted); font-size:13px; }
 
   /* puntos y niveles */
-  .lvl { display:flex; align-items:center; gap:12px; }
-  .lvl .badge { width:54px; height:54px; border-radius:50%; background:var(--gold-soft); color:var(--gold-text);
-    display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; flex:none; }
-  .lvl .t1 { font-weight:700; font-size:16px; }
-  .lvl .t2 { font-size:13px; color:var(--muted); }
+  .lvcard { background:linear-gradient(160deg, var(--gold-soft), var(--card) 70%); }
+  .lvg { display:flex; align-items:center; gap:14px; margin-top:12px; }
+  .lvbadge { width:70px; height:70px; flex:none; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--gold-grad); color:#13233f; box-shadow:inset 0 -4px 0 var(--gold-edge), 0 0 0 4px var(--gold-soft), 0 6px 16px rgba(201,138,18,.3); }
+  .lvbadge b { font-size:30px; font-weight:800; line-height:1; }
+  .lvbadge small { font-size:9px; font-weight:800; letter-spacing:1.5px; margin-top:3px; }
+  .lvtx { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .lvtx b { font-size:21px; font-weight:800; line-height:1.15; }
+  .lvtx small { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .lvbar { margin-top:16px; height:16px; border-radius:999px; background:var(--track); overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,0,0,.12); }
+  .lvbar i { position:relative; display:block; height:100%; min-width:16px; border-radius:999px; overflow:hidden; transition:width .6s;
+    background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0) 60%), var(--gold-grad); }
+  .lvbar i::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, rgba(255,255,255,.5) 50%, transparent 70%);
+    transform:translateX(-100%); animation:lvShine 3.5s ease-in-out infinite; }
+  @keyframes lvShine { 55%, 100% { transform:translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .lvbar i::after { animation:none; } }
+  .lvnext { margin-top:8px; font-size:13px; color:var(--muted); text-align:center; }
+  .lvnext b { color:var(--gold-text); }
   .xbar { margin-top:12px; height:10px; border-radius:5px; background:var(--track); overflow:hidden; }
   .xbar div { height:100%; background:var(--gold); transition:width .3s; }
   .xlab { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; gap:8px; }
-  .lvl .t1 { font-size:22px; }
   .xlab b { color:var(--text); }
-  .goal { margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--track); font-size:15px; }
-  .duel { margin-top:10px; font-size:14px; color:var(--muted); text-align:center; }
-  .duel b { color:var(--text); }
-  .how { margin-top:10px; font-size:13px; color:var(--muted); line-height:1.7; }
-  .how { display:flex; align-items:center; justify-content:center; gap:6px; }
-  .how .ibtn { margin:0; }
   #ptsLine { display:flex; justify-content:space-between; font-size:13px; margin-top:6px; color:var(--muted); }
   #ptsLine b { color:var(--gold-text); font-variant-numeric:tabular-nums; }
   .mult { font-size:11px; background:var(--gold-soft); color:var(--gold-text); padding:1px 6px; border-radius:999px; margin-left:4px; }
@@ -820,8 +834,8 @@
   </section>
 
   <section class="tab" id="tab-progreso">
-    <div class="card">
-      <h2>Nivel</h2>
+    <div class="card lvcard">
+      <h2>Nivel<button class="ibtn" data-info="puntos" aria-label="Cómo se suman puntos">i</button></h2>
       <div class="sum" id="sum-nivel" hidden></div>
       <div class="cbody" id="level"></div>
     </div>
@@ -1337,7 +1351,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-14g';
+  const APP_VERSION = '2026-12-15a';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1822,42 +1836,17 @@
 
   function renderLevel() {
     const { lvl, into, need } = levelInfo(P.total);
-    const d = dayStr();
-    const today = Math.floor(P.byDay[d] || 0);
-    const bestDay = Math.floor(Math.max(0, ...Object.entries(P.byDay).filter(([k]) => k !== d).map(([, v]) => v)));
-    const duel = !bestDay ? (today ? `Hoy <b>+${fmtK(today)}</b> · ¡primer día!` : 'Hoy todavía sin puntos.')
-      : today > bestDay ? `Hoy <b>+${fmtK(today)}</b> · 🏆 ¡mejor día!`
-      : `Hoy <b>+${fmtK(today)}</b> · mejor día: +${fmtK(bestDay)}`;
     $('lvlChip').innerHTML = `<span>${iconOf(lvl)}</span><small>Nv</small>${lvl}<span class="ttl">${titleOf(lvl)}</span>`;
     $('sum-nivel').innerHTML = `<div class="s1">${iconOf(lvl)} Nv ${lvl}</div><div class="s2">${titleOf(lvl)}</div>` +
       `<div class="mini"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>`;
+    const nf = v => v < 1e5 ? Math.floor(v).toLocaleString('es') : fmtK(v);
+    const nt = titleOf(lvl + 1) !== titleOf(lvl) ? iconOf(lvl + 1) + ' ' + titleOf(lvl + 1) : 'nivel ' + (lvl + 1);
     $('level').innerHTML =
-      `<div class="lvl"><div class="badge">${lvl}</div><div>` +
-        `<div class="t1">${iconOf(lvl)} ${titleOf(lvl)}</div>` +
-        `<div class="t2">Nivel ${lvl}</div></div></div>` +
-      `<div class="xbar"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>` +
-      `<div class="xlab"><span>Faltan <b>${fmtK(Math.ceil(need - into))}</b> para ${titleOf(lvl + 1) !== titleOf(lvl) ? titleOf(lvl + 1) : 'nivel ' + (lvl + 1)}</span></div>` +
-      `<div class="goal">${nextGoal()}</div>` +
-      `<div class="duel">${duel}</div>` +
-      `<div class="how">¿Cómo se suman puntos? <button class="ibtn" data-info="puntos" aria-label="Más información">i</button></div>`;
+      `<div class="lvg"><div class="lvbadge"><b>${lvl}</b><small>NIVEL</small></div>` +
+        `<div class="lvtx"><b>${iconOf(lvl)} ${titleOf(lvl)}</b><small>${nf(into)} / ${nf(need)} puntos</small></div></div>` +
+      `<div class="lvbar"><i style="width:${Math.min(100, into / need * 100).toFixed(1)}%"></i></div>` +
+      `<div class="lvnext">Faltan <b>${fmtK(Math.ceil(need - into))}</b> para ${nt}</div>`;
     renderHeadLvl();
-  }
-
-  // el próximo logro más cercano, para tentarte
-  function nextGoal() {
-    const c = todayChallenge();
-    if (!c.done) return c.type === 'nota'
-      ? `🎯 Desafío de hoy: sostener <b>${fullName(written(c.midi))}</b> ${fmt(c.target)} → +${chalPts(c)}`
-      : `🎯 Desafío de hoy: ${CHAL_EX[c.type].name}, ${c.count} en ${LEVELS[c.lvl]} (${c.progress || 0}/${c.count}) → +${chalPts(c)}`;
-    let best = null;
-    for (const k of Object.keys(P.best)) {
-      const i = P.medals[k] || 0;
-      if (i >= MEDALS.length || !P.notes[k]) continue;
-      const gap = MEDALS[i].ms - P.best[k];
-      if (!best || gap < best.gap) best = { k: Number(k), i, gap };
-    }
-    if (best) return `${MEDALS[best.i].icon} Sostener <b>${fullName(written(best.k))}</b> ${MEDALS[best.i].ms / 1000} s → +${PTS.medals[best.i]}`;
-    return `🆕 Sostener una nota nueva 5 s → +${PTS.newNote}`;
   }
 
   // logros que se disparan mientras sostenés la nota
@@ -2079,9 +2068,15 @@
     bend: () => ['〽 Bends', `<p>Sostener la nota afinada, <b>bajarla solo con los labios</b> y volver al centro, varias veces sin cortar el aire.</p>` +
       `<p>Flecha <b style="color:#e53935">roja</b>: bajar. Flecha <b style="color:#2fb35a">verde</b>: volver. Brillan más cuanto más cerca.</p>` +
       `<p>Entrena el centro de la nota y la embocadura.</p>`],
-    mapa: () => ['🗺 Mapa de afinación', `<p>Al tocar (notas largas y ejercicios, salvo Bends) se anota cuánto se corre cada nota cuando se sostiene quieta. Es la tendencia de los últimos ${TM_DAYS} días.</p>` +
-      `<p>En la trompeta cada nota tiene su tendencia por cómo está construida. <b>Cada nota</b> muestra cómo corregirla.</p>` +
-      `<p>Verde: ±5 cents · rojo: alta · azul: baja. Notas escritas. El desvío medio es cuánto se corren, en promedio, las notas medidas: cuanto más bajo, mejor.</p>`]
+    mapa: () => ['🗺 Mapa de afinación', `<p>Al tocar (notas largas y ejercicios, salvo Bends) cada nota se mide en cuatro partes:</p>` +
+      `<p><b>Sostenida:</b> el tiempo dentro del margen, desde los 0,3 s hasta que termina la nota, aunque se esté moviendo.<br>` +
+      `<b>Ataque:</b> lo primero que suena después de un silencio (de 0,05 a 0,2 s).<br>` +
+      `<b>Llegada:</b> lo mismo, pero viniendo de otra nota sin cortar (Saltos, Intervalos, Flexibilidad).<br>` +
+      `<b>En fuerte:</b> el tramo cerca del ff en Messa di voce.</p>` +
+      `<p>Cada parte es el % de mediciones dentro del margen, y el de la nota es el promedio de las partes con datos. Afinada: ${TM_OK} % o más. <b>Estabilidad:</b> cuánto se mueve la nota sostenida.</p>` +
+      `<p>El margen depende de la dificultad de los ejercicios: Fácil ±15 cents · Intermedio ±10 · Difícil ±5. Ahora: ±${tmTol()} cents.</p>` +
+      `<p>En los ejercicios, lo que sale a ${TM_OTHER} cents o más de la nota pedida no se registra: es otra nota. Últimos ${TM_DAYS} días, notas escritas.</p>` +
+      `<p>Verde: afinada · rojo: se sale alta · azul: se sale baja. En la trompeta cada nota tiene su tendencia por cómo está construida: <b>cada nota</b> muestra cómo corregirla.</p>`]
   };
   function openInfo(title, html) {
     $('infoT').textContent = title; $('infoB').innerHTML = html;
@@ -3160,6 +3155,7 @@
     const x = xr;
     x.fails++; x.tries++;
     if (navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch {} }
+    if (x.kind === 'messa') tmMessa(x);   // lo que alcanzó a sonar fuerte cuenta igual
     xReset(); x.fail = msg;
     if (replayNow(x.fails)) {
       x.fail += ' · 🔊 otra vez';
@@ -3235,6 +3231,7 @@
   function messaDone() {
     const x = xr, L = x.LV, D = L.secs * 1000, e = messaEval(x);
     x.done = true;
+    tmMessa(x);
     const shape = e.peakT > D * 0.25 && e.peakT < D * 0.8;
     const ok = e.rise >= L.range && e.back >= L.range * 0.6 && shape;
     if (ok && homeReady) rtCount('messa');   // en la rutina cuenta solo la messa lograda
@@ -3361,29 +3358,96 @@
   $('xSkip').onclick = xOther;
 
   // ---------- Mapa de afinación ----------
-  // Cada vez que una nota se queda quieta (≥ 200 ms sin moverse más de 15 cents) se anota cuánto se corre,
-  // en cualquier parte de la app (salvo en Bends, donde la movés a propósito). Muestras cada 100 ms.
-  const KEY_TM = 'notasLargas.tuning', TM_DAYS = 30, TM_MIN = 20;
-  const TM = load(KEY_TM, {});                  // { día: { notaReal: [muestras, suma de cents] } }
-  { const cut = addDays(dayStr(), -60); let ch = false;
+  // Cada nota se mide en cuatro partes, por nota real y por día (cuántas veces salió cada desvío, en cents enteros):
+  //  a: ataque, después de un silencio, y l: llegada, viniendo de otra nota sin cortar: lo que suena de los 50 a los 200 ms
+  //  s: sostenida: cada 0,1 s desde los 300 ms hasta que termina la nota, aunque se esté moviendo (sin el corte final)
+  //  f: en fuerte: en Messa di voce, el tramo cerca del ff
+  //  v: estabilidad [notas, suma de desvíos típicos] de cada nota sostenida 1 s o más
+  // En los ejercicios se mide contra la nota pedida: lo que sale a TM_OTHER cents o más no se registra (otra nota, o algo
+  // tocado para reiniciar el ejercicio). En Bends no se mide (ahí la nota se mueve a propósito).
+  const KEY_TM = 'notasLargas.tuning2', TM_DAYS = 30, TM_OTHER = 80, TM_GAP = 150, TM_OK = 80;
+  try { localStorage.removeItem('notasLargas.tuning'); } catch (e) {}   // la medición de antes (solo un promedio) ya no sirve
+  const TM_PARTS = [['s', 'Sostenida', 50], ['a', 'Ataque', 8], ['l', 'Llegada', 8], ['f', 'En fuerte', 10]];   // [clave, nombre, mínimo de mediciones]
+  const TM_TOL = { facil: 15, medio: 10, dificil: 5 };
+  const TM = load(KEY_TM, {});      // { día: { notaReal: { s: { cents: veces }, a, l, f, v: [notas, suma] } } }
+  { const cut = addDays(dayStr(), -45); let ch = false;
     for (const d of Object.keys(TM)) if (d < cut) { delete TM[d]; ch = true; }
     if (ch) store(KEY_TM, TM); }
-  let tmBuf = [], tmLast = 0, tmSaved = 0;
-  function tmFeed(freq, now) {
-    if (!freq || (xr && xr.kind === 'bend')) { tmBuf = []; return; }
-    tmBuf.push(69 + 12 * Math.log2(freq / S.a4));
-    if (tmBuf.length > 12) tmBuf.shift();
-    if (tmBuf.length < 12 || now - tmLast < 100) return;
-    const s = [...tmBuf].sort((a, b) => a - b);
-    if ((s[11] - s[0]) * 100 > 15) return;      // todavía se está moviendo
-    const med = s[6], m = Math.round(med), c = (med - m) * 100;
-    if (Math.abs(c) > 45) return;
-    tmLast = now;
-    const d = dayStr(), day = TM[d] || (TM[d] = {}), e = day[m] || (day[m] = [0, 0]);
-    e[0]++; e[1] = Math.round((e[1] + c) * 10) / 10;
-    if (now - tmSaved > 5000) { tmSaved = now; store(KEY_TM, TM); }
+  // margen según la dificultad que más se usa en los ejercicios: Fácil ±15, Intermedio ±10, Difícil ±5 cents
+  function tmLvl() {
+    const n = {};
+    ['atk', 'ivx', 'jumps', 'flex', 'messa', 'bend'].forEach(k => { const l = S[k] && S[k].lvl; if (TM_TOL[l]) n[l] = (n[l] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => n[b] - n[a] || (b === 'medio') - (a === 'medio'))[0] || 'medio';
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) store(KEY_TM, TM); });
+  const tmTol = () => TM_TOL[tmLvl()];
+  let tmSaved = 0, tmDirty = false;
+  function tmSave() { tmSaved = performance.now(); if (tmDirty) { tmDirty = false; store(KEY_TM, TM); } }
+  function tmRec(m, part, c) {
+    const day = TM[dayStr()] || (TM[dayStr()] = {}), e = day[m] || (day[m] = {});
+    if (part === 'v') { const v = e.v || (e.v = [0, 0]); v[0] += 1; v[1] = Math.round((v[1] + c) * 10) / 10; }
+    else { const h = e[part] || (e[part] = {}), k = Math.round(c); h[k] = (h[k] || 0) + 1; }
+    tmDirty = true;
+    if (performance.now() - tmSaved > 5000) tmSave();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) tmSave(); });
+
+  // nota que se está midiendo: { m, t0, kind ('a', 'l' o null), on: cents de 50 a 200 ms, pend: [[t, c]] sostenidos
+  // todavía sin confirmar (los últimos 150 ms pueden ser el corte), sv: sostenidos confirmados, lastS, lastAt, alt, altN, altT }
+  let tmSeg = null, tmRaw = [], tmSound = -1e9, tmEndAt = -1e9, tmEndM = null;
+  const tmNew = (m, t0, kind) => ({ m, t0, kind, on: [], pend: [], sv: [], lastS: 0, lastAt: t0, alt: null, altN: 0, altT: 0 });
+  function tmTargets() {   // notas que pide el ejercicio en curso ([] = libre, la más cercana; null = no medir)
+    if (xr) return xr.kind === 'bend' ? null : [xr.target];
+    if (atk) return atk.kind === 'iv' ? [atk.target, atk.target2] : [atk.target];
+    if (ladder) return ladder.notes;
+    return [];
+  }
+  function tmEnd() {   // terminó la nota: lo que quedó sin confirmar es el corte y no cuenta
+    const g = tmSeg; tmSeg = null;
+    if (!g) return;
+    tmEndAt = g.lastAt; tmEndM = g.m;
+    if (g.sv.length >= 10) {   // estabilidad: cuánto se movió la nota sostenida (desvío típico, en cents)
+      const mu = avg(g.sv);
+      tmRec(g.m, 'v', Math.sqrt(avg(g.sv.map(c => (c - mu) * (c - mu)))));
+    }
+  }
+  function tmFeed(freq, now, muted) {
+    if (muted) { if (tmSeg) { tmSeg.lastAt = now; tmSound = now; } tmRaw = []; return; }   // mientras suena el bip, la nota sigue
+    const T = tmTargets();
+    if (!T) { tmEnd(); tmRaw = []; return; }
+    if (tmSeg && now - tmSeg.lastAt > TM_GAP) tmEnd();
+    if (!freq) { tmRaw = []; return; }
+    tmRaw.push(freq); if (tmRaw.length > 3) tmRaw.shift();
+    const mf = 69 + 12 * Math.log2(median(tmRaw) / S.a4);
+    const m = T.length ? T.reduce((b, t) => Math.abs(mf - t) < Math.abs(mf - b) ? t : b, T[0]) : Math.round(mf);
+    const c = (mf - m) * 100, silent = now - tmSound > TM_GAP;   // ¿venía de un silencio?
+    tmSound = now;
+    if (Math.abs(c) >= TM_OTHER) return;   // otra nota: no se registra
+    let g = tmSeg;
+    if (g && m !== g.m) {   // cambio de nota: hacen falta 3 lecturas seguidas en la nueva
+      if (g.alt !== m) { g.alt = m; g.altN = 0; g.altT = now; }
+      if (++g.altN < 3) return;
+      const t0 = g.altT;
+      tmEnd(); tmSeg = g = tmNew(m, t0, 'l');
+    } else if (g) g.alt = null;
+    if (!g) tmSeg = g = tmNew(m, now, silent ? 'a' : now - tmEndAt <= TM_GAP && tmEndM != null && tmEndM !== m ? 'l' : null);
+    g.lastAt = now;
+    const t = now - g.t0;
+    if (g.kind) {   // ataque o llegada: lo que suena de los 50 a los 200 ms (la nota tiene que durar más que eso)
+      if (t >= 50 && t <= 200) g.on.push(c);
+      else if (t > 200) { if (g.on.length >= 3) tmRec(m, g.kind, median(g.on)); g.kind = null; }
+    }
+    if (t >= 300 && now - g.lastS >= 100) { g.lastS = now; g.pend.push([now, c]); }
+    while (g.pend.length && now - g.pend[0][0] > TM_GAP) { const c0 = g.pend.shift()[1]; tmRec(m, 's', c0); g.sv.push(c0); }
+  }
+  // Messa di voce: el tramo cerca del ff (hasta 3 dB por debajo del pico) cuenta como «en fuerte»
+  function tmMessa(x) {
+    const s = x.samples; if (!s || s.length < 20) return;
+    const sm = s.map((p, i) => avg(s.slice(Math.max(0, i - 3), i + 4).map(q => q.db)));
+    const b0 = sm.filter((_, i) => s[i].t < 1000), base = b0.length ? avg(b0) : sm[0], peak = Math.max(...sm);
+    if (peak - base < 6) return;   // no llegó a crecer: no hubo fuerte
+    s.forEach((p, i) => { if (i % 2 === 0 && sm[i] >= peak - 3 && Math.abs(p.c) < TM_OTHER) tmRec(x.target, 'f', p.c); });
+  }
+
   const SLOW5 = [73, 74, 75, 76];   // 5to armónico (Do♯5, Re5, Mi♭5, Mi5 escritas): tienden a salir bajas
   // cómo corregir cada nota (texto del popup del mapa)
   function tmTip(w, c) {
@@ -3403,83 +3467,148 @@
       '<p><b>Subirla con más velocidad de aire</b>, sin apretar la boquilla.</p>';
     return '<p><b>Subirla con más velocidad de aire</b> y los labios firmes, sin apretar la boquilla.</p>';
   }
-  let tmData = {};
-  function tmNoteInfo(w) {
-    const d = tmData[w] || { n: 0, c: 0 }, ok = d.n >= TM_MIN;
-    let h = '';
-    if (!ok) h = '<p>Todavía hay pocos datos de esta nota' + (d.n ? ` (≈ ${Math.max(1, Math.round(d.n / 10))} s)` : '') + '. Hacen falta unos 2 s sostenidos para medirla.</p>';
-    else {
-      const word = Math.abs(d.c) <= 5 ? 'afinada' : d.c > 0 ? 'alta' : 'baja';
-      const col = Math.abs(d.c) <= 5 ? 'var(--ok)' : d.c > 0 ? 'var(--bad)' : '#5b8def';
-      h = `<div class="big" style="color:${col}">${sgnC(d.c)} <small style="font-size:16px">cents · ${word}</small></div>` + tmTip(w, d.c) +
-        `<p class="muted" style="font-size:13px">≈ ${Math.round(d.n / 10)} s medidos en los últimos ${TM_DAYS} días.</p>`;
-    }
-    openInfo(fullName(w), h);
+
+  // suma de los días [desde, hasta] por nota real: { m: { s: { n, in, hi, hiS, lo, loS }, a, l, f, v: [notas, suma] } }
+  function tmSum(from, to, tol) {
+    const out = {};
+    for (const [d, day] of Object.entries(TM)) if (d >= from && d <= to)
+      for (const [m, e] of Object.entries(day)) {
+        const o = out[m] || (out[m] = { v: [0, 0] });
+        if (e.v) { o.v[0] += e.v[0]; o.v[1] += e.v[1]; }
+        for (const [p] of TM_PARTS) if (e[p]) {
+          const q = o[p] || (o[p] = { n: 0, in: 0, hi: 0, hiS: 0, lo: 0, loS: 0 });
+          for (const [k, cnt] of Object.entries(e[p])) {
+            const c = +k; q.n += cnt;
+            if (Math.abs(c) <= tol) q.in += cnt; else if (c > 0) { q.hi += cnt; q.hiS += c * cnt; } else { q.lo += cnt; q.loS += c * cnt; }
+          }
+        }
+      }
+    return out;
   }
-  // tendencia de cada nota escrita en los últimos 30 días (queda en tmData) y las que más se corren
+  // una nota: % dentro del margen de cada parte (cuenta con datos suficientes) y el general, promedio de esas partes.
+  // dir: para qué lado se sale más. div baja los mínimos (para un solo día).
+  function tmEval(o, div = 1) {
+    const parts = {};
+    let sum = 0, k = 0, hiF = 0, loF = 0;
+    for (const [p, , min] of TM_PARTS) {
+      const q = o && o[p]; if (!q || !q.n) continue;
+      const ok = q.n >= Math.ceil(min / div);
+      parts[p] = { n: q.n, ok, pct: q.in / q.n * 100, hi: q.hi, lo: q.lo, hiC: q.hi ? q.hiS / q.hi : 0, loC: q.lo ? q.loS / q.lo : 0 };
+      if (ok) { sum += parts[p].pct; k++; hiF += q.hi / q.n; loF += q.lo / q.n; }
+    }
+    return { parts, ok: k > 0, any: !!Object.keys(parts).length, pct: k ? sum / k : 0, dir: hiF >= loF ? 'hi' : 'lo', v: o && o.v && o.v[0] ? o.v[1] / o.v[0] : null };
+  }
+  const tmCls = r => !r.ok ? 'nd' : r.pct >= TM_OK ? 't0' : r.dir + (r.pct >= 50 ? '1' : '2');
+  const tmOverall = sm => { const ps = Object.values(sm).map(o => tmEval(o)).filter(r => r.ok).map(r => r.pct); return ps.length ? avg(ps) : null; };
+  const pctS = v => Math.round(v) + ' %';
+  // desvío típico cuando se sale, para el lado que más se sale (con signo)
+  function tmOutC(r) {
+    let n = 0, s = 0;
+    for (const q of Object.values(r.parts)) if (q.ok) { const k = r.dir === 'hi' ? q.hi : q.lo; n += k; s += (r.dir === 'hi' ? q.hiC : q.loC) * k; }
+    return n ? s / n : 0;
+  }
+  let tmData = {}, tmTolNow = 10;
+  // cada nota escrita en los últimos 30 días (queda en tmData), su avance (esta semana contra las 3 anteriores) y las peores
   function tmCalc() {
-    const cut = addDays(dayStr(), -TM_DAYS), a = {}, sh = INSTR[S.instr].shift;
-    for (const [d, day] of Object.entries(TM)) if (d >= cut)
-      for (const [m, [n, s]] of Object.entries(day)) { const e = a[m] || (a[m] = [0, 0]); e[0] += n; e[1] += s; }
-    const tips = [], vals = [];
-    let samples = 0;
+    const t = dayStr(), tol = tmTolNow = tmTol(), sh = INSTR[S.instr].shift, from = addDays(t, -(TM_DAYS - 1));
+    const all = tmSum(from, t, tol), wk = tmSum(addDays(t, -6), t, tol), old = tmSum(from, addDays(t, -7), tol);
+    const tips = [];
+    let samples = 0, hits = 0;
     tmData = {};
     for (let w = 54; w <= 84; w++) {
-      const e = a[w - sh], n = e ? e[0] : 0, c = n ? e[1] / n : 0, ok = n >= TM_MIN;
-      samples += n;
-      tmData[w] = { n, c, ok, cls: !ok ? 'nd' : Math.abs(c) <= 5 ? 't0' : c > 0 ? (c > 15 ? 'hi2' : 'hi1') : (c < -15 ? 'lo2' : 'lo1') };
-      if (ok) { vals.push(c); if (Math.abs(c) >= 8) tips.push([w, c]); }
+      const m = w - sh, o = all[m], r = tmEval(o), a = tmEval(wk[m]), b = tmEval(old[m]);
+      r.cls = tmCls(r);
+      r.trend = a.ok && b.ok ? a.pct - b.pct : null;
+      tmData[w] = r;
+      if (o) { samples += o.s ? o.s.n : 0; hits += (o.a ? o.a.n : 0) + (o.l ? o.l.n : 0); }
+      if (r.ok && r.pct < TM_OK) tips.push([w, r]);
     }
-    tips.sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
-    return { tips, vals, samples };
+    tips.sort((p, q) => p[1].pct - q[1].pct);
+    return { tips, samples, hits, wk: tmOverall(wk), old: tmOverall(old) };
   }
-  // desvío medio de cada día (cents, ponderado por lo medido de cada nota) en los últimos 30 días
-  function tmDaily() {
+  const tmTrend = v => v == null || Math.abs(v) < 1 ? '' : `<span class="tmtr ${v > 0 ? 'up' : 'dn'}">${v > 0 ? '▲' : '▼'} ${pctS(Math.abs(v))} esta semana</span>`;
+  // % afinado de cada día (promedio de las notas medidas ese día) en los últimos 30 días
+  function tmDaily(tol) {
     const out = [], t = dayStr();
     for (let i = TM_DAYS - 1; i >= 0; i--) {
-      const day = TM[addDays(t, -i)]; if (!day) continue;
-      let n = 0, s = 0;
-      for (const [k, sum] of Object.values(day)) if (k) { n += k; s += Math.abs(sum / k) * k; }
-      if (n >= TM_MIN) out.push([TM_DAYS - 1 - i, s / n]);
+      const d = addDays(t, -i); if (!TM[d]) continue;
+      const ps = Object.values(tmSum(d, d, tol)).map(o => tmEval(o, 5)).filter(r => r.ok).map(r => r.pct);
+      if (ps.length) out.push([TM_DAYS - 1 - i, avg(ps)]);
     }
     return out;
   }
   function tmChart(daily) {
-    const W = 320, H = 110, L = 4, B = 18, top = Math.max(20, Math.ceil(Math.max(...daily.map(d => d[1])) / 5) * 5);
-    const x = i => L + i / (TM_DAYS - 1) * (W - L - 4), y = v => 4 + (1 - v / top) * (H - B - 4);
+    const W = 320, H = 110, L = 4, B = 18;
+    const x = i => L + i / (TM_DAYS - 1) * (W - L - 4), y = v => 4 + (1 - v / 100) * (H - B - 4);
     const pts = daily.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-    return `<svg class="tmchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="okz" x="${L}" y="${y(5)}" width="${W - L - 4}" height="${y(0) - y(5)}" rx="3"/>` +
-      `<line class="ax" x1="${L}" x2="${W - 4}" y1="${y(0)}" y2="${y(0)}"/><text class="okt" x="${W - 8}" y="${y(5) + 12}" text-anchor="end">afinado</text>` +
-      `<text x="${L + 2}" y="12">${top} cents</text>` +
+    return `<svg class="tmchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="okz" x="${L}" y="${y(100)}" width="${W - L - 4}" height="${(y(TM_OK) - y(100)).toFixed(1)}" rx="3"/>` +
+      `<line class="ax" x1="${L}" x2="${W - 4}" y1="${y(0)}" y2="${y(0)}"/><text class="okt" x="${W - 8}" y="${y(100) + 12}" text-anchor="end">afinado</text>` +
+      `<text x="${L + 2}" y="${y(100) + 12}">100 %</text><text x="${L + 2}" y="${y(0) - 4}">0 %</text>` +
       (daily.length > 1 ? `<polyline points="${pts}"/>` : '') + daily.map(([i, v]) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3"/>`).join('') +
       `<text x="${L}" y="${H - 2}">hace ${TM_DAYS} días</text><text x="${W - 4}" y="${H - 2}" text-anchor="end">hoy</text></svg>`;
   }
+  // popup «Cómo corregirla»
+  function tmNoteInfo(w) {
+    const r = tmData[w];
+    if (!r || !r.ok) { openInfo(fullName(w), '<p>Todavía hay pocos datos de esta nota.</p>'); return; }
+    const c = tmOutC(r), col = r.cls === 't0' ? 'var(--ok)' : r.dir === 'hi' ? 'var(--bad)' : '#5b8def';
+    openInfo(fullName(w), `<div class="big" style="color:${col}">${pctS(r.pct)} <small style="font-size:16px">afinada</small></div>` +
+      (r.cls === 't0' || !c ? '<p>Está afinada. 👌</p>' : `<p>Cuando se sale, suele salir <b>${r.dir === 'hi' ? 'alta' : 'baja'}</b> (${sgnC(c)} cents).</p>` + tmTip(w, c)));
+  }
+  // pantalla de una nota › Afinación: el general y las 4 pestañas
+  let ntPart = 's';
+  const TM_UNIT = { s: n => '≈ ' + Math.max(1, Math.round(n / 10)) + ' s', a: n => n + (n === 1 ? ' ataque' : ' ataques'), l: n => n + (n === 1 ? ' llegada' : ' llegadas'), f: n => '≈ ' + Math.max(1, Math.round(n / 10)) + ' s' };
+  const TM_WHERE = { s: 'Notas largas y todos los ejercicios', a: 'Ataques y al empezar cada nota', l: 'Saltos, Intervalos y Flexibilidad', f: 'Messa di voce' };
+  const TM_GO = { a: ['note', 'Ataques'], l: ['jump', 'Saltos'], f: ['messa', 'Messa di voce'] };
+  function tmNoteHTML(w) {
+    const r = tmData[w];
+    if (!r || !r.any) return '<div class="muted" style="margin-top:6px">Todavía sin datos de esta nota.</div>';
+    const cc = r.cls === 't0' ? 't0' : r.dir;
+    let h = r.ok ? `<div class="tmhero" style="margin-top:6px"><b class="tmc-${cc}" style="font-size:30px">${pctS(r.pct)}</b><span>${cc === 't0' ? 'afinada' : cc === 'hi' ? 'se sale alta' : 'se sale baja'}</span></div>` +
+        (r.trend != null && Math.abs(r.trend) >= 1 ? `<div style="margin-top:2px">${tmTrend(r.trend)}</div>` : '')
+      : '<div class="muted" style="margin-top:6px">Pocos datos todavía.</div>';
+    h += `<div class="seg ntabs">` + TM_PARTS.map(([p, nm]) => { const q = r.parts[p];
+      return `<button data-a="ntab" data-id="${p}" class="${p === ntPart ? 'sel' : ''}">${nm}<small>${q && q.ok ? pctS(q.pct) : '—'}</small></button>`; }).join('') + `</div>`;
+    const q = r.parts[ntPart], go = TM_GO[ntPart];
+    if (!q || !q.ok) h += `<div class="muted ntbody">${q ? 'Pocos datos todavía' : 'Todavía sin datos'} · se mide en ${TM_WHERE[ntPart]}.</div>`;
+    else {
+      const out = q.hi + q.lo, side = q.hi >= q.lo ? 'hi' : 'lo', dom = out ? Math.max(q.hi, q.lo) / out : 0;
+      h += `<div class="ntbody"><div class="ntbig"><b class="tmc-${q.pct >= TM_OK ? 't0' : side}">${pctS(q.pct)}</b><span>dentro de ±${tmTolNow} cents · ${TM_UNIT[ntPart](q.n)}</span></div>` +
+        (out ? `<div class="ntline">Afuera: ${dom >= 0.67 ? `casi siempre <b class="tmc-${side}">${side === 'hi' ? 'alta' : 'baja'} (${sgnC(side === 'hi' ? q.hiC : q.loC)})</b>` : 'alta y baja por igual'}</div>` : '') +
+        (ntPart === 's' && r.v != null ? `<div class="ntline">Estabilidad: se mueve ±${Math.max(1, Math.round(r.v))} cents</div>` : '') + `</div>`;
+    }
+    if (go) h += `<button class="lbtn" data-a="tmex" data-ex="${go[0]}" data-i="${w}">Practicar en ${go[1]} ›</button>`;
+    if (r.ok && r.cls !== 't0') h += `<button class="lbtn" data-a="tmnote" data-i="${w}" style="margin-left:16px">Cómo corregirla ›</button>`;
+    return h;
+  }
   function renderTuneMap() {
     const el = $('tmapCard'); if (!el) return;
-    const { tips, vals, samples } = tmCalc(), sh = INSTR[S.instr].shift;
+    const { tips, samples, hits, wk, old } = tmCalc(), sh = INSTR[S.instr].shift;
     const ws = Object.keys(tmData).map(Number).filter(w => tmData[w].ok).sort((a, b) => b - a);
     if (!ws.length) { el.innerHTML = '<div class="card"><div class="muted">Todavía no hay datos. Se arma solo al tocar.</div></div>'; return; }
-    const ok = ws.filter(w => tmData[w].cls === 't0').length, nd = Object.values(tmData).filter(t => t.n && !t.ok).length;
-    let n = 0, sum = 0;
-    ws.forEach(w => { n += tmData[w].n; sum += Math.abs(tmData[w].c) * tmData[w].n; });
-    const daily = tmDaily(), med = median(vals), top = tips.slice(0, 3);
+    const ok = ws.filter(w => tmData[w].cls === 't0').length, nd = Object.values(tmData).filter(r => r.any && !r.ok).length;
+    const daily = tmDaily(tmTolNow), top = tips.slice(0, 3);
+    // si casi todas las que se salen lo hacen para el mismo lado, es la bomba general
+    const offs = ws.filter(w => tmData[w].cls !== 't0'), his = offs.filter(w => tmData[w].dir === 'hi').length;
+    const side = offs.length >= 4 && ws.length >= 6 ? (his >= offs.length * 0.75 ? 'hi' : his <= offs.length * 0.25 ? 'lo' : null) : null;
     el.innerHTML =
       `<div class="card"><div class="tmhero"><b>${ok} de ${ws.length}</b><span>notas afinadas</span></div>` +
-        `<div class="muted" style="margin-top:2px">Desvío medio: ${Math.round(sum / n)} cents · últimos ${TM_DAYS} días</div>` + (daily.length ? tmChart(daily) : '') + `</div>` +
-      `<div class="card"><div class="ctitle"><h2>Por nota</h2></div><div class="tmaxis"><span>← baja</span><span>alta →</span></div><div>` +
-        ws.map(w => { const { c, cls } = tmData[w], cc = cls === 't0' ? 't0' : c > 0 ? 'hi' : 'lo', p = Math.max(3, Math.min(Math.abs(c), 30) / 30 * 50);
-          const left = cc === 't0' ? 50 - p / 2 : c > 0 ? 50 : 50 - p;
-          return `<button class="tmrow" data-a="nota" data-i="${w - sh}"><b>${fullName(w)}</b><span class="tmbar"><i class="tmc-${cc}" style="left:${left.toFixed(1)}%;width:${p.toFixed(1)}%"></i></span><span class="v tmc-${cc}">${sgnC(c)}</span><span class="chev">›</span></button>`; }).join('') + `</div>` +
+        `<div class="muted" style="margin-top:2px">Promedio ${pctS(avg(ws.map(w => tmData[w].pct)))} · ±${tmTolNow} cents · últimos ${TM_DAYS} días</div>` +
+        (wk != null && old != null ? `<div style="margin-top:4px">${tmTrend(wk - old)}</div>` : '') + (daily.length ? tmChart(daily) : '') + `</div>` +
+      `<div class="card"><div class="ctitle"><h2>Por nota</h2></div><div>` +
+        ws.map(w => { const r = tmData[w], cc = r.cls === 't0' ? 't0' : r.dir;
+          return `<button class="tmrow" data-a="nota" data-i="${w - sh}"><b>${fullName(w)}</b><span class="tmbar"><i class="tmc-${cc}" style="width:${Math.max(3, r.pct).toFixed(1)}%"></i></span>` +
+            `<span class="v tmc-${cc}">${pctS(r.pct)}${cc === 't0' ? '' : cc === 'hi' ? ' ▲' : ' ▼'}</span><span class="chev">›</span></button>`; }).join('') + `</div>` +
         (nd ? `<div class="muted" style="margin-top:8px">${nd} ${nd === 1 ? 'nota' : 'notas'} con pocos datos todavía.</div>` : '') +
-        (vals.length >= 6 && Math.abs(med) >= 8 ? `<div style="margin-top:8px;font-size:14px">Casi todas salen <b>${med > 0 ? 'altas' : 'bajas'}</b> (${sgnC(med)}): primero ${med > 0 ? 'sacar' : 'meter'} un poco la bomba general.</div>` : '') + `</div>` +
+        (side ? `<div style="margin-top:8px;font-size:14px">Casi todas las que se salen van <b>${side === 'hi' ? 'altas' : 'bajas'}</b>: primero ${side === 'hi' ? 'sacar' : 'meter'} un poco la bomba general.</div>` : '') + `</div>` +
       `<div class="card"><div class="ctitle"><h2>Para trabajar</h2></div>` + (top.length
-        ? `<div class="tmfix" style="margin:10px 0 12px">` + top.map(([w, c]) => `<button data-a="nota" data-i="${w - sh}">${fullName(w)} <b class="tmc-${c > 0 ? 'hi' : 'lo'}">${sgnC(c)}</b></button>`).join('') + `</div>` +
+        ? `<div class="tmfix" style="margin:10px 0 12px">` + top.map(([w, r]) => `<button data-a="nota" data-i="${w - sh}">${fullName(w)} <b class="tmc-${r.dir}">${pctS(r.pct)}</b></button>`).join('') + `</div>` +
           `<button class="gbtn" data-a="pfocus">Practicar ${top.length === 1 ? 'esta nota' : 'estas ' + top.length + ' notas'}</button>`
-        : '<div class="muted" style="margin-top:6px">Todas las notas medidas están cerca del centro. 👌</div>') + `</div>` +
-      `<div class="muted" style="font-size:12px;text-align:center">Notas escritas · ≈ ${Math.round(samples / 10)} s de sonido medidos</div>`;
+        : '<div class="muted" style="margin-top:6px">Todas las notas medidas están afinadas. 👌</div>') + `</div>` +
+      `<div class="muted" style="font-size:12px;text-align:center">Notas escritas · ≈ ${Math.round(samples / 10)} s sostenidos · ${hits} ataques y llegadas</div>`;
   }
   setInterval(() => { if (!document.hidden && rStack[rStack.length - 1] === 'mapa') renderTuneMap(); }, 10000);
-  // Progreso › Afinación: cuántas notas salen afinadas, la franja de colores de grave a agudo y las que más se corren
+  // Progreso › Afinación: cuántas notas salen afinadas, la franja de colores de grave a agudo y las que más se salen
   const MAPI = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
   function renderAfin() {
     const el = $('afinCard'); if (!el) return;
@@ -3493,7 +3622,7 @@
     for (let w = lo; w <= hi; w++) strip += `<i class="${tmData[w].cls}"></i>`;
     el.innerHTML = head + `<div class="afstrip" aria-hidden="true">${strip}</div><div class="afrng"><span>${fullName(lo)}</span><span>${fullName(hi)}</span></div>` +
       (tips.length ? `<div class="tmfix" style="margin-top:10px"><span class="muted" style="align-self:center">Para revisar</span>` +
-        tips.slice(0, 3).map(([w, c]) => `<button data-a="nota" data-i="${w - INSTR[S.instr].shift}">${fullName(w)} <b style="color:${c > 0 ? 'var(--bad)' : '#5b8def'}">${sgnC(c)}</b></button>`).join('') + '</div>' : '');
+        tips.slice(0, 3).map(([w, r]) => `<button data-a="nota" data-i="${w - INSTR[S.instr].shift}">${fullName(w)} <b class="tmc-${r.dir}">${pctS(r.pct)}</b></button>`).join('') + '</div>' : '');
   }
 
   // ---------- Progreso (resumen general) ----------
@@ -3607,7 +3736,7 @@
       attackFeed(null, now, true);
       jumpFeed(null, now, true);
       xFeed(null, now, true);
-      tmFeed(null, now);
+      tmFeed(null, now, true);
     } else {
       const fq = detectPitch(pbuf, ctx.sampleRate);   // el tono, con las 1024 muestras más recientes (alcanza y cuesta menos de la mitad)
       handleReading(fq, now);
@@ -3653,6 +3782,7 @@
 
   function stop() {
     running = false;
+    tmSave();
     cancelAnimationFrame(rafId);
     endTrack();
     if (stream) stream.getTracks().forEach(t => t.stop());
@@ -4674,12 +4804,8 @@
     const held = Object.entries(scores).map(([m, s]) => [+m, s]).filter(([, s]) => (s.best || 0) >= 5000);
     const easy = held.length ? [...held].sort((a, b) => ((b[1].count || 0) - (a[1].count || 0)) || (b[1].best - a[1].best))[0][0] : 67 - sh;
     out.push({ m: easy, why: 'para calentar' });
-    const cut = addDays(dayStr(), -TM_DAYS), a = {};
-    for (const [d, day] of Object.entries(TM)) if (d >= cut)
-      for (const [m, [n, s]] of Object.entries(day)) { const e = a[m] || (a[m] = [0, 0]); e[0] += n; e[1] += s; }
-    const off = Object.entries(a).map(([m, [n, s]]) => [+m, n ? s / n : 0, n]).filter(([m, c, n]) => n >= TM_MIN && Math.abs(c) >= 8 && !has(m))
-      .sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]))[0];
-    if (off) out.push({ m: off[0], why: off[1] > 0 ? 'suele salir alta' : 'suele salir baja' });
+    const off = tmCalc().tips.map(([w, r]) => [w - sh, r]).find(([m]) => !has(m));
+    if (off) out.push({ m: off[0], why: off[1].dir === 'hi' ? 'suele salir alta' : 'suele salir baja' });
     else if (!has(62 - sh)) out.push({ m: 62 - sh, why: 'para afinar' });
     let hi = held.length ? Math.max(...held.map(h => h[0])) + 2 : 72 - sh;
     hi = Math.min(hi, 84 - sh);
@@ -5092,12 +5218,12 @@
   }
   function practiceTop() {
     const { tips } = tmCalc(), sh = INSTR[S.instr].shift;
-    practiceNotes(tips.slice(0, 3).map(([w, c]) => ({ m: w - sh, why: c > 0 ? 'suele salir alta' : 'suele salir baja' })));
+    practiceNotes(tips.slice(0, 3).map(([w, r]) => ({ m: w - sh, why: r.dir === 'hi' ? 'suele salir alta' : 'suele salir baja' })));
   }
   function practiceOne(k) {
     tmCalc();
     const t = tmData[written(k)], b = scores[k] && scores[k].best;
-    practiceNotes([{ m: k, why: t && t.ok && t.cls !== 't0' ? (t.c > 0 ? 'suele salir alta' : 'suele salir baja') : b ? 'récord ' + dec(b / 1000).replace(',0', '') + ' s' : 'nota nueva' }]);
+    practiceNotes([{ m: k, why: t && t.ok && t.cls !== 't0' ? (t.dir === 'hi' ? 'suele salir alta' : 'suele salir baja') : b ? 'récord ' + dec(b / 1000).replace(',0', '') + ' s' : 'nota nueva' }]);
   }
   function runbarHTML(compact) {
     const base = runbarCore(compact);
@@ -5320,15 +5446,11 @@
         `<line class="ax" x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/><text x="${gap / 2}" y="${H - 3}">${fmtDate(wk[0][0])}</text><text x="${W - gap / 2}" y="${H - 3}" text-anchor="end">esta semana</text></svg>`;
     }
     tmCalc();
-    const tm = tmData[w], cc = tm && tm.ok ? (tm.cls === 't0' ? 't0' : tm.c > 0 ? 'hi' : 'lo') : null;
     return `<div id="ntIn" style="display:flex;flex-direction:column;gap:12px">` +
       `<div class="card"><div class="nthero"><span class="ntmed">${m ? m.icon : '🎺'}</span><span class="tx"><b>${best ? 'Récord: ' + s1(best) : 'Sin récord todavía'}</b>` +
         `<small>${rd ? fmtDate(rd) + ' · ' : ''}${nx ? (best ? 'faltan ' + Math.ceil((nx.ms - best) / 1000) + ' s para ' + MED_ART[nx.name] : 'la primera medalla es a los ' + nx.ms / 1000 + ' s') : 'la medalla más alta'}</small></span></div>` + lad + `</div>` +
       (chart ? `<div class="card"><div class="ctitle"><h2>Récord por semana</h2></div>${chart}</div>` : '') +
-      `<div class="card"><div class="ctitle"><h2>Afinación</h2></div>` + (cc
-        ? `<div class="tmhero" style="margin-top:6px"><b class="tmc-${cc}" style="font-size:26px">${sgnC(tm.c)} cents</b><span>${cc === 't0' ? 'afinada' : cc === 'hi' ? 'suele salir alta' : 'suele salir baja'}</span></div>` +
-          (cc !== 't0' ? `<button class="lbtn" data-a="tmnote" data-i="${w}">Cómo corregirla ›</button>` : '')
-        : '<div class="muted" style="margin-top:6px">Todavía hay pocos datos de esta nota.</div>') + `</div>` +
+      `<div class="card"><div class="ctitle"><h2>Afinación</h2><button class="ibtn" data-info="mapa" aria-label="Más información">i</button></div>` + tmNoteHTML(w) + `</div>` +
       `<button class="gbtn" data-a="pnota" data-i="${k}">Practicar ${fullName(w)}</button></div>`;
   }
   function openR(view) { pushNav(); rStack.push(view); renderR(); $('rScreen').classList.add('on'); $('rScreen').scrollTop = 0; rTabs(); }
@@ -5476,6 +5598,8 @@
       case 'pnota': practiceOne(i); break;
       case 'resumen': openSum(); break;
       case 'tmnote': tmCalc(); tmNoteInfo(i); break;
+      case 'ntab': ntPart = id; renderR(); break;
+      case 'tmex': if (ex === 'messa') xNote.messa = i; closeAllR(() => exGo(ex)); break;
     }
   }
   ['todayCard', 'exCard', 'rIn', 'afinCard', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
