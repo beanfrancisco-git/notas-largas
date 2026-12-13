@@ -314,15 +314,16 @@
   .tmchart circle { fill:var(--gold); }
   .tmchart text { fill:var(--muted); font:11px system-ui, sans-serif; }
   .tmchart .okt { fill:var(--ok); }
-  .tmrow { display:grid; grid-template-columns:48px 1fr 58px 12px; align-items:center; gap:8px; min-height:42px; width:100%; padding:0; border:0;
+  .tmaxis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); padding:8px 60px 2px 56px; }
+  .tmrow { display:grid; grid-template-columns:48px 1fr 40px 12px; align-items:center; gap:8px; min-height:42px; width:100%; padding:0; border:0;
     border-top:1px solid var(--line); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
   .tmrow:first-child { border-top:0; }
   .tmrow b { font-size:14px; }
   .tmrow .v { font-size:13px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
   .tmrow .chev { width:12px; }
   .tmbar { position:relative; height:10px; border-radius:5px; background:var(--track); }
-  .tmbar::after { content:''; position:absolute; left:80%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--ok); opacity:.6; }
-  .tmbar i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; }
+  .tmbar::after { content:''; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--muted); opacity:.5; }
+  .tmbar i { position:absolute; top:0; bottom:0; border-radius:5px; }
   .tmtr { font-size:13px; font-weight:700; } .tmtr.up { color:var(--ok); } .tmtr.dn { color:var(--bad); }
   .ntabs { margin-top:12px; gap:4px; }
   .ntabs button { flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-size:12px; font-weight:700; min-width:0; white-space:nowrap; }
@@ -1395,7 +1396,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15c';
+  const APP_VERSION = '2026-12-15e';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2139,10 +2140,10 @@
       `<p>Entrena el centro de la nota y la embocadura.</p>`],
     mapa: () => ['🗺 Mapa de afinación', `<p>Al tocar (notas largas y ejercicios, salvo Bends) cada nota se mide en cuatro partes:</p>` +
       `<p><b>Sostenida:</b> el tiempo dentro del margen, desde los 0,3 s hasta que termina la nota, aunque se esté moviendo.<br>` +
-      `<b>Ataque:</b> lo primero que suena después de un silencio (de 0,05 a 0,2 s).<br>` +
+      `<b>Ataque:</b> lo primero que suena después de un silencio (de 0,02 a 0,15 s), contra la nota en que queda: si entra corrido (desde abajo o desde arriba) y después se acomoda, es un ataque desafinado.<br>` +
       `<b>Llegada:</b> lo mismo, pero viniendo de otra nota sin cortar (Saltos, Intervalos, Flexibilidad).<br>` +
       `<b>En fuerte:</b> el tramo cerca del ff en Messa di voce.</p>` +
-      `<p>Cada parte es el % de mediciones dentro del margen, y el de la nota es el promedio de las partes con datos. Afinada: ${TM_OK} % o más. <b>Estabilidad:</b> cuánto se mueve la nota sostenida.</p>` +
+      `<p>Cada parte es el % de mediciones dentro del margen. El de la nota junta todas las partes: sostenida 45 %, ataque 30 %, llegada 15 % y en fuerte 10 % (con pocas mediciones, una parte pesa menos). Afinada: ${TM_OK} % o más. En el gráfico, la barra es el desvío medio en cents (a la izquierda, baja; a la derecha, alta). <b>Estabilidad:</b> cuánto se mueve la nota sostenida.</p>` +
       `<p>El margen depende de la dificultad de los ejercicios: Fácil ±15 cents · Intermedio ±10 · Difícil ±5. Ahora: ±${tmTol()} cents.</p>` +
       `<p>En los ejercicios, lo que sale a ${TM_OTHER} cents o más de la nota pedida no se registra: es otra nota. Últimos ${TM_DAYS} días, notas escritas.</p>` +
       `<p>Verde: afinada · rojo: se sale alta · azul: se sale baja. En la trompeta cada nota tiene su tendencia por cómo está construida: <b>cada nota</b> muestra cómo corregirla.</p>`]
@@ -3437,7 +3438,9 @@
 
   // ---------- Mapa de afinación ----------
   // Cada nota se mide en cuatro partes, por nota real y por día (cuántas veces salió cada desvío, en cents enteros):
-  //  a: ataque, después de un silencio, y l: llegada, viniendo de otra nota sin cortar: lo que suena de los 50 a los 200 ms
+  //  a: ataque, después de un silencio: lo que suena de los 20 a los 150 ms desde el primer sonido, contra la nota en que
+  //     queda (si entra desde lejos o desde otra nota y se acomoda, eso cuenta como ±99 cents: es un ataque desafinado)
+  //  l: llegada, viniendo de otra nota sin cortar: lo que suena de los 50 a los 200 ms
   //  s: sostenida: cada 0,1 s desde los 300 ms hasta que termina la nota, aunque se esté moviendo (sin el corte final)
   //  f: en fuerte: en Messa di voce, el tramo cerca del ff
   //  v: estabilidad [notas, suma de desvíos típicos] de cada nota sostenida 1 s o más
@@ -3445,7 +3448,7 @@
   // tocado para reiniciar el ejercicio). En Bends no se mide (ahí la nota se mueve a propósito).
   const KEY_TM = 'notasLargas.tuning2', TM_DAYS = 30, TM_OTHER = 80, TM_GAP = 150, TM_OK = 80;
   try { localStorage.removeItem('notasLargas.tuning'); } catch (e) {}   // la medición de antes (solo un promedio) ya no sirve
-  const TM_PARTS = [['s', 'Sostenida', 50], ['a', 'Ataque', 8], ['l', 'Llegada', 8], ['f', 'En fuerte', 10]];   // [clave, nombre, mínimo de mediciones]
+  const TM_PARTS = [['s', 'Sostenida', 50, 45], ['a', 'Ataque', 8, 30], ['l', 'Llegada', 8, 15], ['f', 'En fuerte', 10, 10]];   // [clave, nombre, mínimo de mediciones, peso en el general]
   const TM_TOL = { facil: 15, medio: 10, dificil: 5 };
   const TM = load(KEY_TM, {});      // { día: { notaReal: { s: { cents: veces }, a, l, f, v: [notas, suma] } } }
   { const cut = addDays(dayStr(), -45); let ch = false;
@@ -3472,6 +3475,16 @@
   // nota que se está midiendo: { m, t0, kind ('a', 'l' o null), on: cents de 50 a 200 ms, pend: [[t, c]] sostenidos
   // todavía sin confirmar (los últimos 150 ms pueden ser el corte), sv: sostenidos confirmados, lastS, lastAt, alt, altN, altT }
   let tmSeg = null, tmRaw = [], tmSound = -1e9, tmEndAt = -1e9, tmEndM = null;
+  let tmOn = null;   // sonido que arrancó después de un silencio: { t, fr: [[t, nota con decimales]] } de sus primeros 300 ms
+  // el ataque, contra la nota en que quedó, de los 20 a los 150 ms (lo muy lejos cuenta como ±99). Se guarda el desvío
+  // que cubre el 70 % de ese tramo: un ataque afinado puede tener un par de lecturas sueltas, pero si entra
+  // corrido unos 50 ms o más, queda desafinado
+  function tmAtk(g) {
+    const cs = tmOn ? tmOn.fr.filter(([t]) => t - tmOn.t >= 20 && t - tmOn.t <= 150).map(([, mf]) => Math.max(-99, Math.min(99, (mf - g.m) * 100))) : [];
+    if (cs.length < 3) return;
+    cs.sort((p, q) => Math.abs(p) - Math.abs(q));
+    tmRec(g.m, 'a', cs[Math.round(0.7 * (cs.length - 1))]);
+  }
   const tmNew = (m, t0, kind) => ({ m, t0, kind, on: [], pend: [], sv: [], lastS: 0, lastAt: t0, alt: null, altN: 0, altT: 0 });
   function tmTargets() {   // notas que pide el ejercicio en curso ([] = libre, la más cercana; null = no medir)
     if (xr) return xr.kind === 'bend' ? null : [xr.target];
@@ -3491,7 +3504,7 @@
   function tmFeed(freq, now, muted) {
     if (muted) { if (tmSeg) { tmSeg.lastAt = now; tmSound = now; } tmRaw = []; return; }   // mientras suena el bip, la nota sigue
     const T = tmTargets();
-    if (!T) { tmEnd(); tmRaw = []; return; }
+    if (!T) { tmEnd(); tmRaw = []; tmOn = null; return; }
     if (tmSeg && now - tmSeg.lastAt > TM_GAP) tmEnd();
     if (!freq) { tmRaw = []; return; }
     tmRaw.push(freq); if (tmRaw.length > 3) tmRaw.shift();
@@ -3499,18 +3512,22 @@
     const m = T.length ? T.reduce((b, t) => Math.abs(mf - t) < Math.abs(mf - b) ? t : b, T[0]) : Math.round(mf);
     const c = (mf - m) * 100, silent = now - tmSound > TM_GAP;   // ¿venía de un silencio?
     tmSound = now;
+    if (silent) tmOn = { t: now, fr: [] };
+    if (tmOn && now - tmOn.t <= 300) tmOn.fr.push([now, mf]);   // también lo lejano: puede ser una entrada desde abajo o arriba
     if (Math.abs(c) >= TM_OTHER) return;   // otra nota: no se registra
     let g = tmSeg;
     if (g && m !== g.m) {   // cambio de nota: hacen falta 3 lecturas seguidas en la nueva
       if (g.alt !== m) { g.alt = m; g.altN = 0; g.altT = now; }
       if (++g.altN < 3) return;
       const t0 = g.altT;
-      tmEnd(); tmSeg = g = tmNew(m, t0, 'l');
+      if (g.kind === 'a') tmSeg = g = tmNew(m, g.t0, 'a');   // el ataque todavía no se asentó: era la entrada a esta nota
+      else { tmEnd(); tmSeg = g = tmNew(m, t0, 'l'); }
     } else if (g) g.alt = null;
-    if (!g) tmSeg = g = tmNew(m, now, silent ? 'a' : now - tmEndAt <= TM_GAP && tmEndM != null && tmEndM !== m ? 'l' : null);
+    if (!g) tmSeg = g = tmOn && now - tmOn.t <= 300 ? tmNew(m, tmOn.t, 'a') : tmNew(m, now, now - tmEndAt <= TM_GAP && tmEndM != null && tmEndM !== m ? 'l' : null);
     g.lastAt = now;
     const t = now - g.t0;
-    if (g.kind) {   // ataque o llegada: lo que suena de los 50 a los 200 ms (la nota tiene que durar más que eso)
+    if (g.kind === 'a') { if (t > 250) { tmAtk(g); g.kind = null; } }   // se registra cuando la nota ya se asentó
+    else if (g.kind) {   // llegada: lo que suena de los 50 a los 200 ms (la nota tiene que durar más que eso)
       if (t >= 50 && t <= 200) g.on.push(c);
       else if (t > 200) { if (g.on.length >= 3) tmRec(m, g.kind, median(g.on)); g.kind = null; }
     }
@@ -3554,27 +3571,30 @@
         const o = out[m] || (out[m] = { v: [0, 0] });
         if (e.v) { o.v[0] += e.v[0]; o.v[1] += e.v[1]; }
         for (const [p] of TM_PARTS) if (e[p]) {
-          const q = o[p] || (o[p] = { n: 0, in: 0, hi: 0, hiS: 0, lo: 0, loS: 0 });
+          const q = o[p] || (o[p] = { n: 0, in: 0, hi: 0, hiS: 0, lo: 0, loS: 0, sum: 0 });
           for (const [k, cnt] of Object.entries(e[p])) {
-            const c = +k; q.n += cnt;
+            const c = +k; q.n += cnt; q.sum += c * cnt;
             if (Math.abs(c) <= tol) q.in += cnt; else if (c > 0) { q.hi += cnt; q.hiS += c * cnt; } else { q.lo += cnt; q.loS += c * cnt; }
           }
         }
       }
     return out;
   }
-  // una nota: % dentro del margen de cada parte (cuenta con datos suficientes) y el general, promedio de esas partes.
-  // dir: para qué lado se sale más. div baja los mínimos (para un solo día).
+  // una nota: % dentro del margen de cada parte y el general, promedio de todas las partes con datos según su peso
+  // (sostenida 45, ataque 30, llegada 15, en fuerte 10); una parte con menos mediciones que su mínimo pesa en proporción
+  // (3 ataques de 8 → 3/8 de su peso), así unos pocos ataques desafinados ya se notan. La nota se muestra cuando
+  // alguna parte llegó a su mínimo. c: desvío medio (cents, con signo) con los mismos pesos. div baja los mínimos (un solo día).
   function tmEval(o, div = 1) {
     const parts = {};
-    let sum = 0, k = 0, hiF = 0, loF = 0;
-    for (const [p, , min] of TM_PARTS) {
+    let sum = 0, wt = 0, k = 0, hiF = 0, loF = 0, cs = 0;
+    for (const [p, , min, peso] of TM_PARTS) {
       const q = o && o[p]; if (!q || !q.n) continue;
-      const ok = q.n >= Math.ceil(min / div);
-      parts[p] = { n: q.n, ok, pct: q.in / q.n * 100, hi: q.hi, lo: q.lo, hiC: q.hi ? q.hiS / q.hi : 0, loC: q.lo ? q.loS / q.lo : 0 };
-      if (ok) { sum += parts[p].pct; k++; hiF += q.hi / q.n; loF += q.lo / q.n; }
+      const mn = Math.ceil(min / div), ok = q.n >= mn, w = peso * Math.min(1, q.n / mn);
+      parts[p] = { n: q.n, ok, pct: q.in / q.n * 100, hi: q.hi, lo: q.lo, hiC: q.hi ? q.hiS / q.hi : 0, loC: q.lo ? q.loS / q.lo : 0, c: q.sum / q.n };
+      if (ok) k++;
+      sum += parts[p].pct * w; wt += w; hiF += w * q.hi / q.n; loF += w * q.lo / q.n; cs += w * parts[p].c;
     }
-    return { parts, ok: k > 0, any: !!Object.keys(parts).length, pct: k ? sum / k : 0, dir: hiF >= loF ? 'hi' : 'lo', v: o && o.v && o.v[0] ? o.v[1] / o.v[0] : null };
+    return { parts, ok: k > 0, any: !!Object.keys(parts).length, pct: wt ? sum / wt : 0, c: wt ? cs / wt : 0, dir: hiF >= loF ? 'hi' : 'lo', v: o && o.v && o.v[0] ? o.v[1] / o.v[0] : null };
   }
   const tmCls = r => !r.ok ? 'nd' : r.pct >= TM_OK ? 't0' : r.dir + (r.pct >= 50 ? '1' : '2');
   const tmOverall = sm => { const ps = Object.values(sm).map(o => tmEval(o)).filter(r => r.ok).map(r => r.pct); return ps.length ? avg(ps) : null; };
@@ -3582,7 +3602,7 @@
   // desvío típico cuando se sale, para el lado que más se sale (con signo)
   function tmOutC(r) {
     let n = 0, s = 0;
-    for (const q of Object.values(r.parts)) if (q.ok) { const k = r.dir === 'hi' ? q.hi : q.lo; n += k; s += (r.dir === 'hi' ? q.hiC : q.loC) * k; }
+    for (const q of Object.values(r.parts)) { const k = r.dir === 'hi' ? q.hi : q.lo; n += k; s += (r.dir === 'hi' ? q.hiC : q.loC) * k; }
     return n ? s / n : 0;
   }
   let tmData = {}, tmTolNow = 10;
@@ -3646,12 +3666,12 @@
         (r.trend != null && Math.abs(r.trend) >= 1 ? `<div style="margin-top:2px">${tmTrend(r.trend)}</div>` : '')
       : '<div class="muted" style="margin-top:6px">Pocos datos todavía.</div>';
     h += `<div class="seg ntabs">` + TM_PARTS.map(([p, nm]) => { const q = r.parts[p];
-      return `<button data-a="ntab" data-id="${p}" class="${p === ntPart ? 'sel' : ''}">${nm}<small>${q && q.ok ? pctS(q.pct) : '—'}</small></button>`; }).join('') + `</div>`;
+      return `<button data-a="ntab" data-id="${p}" class="${p === ntPart ? 'sel' : ''}">${nm}<small>${q ? pctS(q.pct) : '—'}</small></button>`; }).join('') + `</div>`;
     const q = r.parts[ntPart], go = TM_GO[ntPart];
-    if (!q || !q.ok) h += `<div class="muted ntbody">${q ? 'Pocos datos todavía' : 'Todavía sin datos'} · se mide en ${TM_WHERE[ntPart]}.</div>`;
+    if (!q) h += `<div class="muted ntbody">Todavía sin datos · se mide en ${TM_WHERE[ntPart]}.</div>`;
     else {
       const out = q.hi + q.lo, side = q.hi >= q.lo ? 'hi' : 'lo', dom = out ? Math.max(q.hi, q.lo) / out : 0;
-      h += `<div class="ntbody"><div class="ntbig"><b class="tmc-${q.pct >= TM_OK ? 't0' : side}">${pctS(q.pct)}</b><span>dentro de ±${tmTolNow} cents · ${TM_UNIT[ntPart](q.n)}</span></div>` +
+      h += `<div class="ntbody"><div class="ntbig"><b class="tmc-${q.pct >= TM_OK ? 't0' : side}">${pctS(q.pct)}</b><span>dentro de ±${tmTolNow} cents · ${TM_UNIT[ntPart](q.n)}${q.ok ? '' : ' · pocos datos todavía'}</span></div>` +
         (out ? `<div class="ntline">Afuera: ${dom >= 0.67 ? `casi siempre <b class="tmc-${side}">${side === 'hi' ? 'alta' : 'baja'} (${sgnC(side === 'hi' ? q.hiC : q.loC)})</b>` : 'alta y baja por igual'}</div>` : '') +
         (ntPart === 's' && r.v != null ? `<div class="ntline">Estabilidad: se mueve ±${Math.max(1, Math.round(r.v))} cents</div>` : '') + `</div>`;
     }
@@ -3673,10 +3693,11 @@
       `<div class="card"><div class="tmhero"><b>${ok} de ${ws.length}</b><span>notas afinadas</span></div>` +
         `<div class="muted" style="margin-top:2px">Promedio ${pctS(avg(ws.map(w => tmData[w].pct)))} · ±${tmTolNow} cents · últimos ${TM_DAYS} días</div>` +
         (wk != null && old != null ? `<div style="margin-top:4px">${tmTrend(wk - old)}</div>` : '') + (daily.length ? tmChart(daily) : '') + `</div>` +
-      `<div class="card"><div class="ctitle"><h2>Por nota</h2></div><div>` +
-        ws.map(w => { const r = tmData[w], cc = r.cls === 't0' ? 't0' : r.dir;
-          return `<button class="tmrow" data-a="nota" data-i="${w - sh}"><b>${fullName(w)}</b><span class="tmbar"><i class="tmc-${cc}" style="width:${Math.max(3, r.pct).toFixed(1)}%"></i></span>` +
-            `<span class="v tmc-${cc}">${pctS(r.pct)}${cc === 't0' ? '' : cc === 'hi' ? ' ▲' : ' ▼'}</span><span class="chev">›</span></button>`; }).join('') + `</div>` +
+      `<div class="card"><div class="ctitle"><h2>Por nota</h2></div><div class="tmaxis"><span>← baja</span><span>alta →</span></div><div>` +
+        ws.map(w => { const r = tmData[w], c = r.c, cc = r.cls === 't0' ? 't0' : (Math.abs(c) >= 1 ? c > 0 : r.dir === 'hi') ? 'hi' : 'lo';
+          const p = Math.max(3, Math.min(Math.abs(c), 30) / 30 * 50), left = cc === 't0' && Math.abs(c) < 1.5 ? 50 - p / 2 : c > 0 ? 50 : 50 - p;
+          return `<button class="tmrow" data-a="nota" data-i="${w - sh}" aria-label="${fullName(w)}: ${sgnC(c)} cents, ${pctS(r.pct)} afinada"><b>${fullName(w)}</b><span class="tmbar"><i class="tmc-${cc}" style="left:${left.toFixed(1)}%;width:${p.toFixed(1)}%"></i></span>` +
+            `<span class="v tmc-${cc}">${sgnC(c)}</span><span class="chev">›</span></button>`; }).join('') + `</div>` +
         (nd ? `<div class="muted" style="margin-top:8px">${nd} ${nd === 1 ? 'nota' : 'notas'} con pocos datos todavía.</div>` : '') +
         (side ? `<div style="margin-top:8px;font-size:14px">Casi todas las que se salen van <b>${side === 'hi' ? 'altas' : 'bajas'}</b>: primero ${side === 'hi' ? 'sacar' : 'meter'} un poco la bomba general.</div>` : '') + `</div>` +
       `<div class="card"><div class="ctitle"><h2>Para trabajar</h2></div>` + (top.length
@@ -4800,17 +4821,17 @@
   const pl = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   // cada ejercicio cuenta práctica real en su propia unidad (notas largas: segundos con la nota afinada)
   const UNIT = {
-    notas: { def: 30, min: 30, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
+    notas: { def: 60, min: 60, max: 900, opts: [60, 120, 180, 300], rd: v => Math.max(30, Math.round(v / 15) * 15), est: g => g * 2,
       lbl: g => mmss(g) + ' afinado', opt: g => g / 60 + ' min', prog: (n, g) => `${mmss(n)} / ${mmss(g)} afinado`, how: 'Cuenta el tiempo con una nota afinada.' },
-    note: { def: 1, min: 1, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
+    note: { def: 2, min: 2, max: 20, opts: [3, 6, 10, 15], est: (g, k) => g * (k * 7 + 10),
       lbl: (g, k) => `${pl(g, 'nota', 'notas')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} notas · ${k} seguidos`, how: k => `Cuenta cada nota lograda con ${k} seguidos.` },
-    iv: { def: 1, min: 1, max: 15, opts: [2, 4, 6, 10], est: (g, k) => g * (k * 9 + 12),
+    iv: { def: 2, min: 2, max: 15, opts: [2, 4, 6, 10], est: (g, k) => g * (k * 9 + 12),
       lbl: (g, k) => `${pl(g, 'intervalo', 'intervalos')} · ${k} seguidos`, prog: (n, g, k) => `${n} / ${g} intervalos · ${k} seguidos`, how: k => `Cuenta cada intervalo logrado con ${k} seguidos.` },
-    jump: { def: 1, min: 1, max: 20, opts: [2, 4, 6, 10], est: g => g * 35,
+    jump: { def: 2, min: 2, max: 20, opts: [2, 4, 6, 10], est: g => g * 35,
       lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie completa.' },
-    flex: { def: 1, min: 1, max: 14, opts: [1, 2, 4, 7], est: g => g * 45,
+    flex: { def: 2, min: 2, max: 14, opts: [1, 2, 4, 7], est: g => g * 45,
       lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie completa.' },
-    messa: { def: 1, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 30,
+    messa: { def: 2, min: 2, max: 15, opts: [2, 3, 5, 8], est: g => g * 30,
       lbl: g => pl(g, 'messa', 'messas'), prog: (n, g) => `${n} / ${g} messas`, how: 'Cuenta cada messa completa (pp → ff → pp).' },
     bend: { def: 1, min: 1, max: 15, opts: [2, 3, 5, 8], est: g => g * 35,
       lbl: g => pl(g, 'serie', 'series'), prog: (n, g) => `${n} / ${g} series`, how: 'Cuenta cada serie de bends completa.' }
@@ -4865,11 +4886,12 @@
       PU[ex] = { since: t, n: 0 };
     }
   }
-  // Ataques e Intervalos: con la etapa recién empezada la rutina pide un seguido menos; casi terminada, los de la etapa
+  // Ataques e Intervalos: con la etapa recién empezada la rutina pide un seguido menos; casi terminada, los de la etapa.
+  // Nunca menos que la primera etapa (3 en Ataques, 2 en Intervalos): ahí pide lo mismo y avanza la etapa.
   function kFor(ex) {
     if (ex !== 'note' && ex !== 'iv') return 0;
     const R = roundInfo(ex, ex === 'iv' ? S.ivx.lvl : S.atk.lvl);
-    return R.pct >= 60 || R.need <= 2 ? R.need : R.need - 1;
+    return R.pct >= 60 || R.need - 1 < startOf(ex) ? R.need : R.need - 1;
   }
   const goalOf = s => ({ g: s.g || autoGoal(s.ex), k: kFor(s.ex) });
   const stepLbl = (ex, g, k) => UNIT[ex].lbl(g, k);
@@ -4935,6 +4957,8 @@
       saveRT();
     }
     // metas automáticas de hoy armadas con la cuenta vieja (más exigente): se bajan si el paso todavía no empezó
+    // mínimo de 2 por ejercicio (1 min en notas largas) y nunca menos seguidos que la primera etapa: se aplica a lo que todavía no empezó
+    if (!RT.day.fix3) { RT.day.exs.forEach((ex, i) => { const U = UNIT[ex]; if (!U || RT.day.man[i] || RT.day.done[i] || RT.day.got[i]) return; RT.day.goal[i] = Math.max(RT.day.goal[i], U.min); RT.day.k[i] = kFor(ex); }); RT.day.fix3 = true; saveRT(); }
     if (!RT.day.fix2) { RT.day.exs.forEach((ex, i) => { const U = UNIT[ex]; if (!U || RT.day.man[i] || RT.day.done[i]) return; if (!RT.day.got[i]) RT.day.goal[i] = Math.min(RT.day.goal[i], autoGoal(ex)); }); RT.day.fix2 = true; saveRT(); }
     return { r, D: RT.day };
   }
