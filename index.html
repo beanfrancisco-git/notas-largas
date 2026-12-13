@@ -1351,7 +1351,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15a';
+  const APP_VERSION = '2026-12-15b';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1456,6 +1456,30 @@
     ladderPerSec: 10,         // primera vez que completás una escalera: 10 × segundos por nota
     ladderBest: 25            // mejorar tu tiempo en una escalera
   };
+  // Puntos parejos (desde el 15/12/2026). Cada cosa lograda vale según lo difícil que es el ejercicio: calibrado para
+  // ~100 puntos por minuto de práctica lograda × el peso del ejercicio (Notas largas ×1, Messa y Bends ×1,3,
+  // Ataques y Flexibilidad ×1,5, Intervalos ×1,8, Saltos ×2), y la dificultad elegida multiplica (DIF).
+  // PTS (arriba) queda solo para convertir datos guardados con las reglas de antes.
+  const DIF = { facil: 1, medio: 1.5, dificil: 2 };
+  const dif = l => DIF[l] || 1;
+  const PX = {
+    noteSec: 2,                   // notas largas: cada segundo con la nota afinada
+    record: 2,                    // + cada segundo por encima de la mejor marca de esa nota (desde los 5 s)
+    newNote: 20,                  // primera vez que se sostiene una nota 5 s
+    medals: [30, 60, 120, 250],   // 🥉 🥈 🥇 💎 la primera vez en cada nota
+    atk: 20,                      // cada ataque afinado
+    iv: 45,                       // cada intervalo afinado, × el tamaño del intervalo
+    ivSize: s => Math.round((1 + Math.min(0.5, (Math.abs(s) - 1) / 30)) * 10) / 10,   // 2da m ×1 … 8va ×1,4, 10ma M ×1,5
+    streak: 5,                    // al completar la racha: 5 × los seguidos pedidos (Intervalos ×2)
+    firstNew: 20,                 // primera vez que se completa esa nota o ese intervalo
+    jump: 20, jumpSec: 10,        // Saltos: cada nota lograda; en ligado, +10 por cada segundo sostenido
+    flex: 12,                     // Flexibilidad: cada nota lograda
+    series: 5,                    // al completar la serie (Saltos, Flexibilidad, Bends): 5 × sus notas
+    flexAll: 50,                  // al recorrer las 7 posiciones de Flexibilidad
+    messa: 50,                    // cada messa completa; +20 si no se corrió más de 15 cents, +10 hasta 25
+    bend: 10,                     // cada bend que vuelve afinado
+    ladderBest: 10                // mejorar el tiempo de una serie de Saltos
+  };
   const NEW_NOTE_MS = 5000;
   const CHAL_START = 10000;   // desafío de notas: nunca menos de 10 s
   const STREAK_MILESTONES = [[3, 50], [7, 100], [14, 200], [30, 400], [60, 600], [100, 1000]];
@@ -1471,7 +1495,7 @@
     const f = (v, u) => s + (v >= 100 ? Math.round(v) : (Math.round(v * 10) / 10)).toString().replace('.', ',') + u;
     return a < 1000 ? String(n) : a < 1e6 ? f(a / 1e3, 'K') : f(a / 1e6, 'M');
   }
-  const levelCost = n => 100 * n + 10 * n * n;      // puntos para pasar del nivel n al n+1 (nivel 100 ≈ 3,8 millones)
+  const levelCost = n => 1200 * n;      // puntos para pasar del nivel n al n+1 (nivel 10 ≈ 54 mil, 20 ≈ 228 mil, 100 ≈ 6 millones)
   function levelInfo(total) {
     let lvl = 1, base = 0;
     while (total >= base + levelCost(lvl)) { base += levelCost(lvl); lvl++; }
@@ -1768,15 +1792,14 @@
         if (!history[d][k] || dur > history[d][k]) history[d][k] = dur;
         saveHistory();
       }
-      const paid = Math.max(P.best[k] || 0, NEW_NOTE_MS);
+      const paid = Math.max(P.best[k] || 0, NEW_NOTE_MS), base = Math.round(dur / 1000 * PX.noteSec);
+      let rec = 0;
       if (dur > paid) {
-        const pts = Math.round((dur - paid) / 1000 * PTS.perSecond);
+        rec = Math.round((dur - paid) / 1000 * PX.record);
         P.best[k] = dur;
-        if (pts > 0) {
-          toast('📈 ' + fullName(written(k)) + ': nueva mejor marca ' + fmt(dur) + ' · +' + pts);
-          addPoints(pts);
-        }
+        if (rec > 0) toast('📈 ' + fullName(written(k)) + ': nueva mejor marca ' + fmt(dur) + ' · +' + rec);
       }
+      if (base + rec > 0) addPoints(base + rec);
     }
     track = null;
     savePoints();
@@ -1784,12 +1807,12 @@
     renderChart();
   }
 
-  // marcador en vivo: bonos ya ganados en esta nota + lo que vale superar tu mejor marca
+  // marcador en vivo: bonos ya ganados en esta nota + los segundos afinada + lo que vale superar la mejor marca
   function livePoints(held) {
     const paid = Math.max(P.best[track.midi] || 0, NEW_NOTE_MS);
-    const pending = held > paid ? Math.floor((held - paid) / 1000 * PTS.perSecond) : 0;
-    $('ptsNote').textContent = '+' + (track.pts + pending);
-    $('ptsMult').innerHTML = pending > 0 ? '<span class="mult">mejor marca</span>' : '';
+    const rec = held > paid ? Math.floor((held - paid) / 1000 * PX.record) : 0;
+    $('ptsNote').textContent = '+' + (track.pts + Math.floor(held / 1000 * PX.noteSec) + rec);
+    $('ptsMult').innerHTML = rec > 0 ? '<span class="mult">mejor marca</span>' : '';
   }
 
   // Racha al revés: cada día sin practicar resta, y cuantos más días seguidos, más resta.
@@ -1839,13 +1862,13 @@
     $('lvlChip').innerHTML = `<span>${iconOf(lvl)}</span><small>Nv</small>${lvl}<span class="ttl">${titleOf(lvl)}</span>`;
     $('sum-nivel').innerHTML = `<div class="s1">${iconOf(lvl)} Nv ${lvl}</div><div class="s2">${titleOf(lvl)}</div>` +
       `<div class="mini"><div style="width:${Math.min(100, into / need * 100)}%"></div></div>`;
-    const nf = v => v < 1e5 ? Math.floor(v).toLocaleString('es') : fmtK(v);
+    const nf = v => v < 1e6 ? String(Math.floor(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : fmtK(v);
     const nt = titleOf(lvl + 1) !== titleOf(lvl) ? iconOf(lvl + 1) + ' ' + titleOf(lvl + 1) : 'nivel ' + (lvl + 1);
     $('level').innerHTML =
       `<div class="lvg"><div class="lvbadge"><b>${lvl}</b><small>NIVEL</small></div>` +
         `<div class="lvtx"><b>${iconOf(lvl)} ${titleOf(lvl)}</b><small>${nf(into)} / ${nf(need)} puntos</small></div></div>` +
       `<div class="lvbar"><i style="width:${Math.min(100, into / need * 100).toFixed(1)}%"></i></div>` +
-      `<div class="lvnext">Faltan <b>${fmtK(Math.ceil(need - into))}</b> para ${nt}</div>`;
+      `<div class="lvnext">Faltan <b>${nf(Math.ceil(need - into))}</b> para ${nt}</div>`;
     renderHeadLvl();
   }
 
@@ -1856,8 +1879,8 @@
     const k = track.midi;
     if (!P.notes[k] && held >= NEW_NOTE_MS) {
       P.notes[k] = true;
-      toast('🆕 ¡Nota nueva: ' + name + '! +' + PTS.newNote);
-      track.pts += PTS.newNote; addPoints(PTS.newNote);
+      toast('🆕 ¡Nota nueva: ' + name + '! +' + PX.newNote);
+      track.pts += PX.newNote; addPoints(PX.newNote);
     }
     if (!track.beat && track.prevBest >= RECORD_MIN && held > track.prevBest) {
       track.beat = true; party = true;
@@ -1871,13 +1894,12 @@
       const isNew = (P.medals[k] || 0) <= i;           // primera vez en esta nota → con sonido
       const paidToday = (P.medalDay.got[k] || 0) > i;  // las otras pagan una vez por día
       P.medalDay.got[k] = Math.max(P.medalDay.got[k] || 0, i + 1);
-      if (isNew) {
+      if (isNew) {   // las medallas pagan la primera vez en cada nota (los segundos afinada ya suman siempre)
         P.medals[k] = i + 1; party = true;
-        toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '! +' + PTS.medals[i]);
-        track.pts += PTS.medals[i]; addPoints(PTS.medals[i]);
+        toast(m.icon + ' ¡Medalla de ' + m.name + ' en ' + name + '! +' + PX.medals[i]);
+        track.pts += PX.medals[i]; addPoints(PX.medals[i]);
       } else if (dia || !paidToday) {
-        toast(m.icon + ' ' + m.name[0].toUpperCase() + m.name.slice(1) + ' de hoy en ' + name + ' +' + PTS.medals[i]);
-        track.pts += PTS.medals[i]; addPoints(PTS.medals[i]);
+        toast(m.icon + ' ' + m.name[0].toUpperCase() + m.name.slice(1) + ' de hoy en ' + name);
       }
     }
     const c = todayChallenge();
@@ -2037,19 +2059,20 @@
   // ---------- ⓘ Explicaciones (popup) ----------
   const INFO = {
     puntos: () => ['¿Cómo se suman puntos?',
-      `<p><b>🎺 Notas largas</b> (solo suman los logros nuevos)<br>🆕 Nota nueva (5 s) +${PTS.newNote}<br>📈 Cada segundo por encima de la mejor marca +${PTS.perSecond}` +
-      `<br>🥉🥈🥇 Medallas a los ${MEDALS.slice(0, 3).map(m => m.ms / 1000).join(', ')} s: +${PTS.medals.slice(0, 3).join(' / +')} (una vez por día en cada nota)<br>💎 Diamante (${MEDALS[3].ms / 1000} s) +${PTS.medals[3]} cada vez que se llega</p>` +
-      `<p><b>⚡ Ataques y 🎵 Intervalos</b><br>Cada repetición afinada: ataque +${PTS.rep.facil}, intervalo +${PTS.rep.facil * PTS.ivMult} (Intermedio y Difícil un poco más)` +
-      `<br>Ataques, al completar la racha: 3 seguidos +60, 4 +100, 5 +150, 6 +210, 7 +280, 8 +360 (+${PTS.attackNew} la primera vez)` +
-      `<br>Intervalos vale el triple: 2 seguidos +90, 3 +180 … 8 +1080 (+${PTS.attackNew * PTS.ivMult} la primera vez), y cuanto más grande el intervalo, más: 2da menor ×1, 3ra mayor ×1,75, 5ta ×2,5, octava ×3,75, 10ma mayor ×4,75` +
-      `<br>Intermedio +${PTS.attackBonus.medio} y Difícil +${PTS.attackBonus.dificil} por racha (en Intervalos el triple)</p>` +
-      `<p><b>🦘 Saltos y 🌀 Flexibilidad</b><br>Saltos: 100 por nota; en ligado, +100 más por cada segundo sostenido; +${PTS.ladderBest} si mejora el mejor tiempo de esa serie` +
-      `<br>Flexibilidad: 40 por nota de la serie, +300 al recorrer las 7 posiciones (Intermedio +${PTS.attackBonus.medio}, Difícil +${PTS.attackBonus.dificil})</p>` +
-      `<p><b>📈 Messa di voce y 〽 Bends</b><br>Messa: +150 / 250 / 350 según la dificultad, y +100 si la afinación no se corrió más de 15 cents (+50 hasta 25)` +
-      `<br>Bends: +150 / 250 / 350 según la dificultad, más +${PTS.rep.facil * 3} / ${PTS.rep.medio * 3} / ${PTS.rep.dificil * 3} por cada bend que vuelve afinado</p>` +
-      `<p><b>📅 Cada día</b><br>🎯 Desafío del día: rota entre notas largas y los ejercicios ya practicados. Notas: ${PTS.chalPerSec} pts por segundo de la meta; Ataques +150 / 200 / 250, Intervalos +300 / 375 / 450, Saltos +200 / 275 / 350` +
-      `<br>✅ Rutina del día completa: 20 pts por minuto estimado (de +60 a +400), una vez por día` +
+      `<p>Cada cosa lograda suma según lo difícil que es el ejercicio, y la dificultad elegida multiplica: <b>Fácil ×1 · Intermedio ×1,5 · Difícil ×2</b>. Valores en Fácil:</p>` +
+      `<p><b>🎺 Notas largas</b> (sin dificultad)<br>Cada segundo con la nota afinada +${PX.noteSec}, y +${PX.record} más por cada segundo por encima de la mejor marca de esa nota` +
+      `<br>🆕 Nota nueva (${NEW_NOTE_MS / 1000} s) +${PX.newNote} · Medallas la primera vez en cada nota: ${MEDALS.map((m, i) => m.icon + ' +' + PX.medals[i]).join(' · ')}</p>` +
+      `<p><b>📈 Messa di voce</b> cada messa completa +${PX.messa}, +20 si la afinación no se corrió más de 15 cents (+10 hasta 25)` +
+      `<br><b>〽 Bends</b> cada bend que vuelve afinado +${PX.bend}, y al completarlos +${PX.series} por bend</p>` +
+      `<p><b>⚡ Ataques</b> cada ataque afinado +${PX.atk}` +
+      `<br><b>🎵 Intervalos</b> cada intervalo afinado +${PX.iv}, hasta ×1,5 cuanto más grande (octava ×1,4)` +
+      `<br>Al completar la racha: +${PX.streak} por cada seguido (Intervalos el doble), y +${PX.firstNew} la primera vez que se logra esa nota o ese intervalo</p>` +
+      `<p><b>🌀 Flexibilidad</b> cada nota de la serie +${PX.flex}, al completarla +${PX.series} por nota, +${PX.flexAll} al recorrer las 7 posiciones` +
+      `<br><b>🦘 Saltos</b> cada nota lograda +${PX.jump} (en ligado, +${PX.jumpSec} más por cada segundo sostenido), al completar la serie +${PX.series} por nota, +${PX.ladderBest} si mejora el mejor tiempo</p>` +
+      `<p><b>📅 Cada día</b><br>🎯 Desafío del día: notas largas ${PTS.chalPerSec} por segundo de la meta; Ataques +150 / 200 / 250, Intervalos +300 / 375 / 450, Saltos +200 / 275 / 350` +
+      `<br>✅ Rutina del día completa: 20 por minuto estimado (de +60 a +400), una vez por día` +
       `<br>🔥 Rachas de ${STREAK_MILESTONES.map(m => m[0]).join(', ')} días: de +${STREAK_MILESTONES[0][1]} a +${STREAK_MILESTONES[STREAK_MILESTONES.length - 1][1]}</p>` +
+      `<p><b>⬆ Niveles</b><br>Cada nivel cuesta 1200 × su número: el 2 cuesta 1.200, el 10 cuesta 12.000.</p>` +
       `<p><b>😴 Días sin practicar</b><br>Cada día seguido sin tocar resta una parte de lo que cuesta el nivel actual: 3 %, 6 %, 10 %, 15 % y 20 % desde el 5to día. Se puede bajar de nivel; se recupera practicando.</p>`],
     puntajes: () => ['🎺 Notas largas', `<p>Sostener una nota afinada el mayor tiempo posible.</p><p>Medallas por duración: 🥉 18 s · 🥈 30 s · 🥇 42 s · 💎 60 s.</p>`],
     saltos: () => ['🦘 Saltos', `<p>Suena una serie y hay que repetirla.</p>` +
@@ -2551,7 +2574,7 @@
     }
   }
   function jumpNoteOk(now) {   // una nota de la serie bien: suma y pasa a la siguiente
-    const L = ladder, rp = PTS.rep[L.lvl] * (L.kind === 'flex' ? 1 : 2);
+    const L = ladder, rp = Math.round((L.kind === 'flex' ? PX.flex : PX.jump + (L.art === 'lig' ? PX.jumpSec * (L.secs || 0) : 0)) * dif(L.lvl));
     L.repPts = (L.repPts || 0) + rp; addPoints(rp, true, L.cat || 'jump');
     if ((L.kind === 'flex' ? S.fxHit : S.jHit) && L.idx < L.notes.length - 1) hitPip(L.notes[L.idx]);
     L.prevNote = L.notes[L.idx]; L.idx++;
@@ -2591,11 +2614,11 @@
         setTimeout(() => toast(`🔄 ¡Todos los saltos de ${LEVELS[L.lvl]} al máximo! Vuelven a empezar`), 1500);
       }
     }
-    const pts = jumpPoints(L.notes.length, L.secs) + (rec && prev ? PTS.ladderBest : 0);
+    const pts = Math.round(PX.series * L.notes.length * dif(L.lvl)) + (rec && prev ? PX.ladderBest : 0);
     addPoints(pts, false, 'jump');
     playFanfare(L.notes[L.notes.length - 1]);
     chalProgress('jump', L.lvl);
-    jumpEnd = { total, rec, prev, pts, n, tries: L.tries };
+    jumpEnd = { total, rec, prev, pts: pts + (L.repPts || 0), n, tries: L.tries };
     statDone('jump', L.lvl, total, L.tries);
     if (homeReady) rtCount('jump');
     (L.timers || []).forEach(clearTimeout);
@@ -2812,7 +2835,7 @@
     if (atk.kind === 'iv') {
       const d = atk.w2 - atk.w;
       n.innerHTML = `<span class="ivpair">${noteName(atk.w)}<small>${noteOct(atk.w)}</small><span class="ivarr">${d > 0 ? '↗' : '↘'}</span>${noteName(atk.w2)}<small>${noteOct(atk.w2)}</small></span>`;
-      const sm = PTS.ivSize(d);
+      const sm = PX.ivSize(d);
       $('aIvName').textContent = `${d > 0 ? '⬆ Sube' : '⬇ Baja'} ${ivUna(Math.abs(d))}` + (sm > 1 ? ` · puntos ×${String(sm).replace('.', ',')}` : '');
     } else { n.innerHTML = `${noteName(atk.w)}<small>${noteOct(atk.w)}</small>`; $('aIvName').textContent = ''; }
     n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
@@ -2834,14 +2857,14 @@
     setTimeout(() => maybeInsight(did ? 0.3 : 0.08, a && a.kind), 700);
   }
 
-  // intervalos: ×3 y además según el tamaño (redondeado a 5)
-  const atkMult = p => atk.kind === 'iv' ? Math.round(p * PTS.ivMult * PTS.ivSize(atk.w2 - atk.w) / 5) * 5 : p;
+  // intervalos: según el tamaño; todo × la dificultad
+  const atkMult = p => Math.round(p * (atk.kind === 'iv' ? PX.ivSize(atk.w2 - atk.w) : 1) * dif(atk.lvl));
   // resultado de un intento: ok o no, y por qué
   function attackResult(ok, c, midi, which) {
     atk.last = { c, midi, ok, which };
     statTry(atk.kind, atk.lvl, ok, c, atk.kind === 'iv' && ok ? Math.abs(atk.w2 - atk.w) : 0);
     if (ok) {   // cada repetición afinada ya suma, aunque después cambies de nota
-      const rp = atkMult(PTS.rep[atk.lvl]);
+      const rp = atkMult(atk.kind === 'iv' ? PX.iv : PX.atk);
       atk.last.pts = rp; atk.repPts = (atk.repPts || 0) + rp;
       addPoints(rp, true, atk.kind);
     }
@@ -2912,8 +2935,8 @@
     if (homeReady) rtCount(atk.kind);
     if (!P.attackCycle) P.attackCycle = {};
     const ck = atk.kind + '|' + atk.lvl, cycle = P.attackCycle[ck] || 0;
-    // cuanto más larga la racha, más puntos (+50 la primera vez que lográs un patrón)
-    const pts = atkMult(PTS.streak(atk.need) + (!easy && n === 1 && !cycle ? PTS.attackNew : 0) + PTS.attackBonus[atk.lvl]);
+    // extra por completar la racha (más seguidos, más) y la primera vez que se logra esa nota o ese intervalo
+    const pts = atkMult(PX.streak * atk.need * (atk.kind === 'iv' ? 2 : 1) + (!easy && n === 1 && !cycle ? PX.firstNew : 0));
     // ¿completaste toda la categoría en 8 seguidos? → vuelve a empezar desde 3 (los puntos quedan)
     const ps = patternsOf(atk.kind, atk.lvl);
     let restarted = false;
@@ -2929,7 +2952,7 @@
     $('aEndNote').textContent = atk.kind === 'iv' ? `${fullName(atk.w)} → ${fullName(atk.w2)}` : fullName(atk.w);
     $('aEndNote').style.fontSize = atk.kind === 'iv' ? '40px' : '64px';
     $('aEndPts').style.whiteSpace = 'pre-line';
-    $('aEndPts').textContent = `+${pts} puntos` + (!easy && n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
+    $('aEndPts').textContent = `+${pts + (atk.repPts || 0)} puntos` + (!easy && n === 1 && !cycle ? (atk.kind === 'iv' ? ' · ¡intervalo nuevo!' : ' · ¡nota nueva!') : '') +
       (easy ? `\nRitmo de rutina · la etapa pide ${needOf(key)} seguidos` : restarted ? `\n🔄 ¡Categoría completa en 8 seguidos! Vuelve a empezar desde ${startOf(atk.kind)} (vuelta ${cycle + 2})`
         : (doneNeed < ATK_MAX ? ` · la próxima vez: ${needOf(key)} seguidos` : '') + `\nEtapa ${R.stage} de ${R.stages} · ${R.pct} %`);
     const A = atk, endShown = () => atk === A && A.done;
@@ -3034,7 +3057,7 @@
     if (homeReady) rtCount('flex');
     const L = ladder, F = S.flex, today = dayStr();
     const i = FLEX_POS.indexOf(L.pos), last = i === FLEX_POS.length - 1;
-    const pts = 40 * L.notes.length + PTS.attackBonus[L.lvl] + (last ? 300 : 0);
+    const pts = Math.round((PX.series * L.notes.length + (last ? PX.flexAll : 0)) * dif(L.lvl));
     addPoints(pts, false, 'flex');
     statDone('flex', L.lvl, now - L.start, L.tries);
     const dd = P.flex[today] || (P.flex[today] = {}), k = L.lvl + '|' + L.pos;
@@ -3049,7 +3072,7 @@
     $('jEndTime').textContent = fmtLong(now - L.start);
     $('jEndMsg').textContent = (last ? '🔄 ¡Las 7 series recorridas!' : `Sigue: desde ${flexName(L.lvl, FLEX_POS[F.pos])}`) +
       (L.tries > 1 ? ` · ${L.tries} intentos` : ' · ¡al primer intento!');
-    $('jEndPts').textContent = `+${pts} puntos`;
+    $('jEndPts').textContent = `+${pts + (L.repPts || 0)} puntos`;
     $('jAgain').textContent = 'Siguiente serie';
     autoNext('jAuto', () => !ladder && jumpEnd === r && $('jumpView').classList.contains('on'), startFlex);
     renderFlex();
@@ -3235,7 +3258,7 @@
     const shape = e.peakT > D * 0.25 && e.peakT < D * 0.8;
     const ok = e.rise >= L.range && e.back >= L.range * 0.6 && shape;
     if (ok && homeReady) rtCount('messa');   // en la rutina cuenta solo la messa lograda
-    const ad = Math.abs(e.dev), bonus = ok ? (ad <= 15 ? 100 : ad <= 25 ? 50 : 0) : 0, pts = ok ? L.pts + bonus : 0;
+    const ad = Math.abs(e.dev), bonus = ok ? Math.round((ad <= 15 ? 20 : ad <= 25 ? 10 : 0) * dif(x.lvl)) : 0, pts = ok ? Math.round(PX.messa * dif(x.lvl)) + bonus : 0;
     if (pts) { addPoints(pts, false, 'messa'); playFanfare(x.target); }
     if (ok) { recMessa(x.w, e.dev); statDone('messa', x.lvl, 0, x.tries); }
     const lines = [ok ? `✔ Creció ${Math.round(e.rise)} dB y volvió a pp`
@@ -3278,7 +3301,7 @@
       x.inAt = null;
       if (x.sub === 'up') {
         x.rep++; x.mins.push(x.minC);
-        const rp = PTS.rep[x.lvl] * 3; x.repPts += rp; addPoints(rp, true, 'bend');
+        const rp = Math.round(PX.bend * dif(x.lvl)); x.repPts += rp; addPoints(rp, true, 'bend');
         if (x.rep >= L.reps) { bendDone(); return; }
         if (S.bdHit === 'both') hitPip(x.target, x.target);
       }
@@ -3296,11 +3319,12 @@
     const x = xr, L = x.LV;
     x.done = true;
     if (homeReady) rtCount('bend');
-    addPoints(L.pts, false, 'bend'); playFanfare(x.target);
+    const pts = Math.round(PX.series * L.reps * dif(x.lvl));
+    addPoints(pts, false, 'bend'); playFanfare(x.target);
     statDone('bend', x.lvl, 0, x.tries);
     xShowEnd('〽', `¡${L.reps} bends completos!`,
       `Bajó en promedio ${sgnC(avg(x.mins))} cents (lo más hondo: ${sgnC(Math.min(...x.mins))})` + (x.tries > 1 ? `\n${x.tries} intentos` : '\n¡Al primer intento!'),
-      `+${L.pts + x.repPts} puntos`, '', true);
+      `+${pts + x.repPts} puntos`, '', true);
   }
   function xShowEnd(icon, title, msg, pts, graph, auto) {
     const x = xr;
