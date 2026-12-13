@@ -364,6 +364,8 @@
   .jdots.adots span { width:22px; height:22px; }
   #aArc { transition:stroke-dashoffset .25s ease-out; }
   .jtop { display:flex; justify-content:space-between; align-items:center; font-weight:700; color:var(--muted); }
+  .jtop .jset { margin-left:auto; margin-right:8px; min-width:44px; }
+  #setScreen.over { z-index:24; }
   .ring { position:relative; width:min(72vw, 300px); aspect-ratio:1; margin:8px auto 0; }
   .ring svg { width:100%; height:100%; }
   #jArc { transition:stroke-dashoffset .1s linear, stroke .2s; }
@@ -947,7 +949,7 @@
 <div id="logroFx"></div>
 
 <div id="atkView" class="tint" role="dialog" aria-label="Ataques">
-  <div class="jtop"><span id="aCount"></span><button class="btn2" id="aExit">✕ Salir</button></div>
+  <div class="jtop"><span id="aCount"></span><button class="btn2 jset" data-cat="ataques" aria-label="Ajustes del ejercicio">⚙</button><button class="btn2" id="aExit">✕ Salir</button></div>
   <div id="aPlay">
     <div class="muted" style="margin-top:8px" id="aTop"></div>
     <div class="ring">
@@ -978,7 +980,7 @@
 </div>
 
 <div id="jumpView" class="tint" role="dialog" aria-label="Saltos">
-  <div class="jtop"><span id="jCount"></span><button class="btn2" id="jExit">✕ Salir</button></div>
+  <div class="jtop"><span id="jCount"></span><button class="btn2 jset" data-cat="saltos" aria-label="Ajustes del ejercicio">⚙</button><button class="btn2" id="jExit">✕ Salir</button></div>
   <div id="jPlay">
     <div class="muted" style="margin-top:8px">Ahora</div>
     <div class="ring">
@@ -1011,7 +1013,7 @@
 </div>
 
 <div id="exView" class="tint" role="dialog" aria-label="Ejercicio">
-  <div class="jtop"><span id="xCount"></span><button class="btn2" id="xExit">✕ Salir</button></div>
+  <div class="jtop"><span id="xCount"></span><button class="btn2 jset" data-cat="messa" aria-label="Ajustes del ejercicio">⚙</button><button class="btn2" id="xExit">✕ Salir</button></div>
   <div id="xPlay">
     <div class="muted" style="margin-top:8px" id="xTop"></div>
     <div class="jnote" id="xNote" style="margin-top:6px"></div>
@@ -1075,11 +1077,19 @@
         </select>
         <button class="btn2" id="testPip">▶ Probar</button>
       </div>
-      <small>Es el mismo sonido para los bips y las notas de referencia de todos los ejercicios. Suena la nota real; solo la guía de una nota sola (notas largas, ataques, messa di voce, bends) suena una octava abajo desde Mi5, y las notas muy agudas salen un poco más suaves para que no saturen.</small>
+      <small>Es el mismo sonido para los bips y las notas de referencia de todos los ejercicios. Suena la nota real; solo la guía de una nota sola (notas largas, ataques, messa di voce, bends, la primera de Saltos) suena una octava abajo desde Do5, y las notas muy agudas salen un poco más suaves para que no saturen.</small>
     </div>
     <div class="set">
       <div class="top"><span>Volumen</span><b id="v_volume"></b></div>
       <input type="range" id="volume" min="0.05" max="1" step="0.05">
+    </div>
+    <div class="set">
+      <div class="top"><span>Octava del bip</span></div>
+      <div class="seg" data-opt="pipUp">
+        <button data-v="false">Real</button>
+        <button data-v="true">Una octava arriba</button>
+      </div>
+      <small>Vale para la guía de una nota sola (notas largas, ataques, messa di voce, bends y la primera nota de Saltos). Con <b>Una octava arriba</b>, las notas hasta Si4 suenan una octava más agudas, que se escuchan mejor en el parlante del teléfono. Desde Do5 el bip suena siempre una octava abajo, para que no salga estridente. En Intervalos y en las series suenan las notas reales.</small>
     </div>
     <div class="set">
       <div class="top"><span>Notas de referencia de los ejercicios</span></div>
@@ -1088,7 +1098,7 @@
         <button data-v="1">Normales</button>
         <button data-v="1.4">Largas</button>
       </div>
-      <small>Cuánto dura cada nota que suena antes de tocar (Ataques, Intervalos, Saltos, Flexibilidad, Messa y Bends).</small>
+      <small>Cuánto dura cada nota que suena antes de tocar (Ataques, Intervalos, Flexibilidad, Messa y Bends). Saltos tiene su propia velocidad en sus ajustes.</small>
     </div>
     <div class="set">
       <div class="top"><span>Festejo al completar</span></div>
@@ -1137,6 +1147,14 @@
 
   <section class="setcat card" data-cat="ataques" hidden>
     <div class="set">
+      <div class="top"><span>Dificultad en Ataques</span></div>
+      <div class="seg" data-lvlk="atk"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
+    <div class="set">
+      <div class="top"><span>Dificultad en Intervalos</span></div>
+      <div class="seg" data-lvlk="ivx"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
+    <div class="set">
       <div class="top"><span>Nota de referencia en Ataques</span></div>
       <div class="seg" data-opt="atkRef">
         <button data-v="true">Suena</button>
@@ -1170,12 +1188,30 @@
 
   <section class="setcat card" data-cat="saltos" hidden>
     <div class="set">
+      <div class="top"><span>Dificultad en Saltos</span></div>
+      <div class="seg" data-lvlk="jumps"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
+    <div class="set">
       <div class="top"><span>Escuchar la serie de Saltos antes</span></div>
       <div class="seg" data-opt="jRef">
-        <button data-v="true">Sí</button>
-        <button data-v="false">No</button>
+        <button data-v="&quot;all&quot;">Toda</button>
+        <button data-v="&quot;first&quot;">Solo la primera</button>
+        <button data-v="&quot;none&quot;">No</button>
       </div>
-      <small>Sin escucharla, la serie se toca nota por nota leyendo el nombre. El botón 🔊 siempre la hace sonar.</small>
+      <small><b>Toda:</b> suena la serie completa. <b>Solo la primera:</b> suena solo la nota de la que se arranca (también al repetir tras un fallo). <b>No:</b> la serie se toca leyendo el nombre de cada nota. El botón 🔊 siempre hace sonar la serie completa.</small>
+    </div>
+    <div class="set">
+      <div class="top"><span>Velocidad de la serie</span></div>
+      <div class="seg" data-opt="jSpd">
+        <button data-v="&quot;slow&quot;">Lenta</button>
+        <button data-v="&quot;normal&quot;">Normal</button>
+        <button data-v="&quot;fast&quot;">Rápida</button>
+      </div>
+      <small>Qué tan rápido suenan las notas de la serie de Saltos (cuánto dura cada una y el espacio entre ellas).</small>
+    </div>
+    <div class="set">
+      <div class="top"><span>Dificultad en Flexibilidad</span></div>
+      <div class="seg" data-lvlk="flex"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
     </div>
     <div class="set">
       <div class="top"><span>Nota de inicio en Flexibilidad</span></div>
@@ -1203,6 +1239,10 @@
 
   <section class="setcat card" data-cat="messa" hidden>
     <div class="set">
+      <div class="top"><span>Dificultad</span></div>
+      <div class="seg" data-lvlk="messa"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
+    <div class="set">
       <div class="top"><span>Nota de referencia al empezar</span></div>
       <div class="seg" data-opt="msRef">
         <button data-v="true">Suena</button>
@@ -1213,6 +1253,10 @@
   </section>
 
   <section class="setcat card" data-cat="bends" hidden>
+    <div class="set">
+      <div class="top"><span>Dificultad</span></div>
+      <div class="seg" data-lvlk="bend"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
     <div class="set">
       <div class="top"><span>Referencia al empezar</span></div>
       <div class="seg" data-opt="bdRef">
@@ -1351,7 +1395,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15b';
+  const APP_VERSION = '2026-12-15c';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1379,7 +1423,7 @@
 
   const DEFAULTS = { instr:'bb', a4:440, hold:1.5, interval:1.5, timbre:'campana',
                      pipLen:0.8, volume:0.7, sens:5, theme:'auto', v:3,
-                     refMul:0.7, fanfare:true, vib:true, ntMode:'all', atkRef:true, ivRef:true, jRef:true, fxRef:true,
+                     refMul:0.7, fanfare:true, vib:true, ntMode:'all', atkRef:true, ivRef:true, jRef:'all', jSpd:'normal', pipUp:false, fxRef:true,
                      msRef:true, bdRef:'one', bdTune:'short', autoRest:3,
                      atkHit:false, ivHit:false, jHit:false, fxHit:false, bdHit:'off' };
 
@@ -1388,6 +1432,7 @@
   // cambió la escala de volumen: quien tenía ajustes viejos arranca en 70%
   if (saved.v !== 3) { delete saved.volume; saved.v = 3; }
   const S = Object.assign({}, DEFAULTS, saved);
+  if (typeof S.jRef === 'boolean') S.jRef = S.jRef ? 'all' : 'none';   // antes: sí / no
   if (!S.refV2) { if (S.refMul === 1) S.refMul = 0.7; S.refV2 = true; }   // notas guía más cortas por defecto (una vez, a quien tenía el valor de antes)
   const scores = load(KEY_SC, {});   // { concertMidi: { best:ms, count:n } }
   const session = {};                // { concertMidi: bestMs }
@@ -1690,16 +1735,17 @@
   const BRILLO_KEEP = { puro: 1, organo: 1, campana: .5, madera: .3, marimba: .3, suave: 1 };
 
   // Altura del bip: siempre la nota real. Única excepción: cuando la guía es UNA sola nota
-  // (notas largas, ataques, messa di voce, bends) y es Mi5 escrito o más aguda, suena una octava abajo
+  // (notas largas, ataques, messa di voce, bends, la primera de Saltos) y es Do5 escrito o más aguda, suena una octava abajo
   // para que no sature. En intervalos, saltos y flexibilidad suenan siempre las notas reales.
   // one = true (nota única) o el midi que decide la octava (bends: el centro decide también la nota bajada).
   // Lo que igual suena desde Mi5 hacia arriba se baja un poco: de −1,5 dB en Mi5 a −6 dB desde Do6.
-  const PIP_HI = 76;   // Mi5 escrito
+  // Con «Una octava arriba» (S.pipUp) la guía de una nota sola hasta Si4 suena una octava más aguda; desde Do5 sigue bajando.
+  const PIP_HI = 72, PIP_SOFT = 76;   // Do5 escrito: desde ahí la guía de una nota baja una octava · Mi5: desde ahí suena más suave
   function pipPitch(concertMidi, one) {
     const ref = typeof one === 'number' ? one : concertMidi;
-    const st = one && written(ref) >= PIP_HI ? -12 : 0;
+    const st = !one ? 0 : written(ref) >= PIP_HI ? -12 : S.pipUp ? 12 : 0;
     const w = written(concertMidi) + st;
-    const db = w < PIP_HI ? 0 : Math.min(6, 1.5 + (w - PIP_HI) * 0.5);
+    const db = w < PIP_SOFT ? 0 : Math.min(6, 1.5 + (w - PIP_SOFT) * 0.5);
     return { st, vol: Math.pow(10, -db / 20), amt: w <= 72 ? 1 : Math.max(0.4, 1 - (w - 72) * 0.05) };
   }
   function playPip(concertMidi, len, one) {
@@ -2490,7 +2536,8 @@
     renderLadder();
     listenJumps(true);
   }
-  function listenJumps(auto) {
+  const JSPD = { slow: [0.8, 0.5], normal: [0.55, 0.3], fast: [0.35, 0.15] };   // Saltos: duración de cada nota y espacio entre notas (s)
+  function listenJumps(auto, manual) {
     const L = ladder; if (!L) return;
     (L.timers || []).forEach(clearTimeout);
     Object.assign(L, { phase: 'listen', idx: 0, playIdx: -1, shownIdx: null, fail: null, raw: [], samples: [], start: null, prevNote: null, timers: [] });
@@ -2501,8 +2548,15 @@
       quiet(400 + refLen(1) * 1000);
       return;
     }
-    if (auto && !S.jRef) { quiet(300); return; }
-    const len = refLen(0.5), step = len * 1000 + (L.art === 'lig' ? 60 : 300);   // ligado: notas pegadas
+    if (auto && S.jRef === 'none') { quiet(300); return; }
+    const [nl, gap] = JSPD[S.jSpd] || JSPD.normal;
+    if (S.jRef === 'first' && !manual) {   // solo la nota de la que se arranca (el 🔊 toca la serie entera)
+      const len1 = Math.max(0.6, nl * 1.5);
+      L.timers.push(setTimeout(() => { if (ladder === L) { L.playIdx = 0; playPip(L.notes[0], len1, true); } }, 400));
+      quiet(500 + len1 * 1000);
+      return;
+    }
+    const len = nl, step = len * 1000 + (L.art === 'lig' ? 60 : gap * 1000);   // ligado: notas pegadas
     L.notes.forEach((m, i) => L.timers.push(setTimeout(() => { if (ladder === L) { L.playIdx = i; playPip(m, len); } }, 400 + i * step)));
     L.timers.push(setTimeout(() => { if (ladder === L) { L.phase = 'quiet'; L.silentAt = null; } }, 400 + L.notes.length * step));
   }
@@ -2703,7 +2757,7 @@
     setTimeout(() => { if (jumpEndShown()) maybeInsight(0.04, 'jump', true); }, 400);
     autoNext('jAuto', jumpEndShown, () => { jumpSeq = null; startLadder(); });
   }
-  $('jListen').onclick = () => { if (ladder && ladder.phase !== 'listen') listenJumps(); };
+  $('jListen').onclick = () => { if (ladder && ladder.phase !== 'listen') listenJumps(false, true); };
   // cambiar a otra serie (con otro intervalo si se puede); lo ya sumado queda
   $('jSkip').onclick = () => {
     if (!ladder) return;
@@ -5092,8 +5146,8 @@
     if (sumOn()) { $('sumScreen').classList.remove('on'); if (X.unseen && X.unseen.length) { X.unseen = []; store(KEY_X, X); } const f = sumThen; sumThen = null; if (f) setTimeout(f, 0); return; }
     // ejercicio en curso (Ataques, Saltos, Messa…): se cierra y se vuelve a su pantalla, que sigue en el historial
     const ov = ['atkView', 'jumpView', 'exView'].find(id => $(id).classList.contains('on'));
-    if (ov) { ({ atkView: stopAttack, jumpView: stopJumps, exView: stopEx })[ov](); if (exOpen) pushNav(); return; }
     if ($('setScreen').classList.contains('on')) { setCat && !setDirect ? showSetCat(null) : closeSettings(); return; }
+    if (ov) { ({ atkView: stopAttack, jumpView: stopJumps, exView: stopEx })[ov](); if (exOpen) pushNav(); return; }
     if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); sheetKind = null; sheetNav = false; const f = sheetThen; sheetThen = null; if (f) setTimeout(f, 0); return; }
     if (rStack.length) { rStack.pop(); rStack.length ? renderR() : closeR(); return; }
     if (exOpen) closeEx();
@@ -5104,16 +5158,16 @@
   const INSTR_N = { bb: 'Si♭', c: 'Do', eb: 'Mi♭' };
   const SETCATS = [
     ['General', [
-      ['sonido', '🔊', 'Sonido', () => `${TIMBRE_N[S.timbre] || S.timbre} · ${Math.round(S.volume * 100)} %${S.fanfare ? '' : ' · sin festejo'}`],
+      ['sonido', '🔊', 'Sonido', () => `${TIMBRE_N[S.timbre] || S.timbre} · ${Math.round(S.volume * 100)} %${S.pipUp ? ' · una octava arriba' : ''}${S.fanfare ? '' : ' · sin festejo'}`],
       ['practica', '⏭', 'Práctica', () => `${S.autoRest ? 'Sigue solo en ' + S.autoRest + ' s' : 'Sin pasar solo'} · repetir ${S.replay === 1 ? 'tras cada fallo' : S.replay ? 'cada ' + S.replay + ' fallos' : 'nunca'}`],
       ['mic', '🎤', 'Micrófono y afinación', () => `Trompeta en ${INSTR_N[S.instr]} · La4 = ${S.a4} Hz · sensibilidad ${S.sens}`],
       ['apariencia', '🎨', 'Apariencia', () => ({ auto: 'Tema automático', light: 'Tema claro', dark: 'Tema oscuro' })[S.theme]]]],
     ['Ejercicios', [
       ['notas', '🎺', 'Notas largas', () => (S.ntMode === 'none' ? 'Sin bips' : `Primer bip a ${dec(S.hold)} s` + (S.ntMode === 'all' ? ` · cada ${dec(S.interval)} s` : ' · sin repetidos'))],
-      ['ataques', '⚡', 'Ataques e Intervalos', () => (S.atkRef && S.ivRef ? 'Con nota de referencia' : S.atkRef ? 'Referencia solo en Ataques' : S.ivRef ? 'Referencia solo en Intervalos' : 'Sin nota de referencia') + (S.atkHit || S.ivHit ? ' · bip al afinar' : '')],
-      ['saltos', '🦘', 'Saltos y Flexibilidad', () => (S.jRef && S.fxRef ? 'Con referencia' : S.jRef ? 'Referencia solo en Saltos' : S.fxRef ? 'Referencia solo en Flexibilidad' : 'Sin referencia') + (S.jHit || S.fxHit ? ' · bip en cada nota' : '')],
-      ['messa', '📈', 'Messa di voce', () => S.msRef ? 'Con nota de referencia' : 'Sin nota de referencia'],
-      ['bends', '〽', 'Bends', () => ({ one: 'Un bip al empezar', three: 'Centro, abajo, centro', none: 'Sin referencia' })[S.bdRef] + ' · ' + ({ short: 'bip corto al afinar', normal: 'bip al afinar', off: 'sin bip al afinar' })[S.bdTune] + ({ off: '', down: ' · bip abajo', both: ' · bip abajo y al volver' })[S.bdHit]]]],
+      ['ataques', '⚡', 'Ataques e Intervalos', () => `${LEVELS[S.atk.lvl]} · ${LEVELS[S.ivx.lvl]} · ` + (S.atkRef && S.ivRef ? 'Con nota de referencia' : S.atkRef ? 'Referencia solo en Ataques' : S.ivRef ? 'Referencia solo en Intervalos' : 'Sin nota de referencia') + (S.atkHit || S.ivHit ? ' · bip al afinar' : '')],
+      ['saltos', '🦘', 'Saltos y Flexibilidad', () => `${LEVELS[S.jumps.lvl]} · ` + ({ all: 'serie completa', first: 'solo la primera nota', none: 'sin escuchar la serie' })[S.jRef] + ' · ' + ({ slow: 'lenta', normal: 'normal', fast: 'rápida' })[S.jSpd] + (S.jHit || S.fxHit ? ' · bip en cada nota' : '')],
+      ['messa', '📈', 'Messa di voce', () => LEVELS[S.messa.lvl] + ' · ' + (S.msRef ? 'con nota de referencia' : 'sin nota de referencia')],
+      ['bends', '〽', 'Bends', () => LEVELS[S.bend.lvl] + ' · ' + ({ one: 'un bip al empezar', three: 'Centro, abajo, centro', none: 'Sin referencia' })[S.bdRef] + ' · ' + ({ short: 'bip corto al afinar', normal: 'bip al afinar', off: 'sin bip al afinar' })[S.bdTune] + ({ off: '', down: ' · bip abajo', both: ' · bip abajo y al volver' })[S.bdHit]]]],
     ['Datos', [['datos', '💾', 'Datos', () => 'Copia de seguridad · borrar un ejercicio o todo']]]
   ];
   let setCat = null, setDirect = false;
@@ -5132,6 +5186,7 @@
     $('setTitle').textContent = row ? row[2] : 'Configuración';
     if (!k) renderSetMain();
     if (k === 'datos') renderExWipe();
+    paintLvlK();
     $('setScreen').scrollTop = 0;
   }
   function openSettings() {
@@ -5140,7 +5195,12 @@
     pushNav(); showSetCat(null);
     $('setScreen').classList.add('on');
   }
-  function closeSettings() { setCat = null; setDirect = false; $('setScreen').classList.remove('on'); }
+  function closeSettings() { setCat = null; setDirect = false; $('setScreen').classList.remove('on', 'over'); }
+  // ⚙ durante el ejercicio (Ataques, Saltos, Messa, Bends): sus ajustes por encima, sin cortar el ejercicio
+  document.querySelectorAll('.jset').forEach(b => b.addEventListener('click', () => {
+    const k = SETOF[exOpen] || (b.dataset.cat === 'messa' && xr && xr.kind === 'bend' ? 'bends' : b.dataset.cat);
+    $('setScreen').classList.add('over'); openSetCat(k);
+  }));
   $('exSet').onclick = () => { if (SETOF[exOpen]) openSetCat(SETOF[exOpen]); };
   $('openSettings').addEventListener('click', openSettings);
   $('setBack').onclick = navBack;
@@ -5172,8 +5232,18 @@
     const ls = lvlStates().map(st => st.lvl), one = ls.every(v => v === ls[0]) ? ls[0] : null;
     $('allLvl').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === one));
   }
+  // dificultad de cada ejercicio en sus ajustes
+  function paintLvlK() { document.querySelectorAll('#setScreen [data-lvlk]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('sel', (S[seg.dataset.lvlk] || {}).lvl === b.dataset.v))); }
+  document.querySelectorAll('#setScreen [data-lvlk]').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[seg.dataset.lvlk].lvl = b.dataset.v; saveS(); paintLvlK(); paintAllLvl();
+    if (seg.dataset.lvlk === 'jumps') jumpSeq = null;
+    if (!atk) renderAttack();
+    if (!ladder) { renderLadder(); renderFlex(); }
+    if (!xr) { renderXCard('messa'); renderXCard('bend'); }
+  }));
   function setAllLevels(v) {
-    lvlStates().forEach(st => { st.lvl = v; }); saveS();
+    lvlStates().forEach(st => { st.lvl = v; }); saveS(); paintLvlK();
     jumpSeq = null;
     if (!atk) renderAttack();
     if (!ladder) { renderLadder(); renderFlex(); }
