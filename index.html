@@ -1396,7 +1396,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15f';
+  const APP_VERSION = '2026-12-15g';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2146,7 +2146,7 @@
       `<b>Ataque:</b> lo primero que suena después de un silencio (de 0,02 a 0,15 s), contra la nota en que queda: si entra corrido (desde abajo o desde arriba) y después se acomoda, es un ataque desafinado.<br>` +
       `<b>Llegada:</b> lo mismo, pero viniendo de otra nota sin cortar (Saltos, Intervalos, Flexibilidad).<br>` +
       `<b>En fuerte:</b> el tramo cerca del ff en Messa di voce.</p>` +
-      `<p>Cada parte es el % de mediciones dentro del margen. El de la nota junta todas las partes: sostenida 45 %, ataque 30 %, llegada 15 % y en fuerte 10 % (con pocas mediciones, una parte pesa menos). Afinada: ${TM_OK} % o más. En el gráfico, la barra es el desvío medio en cents (a la izquierda, baja; a la derecha, alta). <b>Estabilidad:</b> cuánto se mueve la nota sostenida.</p>` +
+      `<p>Cada parte es el % de mediciones dentro del margen. El de la nota junta todas las partes: sostenida 35 %, ataque 30 %, llegada 20 % y en fuerte 15 % (con pocas mediciones, una parte pesa menos). Afinada: ${TM_OK} % o más. En el gráfico, la barra es el desvío medio en cents (a la izquierda, baja; a la derecha, alta). <b>Estabilidad:</b> cuánto se mueve la nota sostenida.</p>` +
       `<p>El margen depende de la dificultad de los ejercicios: Fácil ±15 cents · Intermedio ±10 · Difícil ±5. Ahora: ±${tmTol()} cents.</p>` +
       `<p>En los ejercicios, lo que sale a ${TM_OTHER} cents o más de la nota pedida no se registra: es otra nota. Últimos ${TM_DAYS} días, notas escritas.</p>` +
       `<p>Verde: afinada · rojo: se sale alta · azul: se sale baja. En la trompeta cada nota tiene su tendencia por cómo está construida: <b>cada nota</b> muestra cómo corregirla.</p>`]
@@ -3536,7 +3536,7 @@
   // tocado para reiniciar el ejercicio). En Bends no se mide (ahí la nota se mueve a propósito).
   const KEY_TM = 'notasLargas.tuning2', TM_DAYS = 30, TM_OTHER = 80, TM_GAP = 150, TM_OK = 80;
   try { localStorage.removeItem('notasLargas.tuning'); } catch (e) {}   // la medición de antes (solo un promedio) ya no sirve
-  const TM_PARTS = [['s', 'Sostenida', 50, 45], ['a', 'Ataque', 8, 30], ['l', 'Llegada', 8, 15], ['f', 'En fuerte', 10, 10]];   // [clave, nombre, mínimo de mediciones, peso en el general]
+  const TM_PARTS = [['s', 'Sostenida', 50, 35], ['a', 'Ataque', 8, 30], ['l', 'Llegada', 8, 20], ['f', 'En fuerte', 10, 15]];   // [clave, nombre, mínimo de mediciones, peso en el general]
   const TM_TOL = { facil: 15, medio: 10, dificil: 5 };
   const TM = load(KEY_TM, {});      // { día: { notaReal: { s: { cents: veces }, a, l, f, v: [notas, suma] } } }
   { const cut = addDays(dayStr(), -45); let ch = false;
@@ -3669,7 +3669,7 @@
     return out;
   }
   // una nota: % dentro del margen de cada parte y el general, promedio de todas las partes con datos según su peso
-  // (sostenida 45, ataque 30, llegada 15, en fuerte 10); una parte con menos mediciones que su mínimo pesa en proporción
+  // (sostenida 35, ataque 30, llegada 20, en fuerte 15); una parte con menos mediciones que su mínimo pesa en proporción
   // (3 ataques de 8 → 3/8 de su peso), así unos pocos ataques desafinados ya se notan. La nota se muestra cuando
   // alguna parte llegó a su mínimo. c: desvío medio (cents, con signo) con los mismos pesos. div baja los mínimos (un solo día).
   function tmEval(o, div = 1) {
