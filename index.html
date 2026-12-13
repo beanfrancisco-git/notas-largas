@@ -239,6 +239,7 @@
   .mt-d { font-size:8.5px; font-weight:700; opacity:.8; }
   .mt-legendario { box-shadow:0 0 0 2px #fff3c4, 0 0 12px rgba(246,196,83,.7); }
   .mt-epico { box-shadow:0 0 0 2px rgba(190,170,255,.9); }
+  .mt-new::after { content:'NUEVO'; position:absolute; top:-6px; right:-4px; padding:2px 5px; border-radius:6px; background:var(--gold); color:#13233f; font-size:8px; font-weight:800; letter-spacing:.5px; }
   .mt-lock { background:var(--track); color:var(--muted); cursor:default; border:1px dashed var(--line); }
 
   /* desafío */
@@ -298,6 +299,47 @@
   .afstrip .hi1 { background:color-mix(in srgb, var(--bad) 55%, var(--track)); } .afstrip .hi2 { background:var(--bad); }
   .afstrip .lo1 { background:color-mix(in srgb, #5b8def 55%, var(--track)); } .afstrip .lo2 { background:#5b8def; }
   .afrng { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+  /* Progreso › Afinación y detalle de una nota */
+  #tmapCard { display:flex; flex-direction:column; gap:12px; }
+  #tmapCard .card, #ntIn .card { margin:0; }
+  .tmhero { display:flex; align-items:baseline; gap:8px; }
+  .tmhero b { font-size:34px; font-weight:800; line-height:1.1; }
+  .tmhero span { color:var(--muted); font-size:14px; }
+  .tmchart { width:100%; height:auto; display:block; margin-top:12px; overflow:visible; }
+  .tmchart .okz { fill:color-mix(in srgb, var(--ok) 16%, transparent); }
+  .tmchart .ax { stroke:var(--line); stroke-width:1; }
+  .tmchart polyline { fill:none; stroke:var(--gold); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
+  .tmchart circle { fill:var(--gold); }
+  .tmchart text { fill:var(--muted); font:11px system-ui, sans-serif; }
+  .tmchart .okt { fill:var(--ok); }
+  .tmaxis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); padding:8px 60px 2px 56px; }
+  .tmrow { display:grid; grid-template-columns:48px 1fr 40px 12px; align-items:center; gap:8px; min-height:42px; width:100%; padding:0; border:0;
+    border-top:1px solid var(--line); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+  .tmrow:first-child { border-top:0; }
+  .tmrow b { font-size:14px; }
+  .tmrow .v { font-size:13px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+  .tmrow .chev { width:12px; }
+  .tmbar { position:relative; height:10px; border-radius:5px; background:var(--track); }
+  .tmbar::after { content:''; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:var(--muted); opacity:.5; }
+  .tmbar i { position:absolute; top:0; bottom:0; border-radius:5px; }
+  .tmc-t0 { color:var(--ok); } .tmc-hi { color:var(--bad); } .tmc-lo { color:#5b8def; }
+  .tmbar i.tmc-t0 { background:var(--ok); } .tmbar i.tmc-hi { background:var(--bad); } .tmbar i.tmc-lo { background:#5b8def; }
+  .nthero { display:flex; align-items:center; gap:14px; }
+  .ntmed { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:34px; background:var(--track); flex:none; }
+  .nthero .tx { display:flex; flex-direction:column; gap:3px; }
+  .nthero .tx b { font-size:20px; }
+  .nthero .tx small { font-size:13px; color:var(--muted); }
+  .ntrack { position:relative; height:10px; border-radius:5px; background:var(--track); margin:40px 14px 6px 4px; }
+  .ntrack > i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; background:var(--gold); }
+  .ntrack span { position:absolute; top:-36px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; font-size:17px; line-height:1; }
+  .ntrack span small { font-size:10px; color:var(--muted); margin-top:3px; }
+  .ntrack span.got { filter:none; } .ntrack span:not(.got) { filter:grayscale(1); opacity:.55; }
+  .ntchart rect.cur { fill:var(--gold); } .ntchart rect { fill:color-mix(in srgb, var(--gold) 40%, var(--track)); }
+  .ntchart .goal { stroke:var(--muted); stroke-dasharray:4 4; }
+  #exRun { display:flex; flex-direction:column; gap:8px; }
+  #exRun:empty { display:none; }
+  button.recp { width:100%; border:0; background:none; color:var(--text); font:inherit; padding:0; text-align:left; cursor:pointer; }
+  button.recp .chev { width:12px; color:var(--muted); }
   .tmfix button { padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
   .rpl { display:block; margin:10px auto 0; font-size:14px; }
   .xskip { display:block; margin:44px auto 0; padding:10px 22px; font-size:15px; }
@@ -551,10 +593,13 @@
     padding:calc(var(--top) + 6px) 12px calc(env(safe-area-inset-bottom) + 28px); }
   .screen.on { display:block; }
   #rScreen { z-index:16; }
+  body.rtabs .tabbar { z-index:17; }
+  body.rtabs #rScreen { padding-bottom:calc(env(safe-area-inset-bottom) + 96px); }
   .sin { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
   .stop { display:flex; align-items:center; gap:4px; }
   .stop h1 { margin:0; font-size:21px; }
   .stop .ibtn { margin-left:10px; }
+  .exset { width:44px; height:44px; flex:none; margin-left:auto; border:0; background:none; color:var(--muted); font-size:22px; cursor:pointer; }
   .sback { width:44px; height:44px; flex:none; border:0; background:none; color:var(--text); font-size:28px; line-height:1; cursor:pointer; }
   #exBody .card { margin:0; }
   #exBody .card > h2, #exBody .corner { display:none; }
@@ -644,6 +689,17 @@
   .sheet > div { width:100%; max-width:520px; background:var(--card); border-radius:22px 22px 0 0; display:flex; flex-direction:column; gap:8px;
     padding:18px 16px calc(env(safe-area-inset-bottom) + 18px); }
   .sheet h3 { margin:0; font-size:17px; }
+  .sheet > div { max-height:88vh; overflow:auto; }
+  .shh { display:flex; align-items:center; justify-content:space-between; margin-bottom:2px; }
+  .rsrow { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border-radius:16px; background:var(--track); border:1.5px solid transparent;
+    color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+  .rsrow.on { border-color:var(--gold); }
+  .rsrow .tx { display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; }
+  .rsrow .tx b { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rsrow .tx small { font-size:12px; color:var(--muted); }
+  .radio { width:22px; height:22px; flex:none; border-radius:50%; border:2px solid var(--muted); }
+  .rsrow.on .radio { border-color:var(--gold); background:radial-gradient(circle, var(--gold) 0 5px, transparent 6px); }
+  .ctitle .lbtn { padding:4px 0; white-space:nowrap; }
   .sopt { display:flex; align-items:center; gap:10px; min-height:52px; padding:0 14px; border-radius:14px; border:1px solid var(--line); background:none;
     color:var(--text); font:inherit; font-size:15px; text-align:left; cursor:pointer; }
   .sopt small { color:var(--muted); font-size:12px; margin-left:auto; }
@@ -750,7 +806,6 @@
 
   <section class="tab" id="tab-practicar">
     <div class="card today" id="todayCard"></div>
-    <div class="card" id="rutCard"></div>
     <div class="card" id="exCard"></div>
   </section>
 
@@ -853,7 +908,7 @@
 
 <div id="exScreen" class="screen" role="dialog" aria-labelledby="exTitle">
   <div class="sin">
-    <div class="stop"><button class="sback" id="exBack" aria-label="Volver">‹</button><h1 id="exTitle"></h1><button class="ibtn" id="exInfo" data-info="" aria-label="Más información">i</button></div>
+    <div class="stop"><button class="sback" id="exBack" aria-label="Volver">‹</button><h1 id="exTitle"></h1><button class="ibtn" id="exInfo" data-info="" aria-label="Más información">i</button><button class="exset" id="exSet" aria-label="Ajustes del ejercicio">⚙</button></div>
     <div id="exRun"></div>
     <div id="exBody"></div>
     <button class="obtn dash" id="exAdd" style="width:100%"></button>
@@ -1272,7 +1327,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-14e';
+  const APP_VERSION = '2026-12-14f';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2016,7 +2071,7 @@
       `<p>Entrena el centro de la nota y la embocadura.</p>`],
     mapa: () => ['🗺 Mapa de afinación', `<p>Al tocar (notas largas y ejercicios, salvo Bends) se anota cuánto se corre cada nota cuando se sostiene quieta. Es la tendencia de los últimos ${TM_DAYS} días.</p>` +
       `<p>En la trompeta cada nota tiene su tendencia por cómo está construida. <b>Cada nota</b> muestra cómo corregirla.</p>` +
-      `<p>Verde: ±5 cents · rojo: alta · azul: baja · gris: todavía pocos datos. Notas escritas.</p>`]
+      `<p>Verde: ±5 cents · rojo: alta · azul: baja. Notas escritas. El desvío medio es cuánto se corren, en promedio, las notas medidas: cuanto más bajo, mejor.</p>`]
   };
   function openInfo(title, html) {
     $('infoT').textContent = title; $('infoB').innerHTML = html;
@@ -3368,21 +3423,50 @@
     tips.sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
     return { tips, vals, samples };
   }
+  // desvío medio de cada día (cents, ponderado por lo medido de cada nota) en los últimos 30 días
+  function tmDaily() {
+    const out = [], t = dayStr();
+    for (let i = TM_DAYS - 1; i >= 0; i--) {
+      const day = TM[addDays(t, -i)]; if (!day) continue;
+      let n = 0, s = 0;
+      for (const [k, sum] of Object.values(day)) if (k) { n += k; s += Math.abs(sum / k) * k; }
+      if (n >= TM_MIN) out.push([TM_DAYS - 1 - i, s / n]);
+    }
+    return out;
+  }
+  function tmChart(daily) {
+    const W = 320, H = 110, L = 4, B = 18, top = Math.max(20, Math.ceil(Math.max(...daily.map(d => d[1])) / 5) * 5);
+    const x = i => L + i / (TM_DAYS - 1) * (W - L - 4), y = v => 4 + (1 - v / top) * (H - B - 4);
+    const pts = daily.map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    return `<svg class="tmchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="okz" x="${L}" y="${y(5)}" width="${W - L - 4}" height="${y(0) - y(5)}" rx="3"/>` +
+      `<line class="ax" x1="${L}" x2="${W - 4}" y1="${y(0)}" y2="${y(0)}"/><text class="okt" x="${W - 8}" y="${y(5) + 12}" text-anchor="end">afinado</text>` +
+      `<text x="${L + 2}" y="12">${top} cents</text>` +
+      (daily.length > 1 ? `<polyline points="${pts}"/>` : '') + daily.map(([i, v]) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3"/>`).join('') +
+      `<text x="${L}" y="${H - 2}">hace ${TM_DAYS} días</text><text x="${W - 4}" y="${H - 2}" text-anchor="end">hoy</text></svg>`;
+  }
   function renderTuneMap() {
     const el = $('tmapCard'); if (!el) return;
-    const { tips, vals, samples } = tmCalc(), cells = [];
-    for (let w = 54; w <= 84; w++) { const t = tmData[w]; cells.push(`<button class="${t.cls}" data-w="${w}"><b>${fullName(w)}</b><span>${t.ok ? sgnC(t.c) : '—'}</span></button>`); }
-    const med = vals.length ? median(vals) : 0;
-    let h = '';
-    if (!vals.length) h += `<div class="muted" style="margin:0 0 6px">Todavía no hay datos: el mapa se arma solo con notas largas o cualquier ejercicio.</div>`;
-    h += `<div class="tmap" id="tmGrid">${cells.join('')}</div>`;
-    if (vals.length >= 6 && Math.abs(med) >= 8)
-      h += `<div style="margin-top:8px;font-size:14px">Casi todas salen <b>${med > 0 ? 'altas' : 'bajas'}</b> (${sgnC(med)}): primero ${med > 0 ? 'sacar' : 'meter'} un poco la bomba general.</div>`;
-    if (tips.length) h += `<div class="psub" style="margin-top:10px">Para revisar</div><div class="tmfix" id="tmFix">` +
-      tips.slice(0, 5).map(([w, c]) => `<button data-w="${w}">${fullName(w)} <b>${sgnC(c)}</b></button>`).join('') + `</div>`;
-    h += `<div class="muted" style="font-size:12px;margin-top:6px">En cents · ≈ ${Math.round(samples / 10)} s de sonido medidos</div>`;
-    el.innerHTML = h;
-    el.onclick = e => { const b = e.target.closest('button[data-w]'); if (b) tmNoteInfo(Number(b.dataset.w)); };
+    const { tips, vals, samples } = tmCalc(), sh = INSTR[S.instr].shift;
+    const ws = Object.keys(tmData).map(Number).filter(w => tmData[w].ok).sort((a, b) => b - a);
+    if (!ws.length) { el.innerHTML = '<div class="card"><div class="muted">Todavía no hay datos. Se arma solo al tocar.</div></div>'; return; }
+    const ok = ws.filter(w => tmData[w].cls === 't0').length, nd = Object.values(tmData).filter(t => t.n && !t.ok).length;
+    let n = 0, sum = 0;
+    ws.forEach(w => { n += tmData[w].n; sum += Math.abs(tmData[w].c) * tmData[w].n; });
+    const daily = tmDaily(), med = median(vals), top = tips.slice(0, 3);
+    el.innerHTML =
+      `<div class="card"><div class="tmhero"><b>${ok} de ${ws.length}</b><span>notas afinadas</span></div>` +
+        `<div class="muted" style="margin-top:2px">Desvío medio: ${Math.round(sum / n)} cents · últimos ${TM_DAYS} días</div>` + (daily.length ? tmChart(daily) : '') + `</div>` +
+      `<div class="card"><div class="ctitle"><h2>Por nota</h2></div><div class="tmaxis"><span>← baja</span><span>alta →</span></div><div>` +
+        ws.map(w => { const { c, cls } = tmData[w], cc = cls === 't0' ? 't0' : c > 0 ? 'hi' : 'lo', p = Math.max(3, Math.min(Math.abs(c), 30) / 30 * 50);
+          const left = cc === 't0' ? 50 - p / 2 : c > 0 ? 50 : 50 - p;
+          return `<button class="tmrow" data-a="nota" data-i="${w - sh}"><b>${fullName(w)}</b><span class="tmbar"><i class="tmc-${cc}" style="left:${left.toFixed(1)}%;width:${p.toFixed(1)}%"></i></span><span class="v tmc-${cc}">${sgnC(c)}</span><span class="chev">›</span></button>`; }).join('') + `</div>` +
+        (nd ? `<div class="muted" style="margin-top:8px">${nd} ${nd === 1 ? 'nota' : 'notas'} con pocos datos todavía.</div>` : '') +
+        (vals.length >= 6 && Math.abs(med) >= 8 ? `<div style="margin-top:8px;font-size:14px">Casi todas salen <b>${med > 0 ? 'altas' : 'bajas'}</b> (${sgnC(med)}): primero ${med > 0 ? 'sacar' : 'meter'} un poco la bomba general.</div>` : '') + `</div>` +
+      `<div class="card"><div class="ctitle"><h2>Para trabajar</h2></div>` + (top.length
+        ? `<div class="tmfix" style="margin:10px 0 12px">` + top.map(([w, c]) => `<button data-a="nota" data-i="${w - sh}">${fullName(w)} <b class="tmc-${c > 0 ? 'hi' : 'lo'}">${sgnC(c)}</b></button>`).join('') + `</div>` +
+          `<button class="gbtn" data-a="pfocus">Practicar ${top.length === 1 ? 'esta nota' : 'estas ' + top.length + ' notas'}</button>`
+        : '<div class="muted" style="margin-top:6px">Todas las notas medidas están cerca del centro. 👌</div>') + `</div>` +
+      `<div class="muted" style="font-size:12px;text-align:center">Notas escritas · ≈ ${Math.round(samples / 10)} s de sonido medidos</div>`;
   }
   setInterval(() => { if (!document.hidden && rStack[rStack.length - 1] === 'mapa') renderTuneMap(); }, 10000);
   // Progreso › Afinación: cuántas notas salen afinadas, la franja de colores de grave a agudo y las que más se corren
@@ -3399,7 +3483,7 @@
     for (let w = lo; w <= hi; w++) strip += `<i class="${tmData[w].cls}"></i>`;
     el.innerHTML = head + `<div class="afstrip" aria-hidden="true">${strip}</div><div class="afrng"><span>${fullName(lo)}</span><span>${fullName(hi)}</span></div>` +
       (tips.length ? `<div class="tmfix" style="margin-top:10px"><span class="muted" style="align-self:center">Para revisar</span>` +
-        tips.slice(0, 3).map(([w, c]) => `<button data-a="tmnote" data-i="${w}">${fullName(w)} <b style="color:${c > 0 ? 'var(--bad)' : '#5b8def'}">${sgnC(c)}</b></button>`).join('') + '</div>' : '');
+        tips.slice(0, 3).map(([w, c]) => `<button data-a="nota" data-i="${w - INSTR[S.instr].shift}">${fullName(w)} <b style="color:${c > 0 ? 'var(--bad)' : '#5b8def'}">${sgnC(c)}</b></button>`).join('') + '</div>' : '');
   }
 
   // ---------- Progreso (resumen general) ----------
@@ -4359,9 +4443,27 @@
       X.wall.unshift(keep);
       if (X.wall.length > 500) X.wall.length = 500;
     }
+    if (running || atk || ladder || xr) {
+      (X.unseen || (X.unseen = [])).push(c.key);
+      store(KEY_X, X);
+      toast(`✨ Logro nuevo: ${c.title || c.head}`);
+      chime(c.rar);
+      renderWall();
+      return;
+    }
     store(KEY_X, X);
     openCard(c, false);
     renderWall();
+  }
+  // al volver al inicio: la mejor tarjeta que salió durante la práctica, completa (las demás quedan en Logros)
+  function showUnseen() {
+    const U = X.unseen || [];
+    if (!U.length) return;
+    X.unseen = []; store(KEY_X, X);
+    const cs = X.wall.filter(w => U.includes(w.key));
+    if (!cs.length || running || atk || ladder || xr || $('sumScreen').classList.contains('on')) return;
+    const c = cs.reduce((a, b) => WEIGHT[b.rar] > WEIGHT[a.rar] ? b : a), more = cs.length - 1;
+    openCard(Object.assign({}, c, more ? { next: `Y ${more} ${more === 1 ? 'logro más' : 'logros más'} en Logros` } : {}), false);
   }
   let moreChance = 0;   // al cerrar, a veces aparece otra: "¡Y hay más!"
   function closeCard() {
@@ -4626,10 +4728,12 @@
     RT.active = id; RT.day = null; saveRT();
     const { r } = today();
     toast(`Rutina de hoy: «${r.name}»`);
-    rStack = []; closeR(); if (exOpen) closeEx();
-    setTab('practicar');
-    const c = $('todayCard'); c.classList.remove('glow'); void c.offsetWidth; c.classList.add('glow');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    closeAllR(() => {
+      if (exOpen) closeEx();
+      setTab('practicar');
+      const c = $('todayCard'); c.classList.remove('glow'); void c.offsetWidth; c.classList.add('glow');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
 
   // ---- el paso en curso suma solo práctica real de ese ejercicio ----
@@ -4753,7 +4857,7 @@
         (run >= 2 ? `<b>🔥 ${run} días seguidos</b><small>${inWk} de 7 esta semana</small>` : `<b>${inWk} ${inWk === 1 ? 'día' : 'días'} esta semana</b>`) + `</div></div>` +
       (G.length ? `<div class="card"><div class="ctitle"><h2>Hoy mejoró</h2></div>` +
         G.map(g => `<div class="rs-it">${g.ic}<span class="tx"><b>${g.b}</b><small>${g.s}</small></span>${g.rec ? '<span class="rs-tag">RÉCORD</span>' : ''}</div>`).join('') + '</div>' : '') +
-      (lg.length ? `<div class="card"><div class="ctitle" style="margin-bottom:10px"><h2>Logros de hoy</h2></div><div class="mt-grid">${lg.map(i => wallTile(W[i], i)).join('')}</div></div>` : '') +
+      (lg.length ? `<div class="card"><div class="ctitle" style="margin-bottom:10px"><h2>Logros de hoy</h2></div><div class="mt-grid">${lg.map(i => wallTile(W[i], i).replace('class="mt ', (X.unseen || []).includes(W[i].key) ? 'class="mt mt-new ' : 'class="mt ')).join('')}</div></div>` : '') +
       `<div class="card rs-pts"><div class="p1"><b>+${num(tp)}</b><span>puntos hoy</span>${best && tp > best ? '<span class="rs-tag">RÉCORD</span>' : ''}</div>` +
         (bonus ? `<div class="muted" style="font-size:12px;margin-top:2px">${bonus}</div>` : '') +
         `<div class="rs-bar"><i style="width:${Math.min(100, into / need * 100).toFixed(1)}%"></i></div>` +
@@ -4772,7 +4876,8 @@
     if (exOpen) navBack(); else if (running) stop();
   }
   $('sumScreen').onclick = e => {
-    const tl = e.target.closest('.mt[data-i]'); if (tl) { openCard(X.wall[Number(tl.dataset.i)], true); return; }
+    const tl = e.target.closest('.mt[data-i]');
+    if (tl) { const isNew = tl.classList.contains('mt-new'); tl.classList.remove('mt-new'); openCard(X.wall[Number(tl.dataset.i)], !isNew); return; }
     const b = e.target.closest('[data-s]'); if (!b) return;
     const a = b.dataset.s;
     // primero se cierra el resumen (y su paso del historial); después, lo elegido
@@ -4783,6 +4888,11 @@
   setInterval(() => {
     if (document.hidden || !running || !track || atk || ladder || xr) return;
     if (performance.now() - track.lastGood > 500) return;
+    if (focus && exOpen === 'notas' && focus.notes.some(o => o.m === track.midi)) {
+      const n = focus.nh[track.midi] = (focus.nh[track.midi] || 0) + 1;
+      if (n === FOCUS_S) toast(`✓ ${fullName(written(track.midi))}: ${FOCUS_S} s afinada`);
+      renderRunbar();
+    }
     rtCount('notas', 1, track.midi);
   }, 1000);
 
@@ -4790,7 +4900,8 @@
   const TABS = [['practicar', 'Practicar', 'M8 5v14l11-7z'], ['progreso', 'Progreso', 'M5 20V11M12 20V5M19 20v-6'],
     ['logros', 'Logros', 'M12 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12M8.5 14L7 22l5-3 5 3-1.5-8']];
   $('tabbar').innerHTML = TABS.map(([k, l, d]) => `<button data-t="${k}">${SVGI(d, 2)}${l}</button>`).join('');
-  $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) { setTab(b.dataset.t); window.scrollTo(0, 0); } };
+  // tocar una pestaña desde un detalle cierra el detalle (y saca sus pasos del historial)
+  $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) closeAllR(() => { setTab(b.dataset.t); window.scrollTo(0, 0); }); };
   function setTab(t) {
     if (!TABS.some(([k]) => k === t)) t = t === 'mapa' ? 'progreso' : 'practicar';   // el Mapa ahora está dentro de Progreso
     S.tab = t; saveS();
@@ -4800,20 +4911,30 @@
     if (t === 'progreso') { renderChart(); renderAfin(); renderRecs(); }
     if (t === 'logros') renderWall();
   }
-  $('hLvl').onclick = () => { if (exOpen) closeEx(); rStack = []; closeR(); setTab('progreso'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  $('hLvl').onclick = () => { if (exOpen) closeEx(); closeAllR(() => { setTab('progreso'); window.scrollTo({ top: 0, behavior: 'smooth' }); }); };
 
   // ---- navegación: atrás del teléfono cierra la pantalla de arriba ----
   let navDepth = 0;
   const pushNav = () => { navDepth++; window.history.pushState({ fiato: navDepth }, ''); };
   const navBack = () => { if (navDepth > 0) window.history.back(); else closeTop(); };
-  window.addEventListener('popstate', () => { navDepth = Math.max(0, navDepth - 1); closeTop(); });
+  let rJump = null;
+  function closeAllR(then) {
+    const n = rStack.length;
+    if (!n) { if (then) then(); return; }
+    rJump = { n, then };
+    window.history.go(-n);
+  }
+  window.addEventListener('popstate', () => {
+    if (rJump) { const j = rJump; rJump = null; navDepth = Math.max(0, navDepth - j.n); closeR(); if (j.then) j.then(); return; }
+    navDepth = Math.max(0, navDepth - 1); closeTop();
+  });
   function closeTop() {
-    if (sumOn()) { $('sumScreen').classList.remove('on'); const f = sumThen; sumThen = null; if (f) setTimeout(f, 0); return; }
+    if (sumOn()) { $('sumScreen').classList.remove('on'); if (X.unseen && X.unseen.length) { X.unseen = []; store(KEY_X, X); } const f = sumThen; sumThen = null; if (f) setTimeout(f, 0); return; }
     // ejercicio en curso (Ataques, Saltos, Messa…): se cierra y se vuelve a su pantalla, que sigue en el historial
     const ov = ['atkView', 'jumpView', 'exView'].find(id => $(id).classList.contains('on'));
     if (ov) { ({ atkView: stopAttack, jumpView: stopJumps, exView: stopEx })[ov](); if (exOpen) pushNav(); return; }
-    if ($('setScreen').classList.contains('on')) { setCat ? showSetCat(null) : closeSettings(); return; }
-    if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); return; }
+    if ($('setScreen').classList.contains('on')) { setCat && !setDirect ? showSetCat(null) : closeSettings(); return; }
+    if ($('sheet').classList.contains('on')) { $('sheet').classList.remove('on'); sheetKind = null; sheetNav = false; const f = sheetThen; sheetThen = null; if (f) setTimeout(f, 0); return; }
     if (rStack.length) { rStack.pop(); rStack.length ? renderR() : closeR(); return; }
     if (exOpen) closeEx();
   }
@@ -4835,7 +4956,10 @@
       ['bends', '〽', 'Bends', () => ({ one: 'Un bip al empezar', three: 'Centro, abajo, centro', none: 'Sin referencia' })[S.bdRef] + ' · ' + ({ short: 'bip corto al afinar', normal: 'bip al afinar', off: 'sin bip al afinar' })[S.bdTune] + ({ off: '', down: ' · bip abajo', both: ' · bip abajo y al volver' })[S.bdHit]]]],
     ['Datos', [['datos', '💾', 'Datos', () => 'Copia de seguridad · borrar un ejercicio o todo']]]
   ];
-  let setCat = null;
+  let setCat = null, setDirect = false;
+  const SETOF = { notas: 'notas', note: 'ataques', iv: 'ataques', jump: 'saltos', flex: 'saltos', messa: 'messa', bend: 'bends' };
+  // desde el ⚙ de un ejercicio: directo a sus ajustes; «‹» vuelve al ejercicio
+  function openSetCat(k) { pushNav(); setDirect = true; showSetCat(k); $('setScreen').classList.add('on'); }
   function renderSetMain() {
     $('setMain').innerHTML = SETCATS.map(([g, rows]) => `<span class="sublbl" style="margin:6px 2px 0">${g}</span><div class="card setlist">` +
       rows.map(([k, ic, t, sum]) => `<button class="setrow" data-cat="${k}"><span class="si">${ic}</span><span class="tx"><b>${t}</b><small>${sum()}</small></span><span class="chev">›</span></button>`).join('') + `</div>`).join('');
@@ -4851,11 +4975,13 @@
     $('setScreen').scrollTop = 0;
   }
   function openSettings() {
+    setDirect = false;
     if ($('sheet').classList.contains('on')) $('sheet').classList.remove('on');
     pushNav(); showSetCat(null);
     $('setScreen').classList.add('on');
   }
-  function closeSettings() { setCat = null; $('setScreen').classList.remove('on'); }
+  function closeSettings() { setCat = null; setDirect = false; $('setScreen').classList.remove('on'); }
+  $('exSet').onclick = () => { if (SETOF[exOpen]) openSetCat(SETOF[exOpen]); };
   $('openSettings').addEventListener('click', openSettings);
   $('setBack').onclick = navBack;
   $('setMain').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { pushNav(); showSetCat(b.dataset.cat); } });
@@ -4921,6 +5047,7 @@
     $('exTitle').textContent = d.name;
     $('exInfo').dataset.info = d.info; $('exInfo').hidden = !d.info;
     $('exAdd').hidden = ex === 'desafio';
+    $('exSet').hidden = !SETOF[ex];
     $('exAdd').textContent = `+ Agregar ${d.name} a una rutina`;
     $('exScreen').classList.add('on'); $('exScreen').scrollTop = 0;
     if (ex === 'desafio') renderChallenge();
@@ -4940,12 +5067,36 @@
     if (chalMode) { chalMode = false; renderChallenge(); }
     if (running) stop();
     putBackEx();
-    exOpen = null;
+    exOpen = null; focus = null;
     $('exScreen').classList.remove('on');
     renderPractice();
+    setTimeout(showUnseen, 450);
   }
   $('exBack').onclick = navBack;
+  // notas puntuales para practicar (desde Afinación o el detalle de una nota): se cuenta el tiempo afinada de cada una
+  let focus = null;   // { notes: [{ m: nota real, why }], nh: { m: segundos } }
+  const FOCUS_S = 10;
+  function practiceNotes(list) {
+    if (!list.length) return;
+    closeAllR(() => { exGo('notas'); focus = { notes: list, nh: {} }; renderRunbar(); });
+  }
+  function practiceTop() {
+    const { tips } = tmCalc(), sh = INSTR[S.instr].shift;
+    practiceNotes(tips.slice(0, 3).map(([w, c]) => ({ m: w - sh, why: c > 0 ? 'suele salir alta' : 'suele salir baja' })));
+  }
+  function practiceOne(k) {
+    tmCalc();
+    const t = tmData[written(k)], b = scores[k] && scores[k].best;
+    practiceNotes([{ m: k, why: t && t.ok && t.cls !== 't0' ? (t.c > 0 ? 'suele salir alta' : 'suele salir baja') : b ? 'récord ' + dec(b / 1000).replace(',0', '') + ' s' : 'nota nueva' }]);
+  }
   function runbarHTML(compact) {
+    const base = runbarCore(compact);
+    if (compact || !focus || exOpen !== 'notas') return base;
+    return base + `<div class="runbar"><div class="r1"><b>Para practicar</b><span>${FOCUS_S} s afinada cada una</span></div><div class="rnotes">` +
+      focus.notes.map(o => { const n = focus.nh[o.m] || 0, ok = n >= FOCUS_S;
+        return `<span class="rn${ok ? ' ok' : ''}"><b>${ok ? '✓ ' : ''}${fullName(written(o.m))}</b><small>${o.why}${n && !ok ? ' · ' + n + ' s' : ''}</small></span>`; }).join('') + '</div></div>';
+  }
+  function runbarCore(compact) {
     if (!exOpen || exOpen === 'desafio') return '';
     const { r, D } = today();
     const i = r.steps.findIndex((s, k) => !D.done[k] && s.ex === exOpen);
@@ -4982,7 +5133,7 @@
   // La rutina entra al ejercicio y lo arranca sola, ya planteado: no hay nada que elegir (eso queda para los ejercicios sueltos).
   // El micrófono sigue prendido entre pasos (en el iPhone no se puede volver a prender sin un toque).
   async function exGo(ex, art) {
-    nextBarHide();
+    nextBarHide(); focus = null;
     if (atk || $('atkView').classList.contains('on')) stopAttack();
     if (ladder || $('jumpView').classList.contains('on')) stopJumps();
     if (xr || $('exView').classList.contains('on')) stopEx();
@@ -5091,7 +5242,7 @@
       `<button class="tstep${D.done[k] ? ' done' : k === i ? ' cur' : ''}" data-a="step" data-i="${k}"><span class="bd">${D.done[k] ? '✓' : k + 1}</span>` +
       `<span class="tx"><b>${HEX[s.ex].name}</b><small>${D.done[k] ? 'hecho' : s.why || HCLS.find(c => c[0] === HEX[s.ex].cls)[1]}</small></span><small>${stepLbl(s.ex, D.goal[k], D.k[k])}</small></button>`).join('') + `</div>` : '';
     $('todayCard').innerHTML =
-      `<div class="ctitle"><h2>Práctica de hoy<button class="ibtn" data-info="hoy" aria-label="Más información">i</button></h2></div>` +
+      `<div class="ctitle"><h2>Práctica de hoy<button class="ibtn" data-info="hoy" aria-label="Más información">i</button></h2><button class="lbtn" data-a="rutsheet">Cambiar rutina ›</button></div>` +
       `<div class="tname"><b>${esc(r.name)}</b><span>${any ? nd + ' de ' + r.steps.length + ' pasos' : '≈ ' + estMin(r.steps) + ' min'}</span></div>` + stepSeg(r.steps, D) +
       `<button class="tsteps-t" data-a="steps" aria-expanded="${!!S.showSteps}">${S.showSteps ? 'Ocultar los pasos' : `Ver los ${r.steps.length} pasos`}${i >= 0 && any ? ` · paso ${i + 1}` : ''}<span>${S.showSteps ? '▴' : '▾'}</span></button>` + steps +
       (i < 0 ? (RT.bonusDay === dayStr() && RT.bonusPts ? `<button class="gbtn alt" data-a="resumen">✓ Práctica de hoy completa ›</button>` : `<button class="gbtn alt" data-a="steps">✓ Práctica de hoy completa</button>`) +
@@ -5099,20 +5250,26 @@
         : `<button class="gbtn" data-a="step" data-i="${i}">${any ? 'Seguir' : 'Empezar'}: ${HEX[r.steps[i].ex].name}</button>`);
   }
 
-  // ---- Rutinas (tarjeta plegable) ----
-  function routineRow(r, isSug) {
-    const on = RT.active === r.id;
-    const note = isSug ? `Se arma cada día · ≈ ${estMin(r.steps)} min` : `${r.steps.length} ${r.steps.length === 1 ? 'paso' : 'pasos'} · ≈ ${estMin(r.steps)} min`;
-    return `<div class="rrow${on ? ' on' : ''}"><div class="tx"><b>${esc(r.name)}${isSug ? '<span class="rtag">HOY</span>' : ''}</b>${stepSeg(r.steps, null, true)}<small>${note}</small></div>` +
-      (on ? `<button class="ruse on" disabled>${!today().D.done.includes(false) ? '✓ Completa' : '✓ En uso'}</button>` : `<button class="ruse" data-a="use" data-id="${r.id}">Usar hoy</button>`) + `</div>`;
+  // ---- Cambiar rutina: hoja que sube desde abajo ----
+  let sheetKind = null, sheetNav = false, sheetThen = null;
+  function rutSheetHTML() {
+    const row = (r, isSug) => { const on = RT.active === r.id;
+      return `<button class="rsrow${on ? ' on' : ''}" data-a="rpick" data-id="${r.id}" aria-pressed="${on}"><span class="tx"><b>${esc(r.name)}${isSug ? '<span class="rtag">HOY</span>' : ''}</b>${stepSeg(r.steps, null, true)}` +
+        `<small>${isSug ? 'Se arma cada día' : r.steps.length + (r.steps.length === 1 ? ' paso' : ' pasos')} · ≈ ${estMin(r.steps)} min</small></span><span class="radio"></span></button>`; };
+    return `<div class="shh"><h3>Rutina de hoy</h3><button class="lbtn" data-a="shclose">Listo</button></div>` + row(routineOf('sug'), true) + RT.list.map(r => row(r)).join('') +
+      `<div class="rbtns" style="margin-top:4px"><button class="obtn dash" data-a="rnew">+ Nueva rutina</button><button class="obtn" data-a="redit">Editar rutinas</button></div>`;
   }
-  function renderRut() {
-    const cur = routineOf(RT.active) || routineOf('sug');
-    $('rutCard').innerHTML =
-      `<button class="rhead" data-a="rut" aria-expanded="${!!S.rutOpen}"><h2>Rutinas</h2><span>en uso: ${esc(cur.name)}</span><span class="chev">${S.rutOpen ? '▴' : '▾'}</span></button>` +
-      (S.rutOpen ? `<div class="rlist">${routineRow(routineOf('sug'), true)}${RT.list.map(r => routineRow(r)).join('')}</div>` +
-        `<div class="rbtns" style="margin-bottom:6px"><button class="obtn dash" data-a="new">+ Nueva rutina</button><button class="obtn" data-a="rutinas">Ver detalle</button></div>` : '');
+  function openRutSheet() {
+    sheetKind = 'rut'; $('sheetIn').innerHTML = rutSheetHTML();
+    if (!$('sheet').classList.contains('on')) { $('sheet').classList.add('on'); pushNav(); sheetNav = true; }
   }
+  // cierra la hoja (y su paso del historial) y después hace lo elegido
+  function sheetClose(then) {
+    if (!$('sheet').classList.contains('on')) { if (then) then(); return; }
+    sheetThen = then || null;
+    if (sheetNav) navBack(); else closeTop();
+  }
+  function renderRut() { if (sheetKind === 'rut' && $('sheet').classList.contains('on')) $('sheetIn').innerHTML = rutSheetHTML(); }
 
   // ---- Ejercicios ----
   function renderExCard() {
@@ -5129,13 +5286,50 @@
   function renderPractice() { renderToday(); renderRut(); renderExCard(); }
 
   // ---- Rutinas: detalle, editor y elección de ejercicio (pantalla aparte) ----
-  let rStack = [], ED = null, recId = null;
-  function openR(view) { pushNav(); rStack.push(view); renderR(); $('rScreen').classList.add('on'); $('rScreen').scrollTop = 0; }
-  function closeR() { rStack = []; $('rScreen').classList.remove('on'); $('rIn').innerHTML = ''; }
+  let rStack = [], ED = null, recId = null, noteK = null;
+  // ---- detalle de una nota: medalla, récord por semana, su afinación y «Practicar» ----
+  const MED_ART = { bronce: 'el bronce', plata: 'la plata', oro: 'el oro', diamante: 'el diamante' };
+  function noteHTML(k) {
+    const w = written(k), best = scores[k] ? scores[k].best || 0 : 0, m = medalFor(best), nx = MEDALS.find(x => x.ms > best);
+    const s1 = ms => dec(ms / 1000).replace(',0', '') + ' s';
+    const rd = Object.keys(history).filter(d => history[d][k] >= best - 50).sort().pop();
+    // escalera de medallas (hasta 60 s)
+    const lad = `<div class="ntrack"><i style="width:${Math.min(100, best / 600).toFixed(1)}%"></i>` +
+      MEDALS.map(x => `<span class="${best >= x.ms ? 'got' : ''}" style="left:${x.ms / 600}%">${x.icon}<small>${x.ms / 1000} s</small></span>`).join('') + `</div>`;
+    // récord de cada semana (lunes a domingo), las últimas 8
+    const t = dayStr(), mon = addDays(t, -((new Date().getDay() + 6) % 7)), wk = [];
+    for (let i = 7; i >= 0; i--) { const s0 = addDays(mon, -7 * i); let mx = 0; for (let j = 0; j < 7; j++) { const h = history[addDays(s0, j)]; if (h && h[k] > mx) mx = h[k]; } wk.push([s0, mx]); }
+    let chart = '';
+    if (wk.some(x => x[1])) {
+      const W = 320, H = 120, B = 18, T = 16, top = Math.max(...wk.map(x => x[1]), nx ? nx.ms : 0, 10000) * 1.08, bw = 22, gap = (W - 8 * bw) / 8;
+      const y = v => T + (1 - v / top) * (H - B - T);
+      chart = `<svg class="tmchart ntchart" viewBox="0 0 ${W} ${H}" aria-hidden="true">` +
+        (nx ? `<line class="goal" x1="0" x2="${W}" y1="${y(nx.ms).toFixed(1)}" y2="${y(nx.ms).toFixed(1)}"/><text x="2" y="${(y(nx.ms) - 4).toFixed(1)}">${nx.icon} ${nx.ms / 1000} s</text>` : '') +
+        wk.map(([, v], i) => { const x = gap / 2 + i * (bw + gap); return v ? `<rect class="${i === 7 ? 'cur' : ''}" x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw}" height="${(H - B - y(v)).toFixed(1)}" rx="4"/>` +
+          `<text x="${(x + bw / 2).toFixed(1)}" y="${(y(v) - 4).toFixed(1)}" text-anchor="middle">${Math.floor(v / 1000)}</text>` : ''; }).join('') +
+        `<line class="ax" x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/><text x="${gap / 2}" y="${H - 3}">${fmtDate(wk[0][0])}</text><text x="${W - gap / 2}" y="${H - 3}" text-anchor="end">esta semana</text></svg>`;
+    }
+    tmCalc();
+    const tm = tmData[w], cc = tm && tm.ok ? (tm.cls === 't0' ? 't0' : tm.c > 0 ? 'hi' : 'lo') : null;
+    return `<div id="ntIn" style="display:flex;flex-direction:column;gap:12px">` +
+      `<div class="card"><div class="nthero"><span class="ntmed">${m ? m.icon : '🎺'}</span><span class="tx"><b>${best ? 'Récord: ' + s1(best) : 'Sin récord todavía'}</b>` +
+        `<small>${rd ? fmtDate(rd) + ' · ' : ''}${nx ? (best ? 'faltan ' + Math.ceil((nx.ms - best) / 1000) + ' s para ' + MED_ART[nx.name] : 'la primera medalla es a los ' + nx.ms / 1000 + ' s') : 'la medalla más alta'}</small></span></div>` + lad + `</div>` +
+      (chart ? `<div class="card"><div class="ctitle"><h2>Récord por semana</h2></div>${chart}</div>` : '') +
+      `<div class="card"><div class="ctitle"><h2>Afinación</h2></div>` + (cc
+        ? `<div class="tmhero" style="margin-top:6px"><b class="tmc-${cc}" style="font-size:26px">${sgnC(tm.c)} cents</b><span>${cc === 't0' ? 'afinada' : cc === 'hi' ? 'suele salir alta' : 'suele salir baja'}</span></div>` +
+          (cc !== 't0' ? `<button class="lbtn" data-a="tmnote" data-i="${w}">Cómo corregirla ›</button>` : '')
+        : '<div class="muted" style="margin-top:6px">Todavía hay pocos datos de esta nota.</div>') + `</div>` +
+      `<button class="gbtn" data-a="pnota" data-i="${k}">Practicar ${fullName(w)}</button></div>`;
+  }
+  function openR(view) { pushNav(); rStack.push(view); renderR(); $('rScreen').classList.add('on'); $('rScreen').scrollTop = 0; rTabs(); }
+  function closeR() { rStack = []; $('rScreen').classList.remove('on'); $('rIn').innerHTML = ''; rTabs(); }
+  // la barra de pestañas queda a la vista en las pantallas de detalle; en el editor de rutinas no (para no perder lo editado)
+  function rTabs() { document.body.classList.toggle('rtabs', $('rScreen').classList.contains('on') && !['editar', 'elegir'].includes(rStack[rStack.length - 1])); }
   const top2 = (t, extra = '') => `<div class="stop"><button class="sback" data-a="back" aria-label="Volver">‹</button><h1 style="flex:1">${t}</h1>${extra}</div>`;
   function missingCls(steps) { return HCLS.find(([k]) => !steps.some(s => HEX[s.ex].cls === k)); }
   function renderR() {
     const v = rStack[rStack.length - 1];
+    rTabs();
     if (v === 'rutinas') {
       const sg = routineOf('sug');
       $('rIn').innerHTML = top2('Rutinas') +
@@ -5172,9 +5366,10 @@
       $('rIn').innerHTML = top2('Elegir ejercicio') + HCLS.map(([k, l]) => `<span class="sublbl" style="margin:6px 2px 0">${l}</span>` +
         EXIDS.filter(e => HEX[e].cls === k).map(e => `<button class="sopt" data-a="chose" data-ex="${e}">${ibox(e, 'sm')}${HEX[e].name}${ED.steps.some(s => s.ex === e) ? '<small>Ya está</small>' : ''}</button>`).join('')).join('');
     } else if (v === 'mapa') {
-      $('rIn').innerHTML = top2('Mapa de afinación', '<button class="ibtn" data-info="mapa" aria-label="Más información">i</button>') +
-        '<div class="card" style="margin:0"><div id="tmapCard"></div></div>';
+      $('rIn').innerHTML = top2('Afinación', '<button class="ibtn" data-info="mapa" aria-label="Más información">i</button>') + '<div id="tmapCard"></div>';
       renderTuneMap();
+    } else if (v === 'nota') {
+      $('rIn').innerHTML = top2(fullName(written(noteK)) + ' <small class="muted" style="font-size:15px;font-weight:600">notas largas</small>') + noteHTML(noteK);
     } else if (v === 'rec') {
       const R = recData().find(x => x.id === recId);
       $('rIn').innerHTML = top2(R.name) +
@@ -5196,14 +5391,14 @@
   // ---- "+ Agregar X a una rutina" ----
   let sheetEx = null;
   function openSheet(ex) {
-    sheetEx = ex;
+    sheetEx = ex; sheetKind = 'add'; sheetNav = false;
     $('sheetIn').innerHTML = `<h3>Agregar ${HEX[ex].name}</h3><span class="muted">¿A qué rutina? Se suma al final y se puede mover.</span>` +
       RT.list.map(r => `<button class="sopt" data-a="addto" data-id="${r.id}">${esc(r.name)}<small>${r.steps.length >= MAX_STEPS ? 'llena' : r.steps.length + ' pasos'}</small></button>`).join('') +
       `<button class="sopt" data-a="addto" data-id="sug">Sugerida de hoy<small>se guarda una copia</small></button>` +
       `<button class="sopt" data-a="addnew" style="color:var(--gold);font-weight:700">+ Rutina nueva con ${HEX[ex].name}</button>`;
     $('sheet').classList.add('on');
   }
-  $('sheet').onclick = e => { if (e.target === $('sheet')) { $('sheet').classList.remove('on'); return; } hAct(e); };
+  $('sheet').onclick = e => { if (e.target === $('sheet')) { sheetClose(); return; } hAct(e); };
   function flashStep(i, msg) {
     ED.flash = i; ED.msg = msg;
     if (running && !atk && !ladder && !xr) stop();
@@ -5223,10 +5418,14 @@
       case 'more': xtStart(); break;
       case 'xtskip': { const X = xtOn(); xtGo(xtPick(X && X.ex)); break; }
       case 'markdone': { const { D } = today(); D.done[i] = true; (D.hand || (D.hand = []))[i] = true; saveRT(); renderRunbar(); renderToday(); renderRut(); if (!routineBonus()) toast('✓ Paso marcado como hecho'); break; }
-      case 'rut': S.rutOpen = !S.rutOpen; saveS(); renderRut(); break;
       case 'use': useRoutine(id); break;
       case 'ex': openEx(ex); break;
       case 'rutinas': openR('rutinas'); break;
+      case 'rutsheet': openRutSheet(); break;
+      case 'shclose': sheetClose(); break;
+      case 'rpick': sheetClose(id === RT.active ? null : () => useRoutine(id)); break;
+      case 'rnew': sheetClose(() => { ED = { id: null, name: 'Rutina nueva', steps: [{ ex: 'notas' }] }; openR('editar'); }); break;
+      case 'redit': sheetClose(() => openR('rutinas')); break;
       case 'new': ED = { id: null, name: 'Rutina nueva', steps: [{ ex: 'notas' }] }; openR('editar'); break;
       case 'edit': { const r = RT.list.find(x => x.id === id); ED = { id, name: r.name, steps: r.steps.map(s => ({ ...s })) }; openR('editar'); break; }
       case 'copysug': ED = { id: null, name: 'Rutina nueva', steps: sugToday().map(s => ({ ex: s.ex })) }; openR('editar'); break;
@@ -5262,11 +5461,14 @@
       case 'recall': recId = id; openR('rec'); break;
       case 'lcat': S.logCat = id; saveS(); renderWall(); break;
       case 'mapa': openR('mapa'); break;
+      case 'nota': noteK = i; openR('nota'); break;
+      case 'pfocus': practiceTop(); break;
+      case 'pnota': practiceOne(i); break;
       case 'resumen': openSum(); break;
       case 'tmnote': tmCalc(); tmNoteInfo(i); break;
     }
   }
-  ['todayCard', 'rutCard', 'exCard', 'rIn', 'afinCard', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
+  ['todayCard', 'exCard', 'rIn', 'afinCard', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
   INFO.hoy = () => ['Práctica de hoy', `<p>Cada día se arma una rutina <b>Sugerida</b>: calentar con notas largas y después lo que hace más tiempo que no se practica (primero lo que todavía no se probó).</p>` +
     `<p>Cada paso cuenta solo práctica real: en notas largas, el tiempo con la nota afinada (cualquier nota suma; las sugeridas son una guía); en los demás, lo que se completa: notas logradas, series o messas.</p>` +
     `<p>Las metas se adaptan a la propia práctica: salen de lo que se hizo en los últimos 7 días practicados (un día suelto muy largo no cuenta de más) y nunca pasan del 70 %, para que cumplir la rutina sea realizable aun con poco tiempo. Sin práctica previa arrancan con muy poco. Suben de a poquito cada día que se cumplen, y lo que ya se viene cumpliendo no baja. Cada 2 semanas de cumplirla sin quedar a medias, la meta sube un poquito. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
@@ -5298,7 +5500,7 @@
     const sumOf = (t, pre, k) => Object.entries(t).reduce((s, [c, v]) => s + (c.startsWith(pre) && v && v[k] ? v[k] : 0), 0);
     const bestDate = k => { const b = scores[k].best; const ds = Object.keys(history).filter(d => history[d][k] >= b - 50).sort(); return ds.length ? dLbl(ds[ds.length - 1]) : ''; };
     const notas = Object.keys(scores).map(Number).filter(k => scores[k].best >= MIN_RECORD).sort((a, b) => scores[b].best - scores[a].best)
-      .map(k => ({ lb: fullName(written(k)), d: bestDate(k), v: dec(scores[k].best / 1000) + ' s' }));
+      .map(k => ({ k, lb: fullName(written(k)), d: bestDate(k), v: dec(scores[k].best / 1000) + ' s' }));
     const exRows = (ex, lbl) => exDays(ex).map(d => [d, exDayCount(d, ex)]).filter(([, n]) => n > 0)
       .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 30).map(([d, n]) => ({ lb: dLbl(d), d: '', v: lbl(n) }));
     const ivFirst = {};
@@ -5321,7 +5523,9 @@
         rows: exRows('bend', n => n + (n === 1 ? ' serie' : ' series')) }
     ];
   }
-  const recRow = (p, i) => `<div class="recp"><span class="ps${i < 3 ? ' p' + (i + 1) : ''}">${i + 1}°</span><span class="lb">${p.lb}</span><small>${p.d}</small><span class="vv">${p.v}</span></div>`;
+  const recRow = (p, i) => p.k != null
+    ? `<button class="recp" data-a="nota" data-i="${p.k}"><span class="ps${i < 3 ? ' p' + (i + 1) : ''}">${i + 1}°</span><span class="lb">${p.lb}</span><small>${p.d}</small><span class="vv">${p.v}</span><span class="chev">›</span></button>`
+    : `<div class="recp"><span class="ps${i < 3 ? ' p' + (i + 1) : ''}">${i + 1}°</span><span class="lb">${p.lb}</span><small>${p.d}</small><span class="vv">${p.v}</span></div>`;
   function renderRecs() {
     const el = $('recCard'); if (!el) return;
     el.innerHTML = `<div class="ctitle" style="margin-bottom:6px"><h2>Récords</h2><span>el mejor de cada uno</span></div>` + recData().map(R => {
