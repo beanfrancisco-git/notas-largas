@@ -292,6 +292,12 @@
   .tmap .lo1 span, .tmap .lo2 span { color:#5b8def; } .tmap .lo2 { border-color:#5b8def; }
   .tmap .nd { opacity:.45; }
   .tmfix { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .afstrip { display:flex; gap:2px; height:12px; margin:8px 0 4px; }
+  .afstrip i { flex:1; border-radius:3px; background:var(--track); }
+  .afstrip .t0 { background:var(--ok); }
+  .afstrip .hi1 { background:color-mix(in srgb, var(--bad) 55%, var(--track)); } .afstrip .hi2 { background:var(--bad); }
+  .afstrip .lo1 { background:color-mix(in srgb, #5b8def 55%, var(--track)); } .afstrip .lo2 { background:#5b8def; }
+  .afrng { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
   .tmfix button { padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
   .rpl { display:block; margin:10px auto 0; font-size:14px; }
   .xskip { display:block; margin:44px auto 0; padding:10px 22px; font-size:15px; }
@@ -470,7 +476,7 @@
   .ctitle { display:flex; align-items:baseline; gap:8px; }
   .ctitle h2 { font-size:17px; flex:1; justify-content:flex-start; }
   .ctitle span { font-size:13px; color:var(--muted); }
-  .tabbar { position:fixed; left:0; right:0; bottom:0; z-index:14; display:grid; grid-template-columns:repeat(4, 1fr);
+  .tabbar { position:fixed; left:0; right:0; bottom:0; z-index:14; display:grid; grid-template-columns:repeat(3, 1fr);
     padding:6px 10px calc(env(safe-area-inset-bottom) + 8px); background:var(--card); border-top:1px solid var(--line); }
   .tabbar { padding-left:max(10px, calc(50% - 260px)); padding-right:max(10px, calc(50% - 260px)); }
   .tabbar button { display:flex; flex-direction:column; align-items:center; gap:3px; min-height:52px; padding:6px 0; border:0; background:none;
@@ -567,6 +573,35 @@
   .rd-ic { font-size:44px; line-height:1; }
   .rd-pts { font-size:46px; font-weight:800; color:var(--gold); margin:10px 0 0; line-height:1.1; }
   .rutdone .gbtn { margin-top:18px; width:100%; }
+  /* resumen al terminar la rutina */
+  #sumScreen { z-index:22; }
+  #sumIn .card { margin:0; }
+  .rs-hero { text-align:center; padding:8px 0 2px; }
+  .rs-hero h1 { margin:6px 0 4px; font-size:24px; }
+  .rs-days { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .rs-days span { display:flex; flex-direction:column; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--muted); }
+  .rs-days i { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--track); font-style:normal; font-size:14px; font-weight:800; color:#13233f; }
+  .rs-days .on i { background:var(--gold); }
+  .rs-days .hoy { color:var(--gold); }
+  .rs-days .hoy i { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--gold); }
+  .rs-days .fut i { opacity:.45; }
+  .rs-run { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:14px; font-size:15px; }
+  .rs-run small { font-size:12px; color:var(--muted); }
+  .rs-it { display:flex; align-items:center; gap:10px; min-height:52px; padding:4px 0; border-top:1px solid var(--line); }
+  .ctitle + .rs-it { border-top:0; }
+  .rs-it .tx { display:flex; flex-direction:column; flex:1; min-width:0; }
+  .rs-it .tx b { font-size:14px; }
+  .rs-it .tx small { font-size:12px; color:var(--muted); }
+  .rs-em { width:30px; height:30px; flex:none; display:grid; place-items:center; font-size:22px; }
+  .rs-tag { font-size:10px; letter-spacing:1px; font-weight:800; color:var(--gold); }
+  .rs-pts .p1 { display:flex; align-items:baseline; gap:8px; }
+  .rs-pts .p1 b { font-size:32px; font-weight:800; color:var(--gold); line-height:1.1; }
+  .rs-pts .p1 .rs-tag { margin-left:auto; }
+  .rs-bar { height:8px; border-radius:4px; background:var(--track); overflow:hidden; margin:12px 0 6px; }
+  .rs-bar i { display:block; height:100%; background:var(--gold); }
+  .rs-lv { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); }
+  .rs-btns { display:flex; flex-direction:column; gap:8px; margin-top:2px; }
+  .rs-btns .lbtn { font-size:15px; min-height:44px; }
   .lvlpick { display:flex; flex-direction:column; gap:8px; max-width:340px; }
   .lvlpick .sopt { width:100%; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; padding:10px 14px; }
   .lvlpick .sopt b { font-size:16px; }
@@ -725,19 +760,13 @@
       <div class="sum" id="sum-nivel" hidden></div>
       <div class="cbody" id="level"></div>
     </div>
+    <div class="card" id="afinCard"></div>
     <div class="card">
       <h2>Puntos</h2>
       <div class="sum" id="sum-progreso" hidden></div>
       <div class="cbody"><div id="chart"></div></div>
     </div>
     <div class="card" id="recCard"></div>
-  </section>
-
-  <section class="tab" id="tab-mapa">
-    <div class="card">
-      <h2>Mapa de afinación<button class="ibtn" data-info="mapa" aria-label="Más información">i</button></h2>
-      <div class="cbody" id="tmapCard"></div>
-    </div>
   </section>
 
   <section class="tab" id="tab-logros">
@@ -927,15 +956,7 @@
   </div>
 </div>
 
-<dialog id="rutDlg">
-  <div class="dlg rutdone">
-    <div class="rd-ic">🎉</div>
-    <h3>¡Rutina terminada!</h3>
-    <div id="rutDlgB"></div>
-    <button class="gbtn" id="rutDlgMore">Seguir practicando ›</button>
-    <button class="lbtn" id="rutDlgX" style="margin-top:6px">Terminar por hoy</button>
-  </div>
-</dialog>
+<div id="sumScreen" class="screen" role="dialog" aria-label="Resumen de la práctica"><div class="sin" id="sumIn"></div></div>
 
 <dialog id="lvlDlg">
   <div class="dlg rutdone lvlpick">
@@ -1251,7 +1272,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-14d';
+  const APP_VERSION = '2026-12-14e';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -2359,7 +2380,7 @@
     if (!n) { el.textContent = ''; return; }
     const tick = () => {
       if (!ok()) { cancelAuto(); return; }
-      if ($('logro').classList.contains('on') || $('rutDlg').open) { el.textContent = '⏸ En pausa'; autoT = setTimeout(tick, 400); return; }
+      if ($('logro').classList.contains('on') || $('sumScreen').classList.contains('on')) { el.textContent = '⏸ En pausa'; autoT = setTimeout(tick, 400); return; }
       if (n <= 0) { cancelAuto(); fn(); return; }
       el.textContent = `${lbl} en ${n}…`;
       n--;
@@ -3330,22 +3351,27 @@
     }
     openInfo(fullName(w), h);
   }
-  function renderTuneMap() {
-    const el = $('tmapCard'); if (!el) return;
+  // tendencia de cada nota escrita en los últimos 30 días (queda en tmData) y las que más se corren
+  function tmCalc() {
     const cut = addDays(dayStr(), -TM_DAYS), a = {}, sh = INSTR[S.instr].shift;
     for (const [d, day] of Object.entries(TM)) if (d >= cut)
       for (const [m, [n, s]] of Object.entries(day)) { const e = a[m] || (a[m] = [0, 0]); e[0] += n; e[1] += s; }
-    const cells = [], tips = [], vals = [];
+    const tips = [], vals = [];
     let samples = 0;
     tmData = {};
     for (let w = 54; w <= 84; w++) {
       const e = a[w - sh], n = e ? e[0] : 0, c = n ? e[1] / n : 0, ok = n >= TM_MIN;
-      samples += n; tmData[w] = { n, c };
-      const cls = !ok ? 'nd' : Math.abs(c) <= 5 ? 't0' : c > 0 ? (c > 15 ? 'hi2' : 'hi1') : (c < -15 ? 'lo2' : 'lo1');
-      cells.push(`<button class="${cls}" data-w="${w}"><b>${fullName(w)}</b><span>${ok ? sgnC(c) : '—'}</span></button>`);
+      samples += n;
+      tmData[w] = { n, c, ok, cls: !ok ? 'nd' : Math.abs(c) <= 5 ? 't0' : c > 0 ? (c > 15 ? 'hi2' : 'hi1') : (c < -15 ? 'lo2' : 'lo1') };
       if (ok) { vals.push(c); if (Math.abs(c) >= 8) tips.push([w, c]); }
     }
     tips.sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
+    return { tips, vals, samples };
+  }
+  function renderTuneMap() {
+    const el = $('tmapCard'); if (!el) return;
+    const { tips, vals, samples } = tmCalc(), cells = [];
+    for (let w = 54; w <= 84; w++) { const t = tmData[w]; cells.push(`<button class="${t.cls}" data-w="${w}"><b>${fullName(w)}</b><span>${t.ok ? sgnC(t.c) : '—'}</span></button>`); }
     const med = vals.length ? median(vals) : 0;
     let h = '';
     if (!vals.length) h += `<div class="muted" style="margin:0 0 6px">Todavía no hay datos: el mapa se arma solo con notas largas o cualquier ejercicio.</div>`;
@@ -3358,7 +3384,23 @@
     el.innerHTML = h;
     el.onclick = e => { const b = e.target.closest('button[data-w]'); if (b) tmNoteInfo(Number(b.dataset.w)); };
   }
-  setInterval(() => { if (S.tab === 'mapa' && !document.hidden) renderTuneMap(); }, 10000);
+  setInterval(() => { if (!document.hidden && rStack[rStack.length - 1] === 'mapa') renderTuneMap(); }, 10000);
+  // Progreso › Afinación: cuántas notas salen afinadas, la franja de colores de grave a agudo y las que más se corren
+  const MAPI = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
+  function renderAfin() {
+    const el = $('afinCard'); if (!el) return;
+    const { tips } = tmCalc();
+    const ws = Object.keys(tmData).map(Number).filter(w => tmData[w].ok), ok = ws.filter(w => tmData[w].cls === 't0').length;
+    const head = `<button class="rech" data-a="mapa"><span class="ib sm" style="--c:#2bb3c0">${SVGI(MAPI)}</span><span class="tx"><b>Afinación</b><small>Mapa de las notas · ${TM_DAYS} días</small></span>` +
+      `<span class="bv">${ws.length ? `<b>${ok} de ${ws.length}</b><small>notas afinadas</small>` : '<small>sin datos</small>'}</span><span class="chev">›</span></button>`;
+    if (!ws.length) { el.innerHTML = head + '<div class="muted" style="margin-top:2px">Se arma solo al tocar.</div>'; return; }
+    const lo = Math.min(...ws), hi = Math.max(...ws);
+    let strip = '';
+    for (let w = lo; w <= hi; w++) strip += `<i class="${tmData[w].cls}"></i>`;
+    el.innerHTML = head + `<div class="afstrip" aria-hidden="true">${strip}</div><div class="afrng"><span>${fullName(lo)}</span><span>${fullName(hi)}</span></div>` +
+      (tips.length ? `<div class="tmfix" style="margin-top:10px"><span class="muted" style="align-self:center">Para revisar</span>` +
+        tips.slice(0, 3).map(([w, c]) => `<button data-a="tmnote" data-i="${w}">${fullName(w)} <b style="color:${c > 0 ? 'var(--bad)' : '#5b8def'}">${sgnC(c)}</b></button>`).join('') + '</div>' : '');
+  }
 
   // ---------- Progreso (resumen general) ----------
   let showAllNotes = false, showWeek = false;
@@ -4338,7 +4380,7 @@
   // ex: el ejercicio que acabás de terminar → sus tarjetas tienen más chance de salir
   // inPopup: en el descanso entre series, dentro del ejercicio (todavía menos probable)
   function maybeInsight(prob, ex, inPopup) {
-    if (document.hidden || (!inPopup && (atk || ladder || xr)) || track || chalMode || $('logro').classList.contains('on')) return false;
+    if (document.hidden || (!inPopup && (atk || ladder || xr)) || track || chalMode || $('logro').classList.contains('on') || $('sumScreen').classList.contains('on')) return false;
     if (X.last && Date.now() - X.last < (inPopup ? 600000 : ex ? 120000 : 180000)) return false;   // no dos pegadas: 3 min (10 min dentro de un ejercicio)
     if (Math.random() > prob) return false;
     let cs = insightCandidates();
@@ -4359,6 +4401,7 @@
     if (['madru', 'buho', 'sem', 'finde', 'hab', 'vuelta'].includes(k)) return 'con';
     return 'hit';
   }
+  const wallTile = (c, i) => `<button class="mt lg-${c.theme} mt-${c.rar}" data-i="${i}"><span class="mt-ic">${c.icon}</span><span class="mt-t">${esc(c.title || c.head)}</span><span class="mt-d">${fmtDate(c.date)}</span></button>`;
   function renderWall() {
     const el = $('mural');
     if (!el) return;
@@ -4367,7 +4410,7 @@
       ['agi', 'Agilidad', '#3fb489', 'M3 18C6 8 15 7 19 15M15 15h4v-4'],
       ['con', 'Constancia', '#5b8def', 'M8 2v4M16 2v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'],
       ['hit', 'Hitos', '#d65c8e', 'M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9z']];
-    const tile = i => { const c = W[i]; return `<button class="mt lg-${c.theme} mt-${c.rar}" data-i="${i}"><span class="mt-ic">${c.icon}</span><span class="mt-t">${esc(c.title || c.head)}</span><span class="mt-d">${fmtDate(c.date)}</span></button>`; };
+    const tile = i => wallTile(W[i], i);
     const groups = CAT.map(g => [g, W.map((c, i) => i).filter(i => wallCat(W[i].key) === g[0])]).filter(([g, ix]) => ix.length && (cat === 'all' || cat === g[0]));
     el.innerHTML = W.length
       ? `<div class="mchips">` + [['all', 'Todos'], ...CAT.map(g => [g[0], g[1]])].map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-a="lcat" data-id="${k}">${l}</button>`).join('') + `</div>` +
@@ -4379,7 +4422,6 @@
   }
   window.__insights = { insightCandidates, showInsight, maybeInsight, openCard, X };
   renderWall();
-  setTimeout(() => maybeInsight(0.2), 2500);
 
   applyDecay();
   renderLevel();
@@ -4643,23 +4685,100 @@
     if (!pts) return false;
     addPoints(pts, false, 'rutina');
     playFanfare(70);
-    $('rutDlgB').innerHTML = `<div class="muted">«${esc(r.name)}» · ${r.steps.length} ${r.steps.length === 1 ? 'paso' : 'pasos'}</div><div class="rd-pts">+${pts}</div><div>puntos de bonus</div>` +
-      (D.hand && D.hand.some(Boolean) ? '<div class="muted" style="font-size:12px;margin-top:8px">Los pasos marcados a mano no suman al bonus.</div>' : '');
-    const dl = $('rutDlg'); if (!dl.open) dl.showModal ? dl.showModal() : dl.setAttribute('open', '');
+    openSum();
     renderToday();
     return true;
   }
+
+  // ---- Resumen de la práctica: al terminar la rutina (y desde «✓ Práctica de hoy completa ›») ----
+  // La semana, lo que mejoró hoy, los logros del día y los puntos, con las salidas: seguir, terminar o ver el progreso.
+  function sumGains() {
+    const t = dayStr(), out = [], NAME = k => fullName(written(Number(k))), T = X.d[t] || {};
+    const s1 = ms => dec(ms / 1000).replace(',0', '') + ' s';
+    const em = e => `<span class="rs-em">${e}</span>`;
+    const sumK = (o, pre, f) => Object.entries(o || {}).reduce((a, [c, v]) => a + (c.startsWith(pre) && v ? v[f] || 0 : 0), 0);
+    const before = f => Object.keys(X.d).filter(d => d < t).reduce((m, d) => Math.max(m, f(X.d[d]) || 0), 0);
+    // notas largas (5 s o más): récord de la nota, medalla nueva o nota nueva
+    const nl = [];
+    for (const [k, v] of Object.entries(history[t] || {})) {
+      let prev = 0;
+      for (const d in history) if (d < t && (history[d][k] || 0) > prev) prev = history[d][k];
+      if (scores[k] && scores[k].best > v + 50) prev = Math.max(prev, scores[k].best);   // el récord es de otro día
+      const m = medalFor(v), mp = medalFor(prev), nx = MEDALS.find(x => x.ms > v);
+      if (!prev) nl.push({ o: 1, g: v, ic: em(m ? m.icon : '🌱'), b: `Nota nueva: ${NAME(k)}`, s: s1(v) + (m ? ` · medalla de ${m.name}` : '') });
+      else if (v >= prev + 500) nl.push({ o: m !== mp ? 3 : 2, g: v - prev, rec: true, ic: m !== mp ? em(m.icon) : ibox('notas', 'sm'), b: `${NAME(k)}: ${s1(v)}`,
+        s: `antes ${s1(prev)}` + (m !== mp ? ` · medalla de ${m.name}` : nx ? ` · ${nx.name} a ${Math.ceil((nx.ms - v) / 1000)} s` : '') });
+    }
+    nl.sort((a, b) => b.o - a.o || b.g - a.g);
+    out.push(...nl.slice(0, 3));
+    // ataques e intervalos: mejor día, o mejor puntería que el promedio de las últimas 2 semanas
+    for (const [ex, nm] of [['note', 'Ataques'], ['iv', 'Intervalos']]) {
+      const v = sumK(T, ex + '|', 'hits'); if (!v) continue;
+      const pm = before(o => sumK(o, ex + '|', 'hits'));
+      if (pm && v > pm) { out.push({ o: 2, rec: true, ic: ibox(ex, 'sm'), b: `${nm}: ${v} afinados`, s: `mejor día · antes ${pm}` }); continue; }
+      const tr = sumK(T, ex + '|', 'tries'); if (tr < 12) continue;
+      let pt = 0, ph = 0;
+      for (let i = 1; i <= 14; i++) { const o = X.d[addDays(t, -i)]; pt += sumK(o, ex + '|', 'tries'); ph += sumK(o, ex + '|', 'hits'); }
+      const a = pt >= 20 ? ph / pt : 0, b = v / tr;
+      if (a && b - a >= 0.05) out.push({ o: 1, ic: ibox(ex, 'sm'), b: `Puntería en ${nm.toLowerCase()}: ${Math.round(b * 100)} %`, s: `promedio ${Math.round(a * 100)} %` });
+    }
+    if (T.ivmax) { const pm = before(o => o.ivmax); if (pm && T.ivmax > pm) out.push({ o: 2, rec: true, ic: ibox('iv', 'sm'), b: `Intervalo más grande: ${ivName(T.ivmax)}`, s: `antes ${ivName(pm)}` }); }
+    for (const ex of ['jump', 'flex', 'bend']) {
+      const v = exDayCount(t, ex); if (!v) continue;
+      const pm = exDays(ex).filter(d => d < t).reduce((m, d) => Math.max(m, exDayCount(d, ex)), 0);
+      if (pm && v > pm) out.push({ o: 2, rec: true, ic: ibox(ex, 'sm'), b: `${HEX[ex].name}: ${v} series`, s: `mejor día · antes ${pm}` });
+    }
+    const ms = Object.entries(REC.messa).filter(([, o]) => o.d === t).sort((a, b) => a[1].v - b[1].v)[0];
+    if (ms) out.push({ o: 1, ic: ibox('messa', 'sm'), b: `Messa di voce en ${ms[0]}: ±${ms[1].v} cents`, s: 'la más estable en esa nota' });
+    return out.sort((a, b) => b.o - a.o).slice(0, 5);
+  }
+  const sumOn = () => $('sumScreen').classList.contains('on');
+  let sumThen = null;
+  function openSum() {
+    const { r } = today(), t = dayStr();
+    const dow = (new Date().getDay() + 6) % 7;   // la semana va de lunes a domingo
+    const wk = 'LMMJVSD'.split('').map((l, i) => { const d = addDays(t, i - dow), on = P.byDay[d] > 0;
+      return `<span class="${on ? 'on' : ''}${d === t ? ' hoy' : ''}${d > t ? ' fut' : ''}"><i>${on ? '✓' : ''}</i>${l}</span>`; }).join('');
+    let run = 0;
+    for (let d = P.byDay[t] ? t : addDays(t, -1); P.byDay[d] > 0; d = addDays(d, -1)) run++;
+    let inWk = 0;
+    for (let i = 0; i <= dow; i++) if (P.byDay[addDays(t, -i)] > 0) inWk++;
+    const G = sumGains(), W = X.wall, lg = W.map((c, i) => i).filter(i => W[i].date === t).slice(0, 8);
+    const tp = P.byDay[t] || 0, best = Object.entries(P.byDay).reduce((m, [d, v]) => d !== t && v > m ? v : m, 0);
+    const { lvl, into, need } = levelInfo(P.total);
+    const bonus = RT.bonusDay === t && RT.bonusPts ? `Incluye +${RT.bonusPts} de bonus por la rutina.` : '';
+    $('sumIn').innerHTML =
+      `<div class="rs-hero"><div class="rd-ic">🎉</div><h1>¡Rutina terminada!</h1><div class="muted">«${esc(r.name)}» · ${r.steps.length} ${r.steps.length === 1 ? 'paso' : 'pasos'}</div></div>` +
+      `<div class="card"><div class="rs-days">${wk}</div><div class="rs-run">` +
+        (run >= 2 ? `<b>🔥 ${run} días seguidos</b><small>${inWk} de 7 esta semana</small>` : `<b>${inWk} ${inWk === 1 ? 'día' : 'días'} esta semana</b>`) + `</div></div>` +
+      (G.length ? `<div class="card"><div class="ctitle"><h2>Hoy mejoró</h2></div>` +
+        G.map(g => `<div class="rs-it">${g.ic}<span class="tx"><b>${g.b}</b><small>${g.s}</small></span>${g.rec ? '<span class="rs-tag">RÉCORD</span>' : ''}</div>`).join('') + '</div>' : '') +
+      (lg.length ? `<div class="card"><div class="ctitle" style="margin-bottom:10px"><h2>Logros de hoy</h2></div><div class="mt-grid">${lg.map(i => wallTile(W[i], i)).join('')}</div></div>` : '') +
+      `<div class="card rs-pts"><div class="p1"><b>+${num(tp)}</b><span>puntos hoy</span>${best && tp > best ? '<span class="rs-tag">RÉCORD</span>' : ''}</div>` +
+        (bonus ? `<div class="muted" style="font-size:12px;margin-top:2px">${bonus}</div>` : '') +
+        `<div class="rs-bar"><i style="width:${Math.min(100, into / need * 100).toFixed(1)}%"></i></div>` +
+        `<div class="rs-lv"><span>Nivel ${lvl} · ${titleOf(lvl)}</span><span>faltan ${fmtK(need - into)} pts</span></div></div>` +
+      `<div class="rs-btns"><button class="gbtn" data-s="more">Seguir practicando ›</button>` +
+        `<button class="gbtn alt" data-s="end">${exOpen ? 'Terminar por hoy' : 'Listo'}</button><button class="lbtn" data-s="prog">Ver el progreso ›</button></div>`;
+    if (!sumOn()) { $('sumScreen').classList.add('on'); pushNav(); }
+    $('sumScreen').scrollTop = 0;
+  }
   // «Terminar por hoy»: se cierra el ejercicio y se vuelve al inicio, con el micrófono apagado
-  $('rutDlgX').onclick = () => {
-    $('rutDlg').close();
+  function sumEnd() {
     cancelAuto(); nextBarHide();
     if (atk) stopAttack();
     if (ladder) stopJumps();
     if (xr) stopEx();
     if (exOpen) navBack(); else if (running) stop();
+  }
+  $('sumScreen').onclick = e => {
+    const tl = e.target.closest('.mt[data-i]'); if (tl) { openCard(X.wall[Number(tl.dataset.i)], true); return; }
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const a = b.dataset.s;
+    // primero se cierra el resumen (y su paso del historial); después, lo elegido
+    sumThen = a === 'more' ? xtStart : a === 'end' ? sumEnd : () => { sumEnd(); setTab('progreso'); window.scrollTo(0, 0); };
+    navBack();
   };
-  $('rutDlgMore').onclick = () => { $('rutDlg').close(); xtStart(); };
-  $('rutDlg').addEventListener('click', e => { if (e.target === $('rutDlg')) $('rutDlg').close(); });
   // notas largas: cada segundo con una nota afinada (en el afinador, no en los ejercicios)
   setInterval(() => {
     if (document.hidden || !running || !track || atk || ladder || xr) return;
@@ -4669,16 +4788,16 @@
 
   // ---- pestañas ----
   const TABS = [['practicar', 'Practicar', 'M8 5v14l11-7z'], ['progreso', 'Progreso', 'M5 20V11M12 20V5M19 20v-6'],
-    ['mapa', 'Mapa', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'], ['logros', 'Logros', 'M12 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12M8.5 14L7 22l5-3 5 3-1.5-8']];
+    ['logros', 'Logros', 'M12 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12M8.5 14L7 22l5-3 5 3-1.5-8']];
   $('tabbar').innerHTML = TABS.map(([k, l, d]) => `<button data-t="${k}">${SVGI(d, 2)}${l}</button>`).join('');
   $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) { setTab(b.dataset.t); window.scrollTo(0, 0); } };
   function setTab(t) {
+    if (!TABS.some(([k]) => k === t)) t = t === 'mapa' ? 'progreso' : 'practicar';   // el Mapa ahora está dentro de Progreso
     S.tab = t; saveS();
     TABS.forEach(([k]) => $('tab-' + k).classList.toggle('on', k === t));
     $('tabbar').querySelectorAll('button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
     if (t === 'practicar') renderPractice();
-    if (t === 'progreso') { renderChart(); renderRecs(); }
-    if (t === 'mapa') renderTuneMap();
+    if (t === 'progreso') { renderChart(); renderAfin(); renderRecs(); }
     if (t === 'logros') renderWall();
   }
   $('hLvl').onclick = () => { if (exOpen) closeEx(); rStack = []; closeR(); setTab('progreso'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -4689,6 +4808,7 @@
   const navBack = () => { if (navDepth > 0) window.history.back(); else closeTop(); };
   window.addEventListener('popstate', () => { navDepth = Math.max(0, navDepth - 1); closeTop(); });
   function closeTop() {
+    if (sumOn()) { $('sumScreen').classList.remove('on'); const f = sumThen; sumThen = null; if (f) setTimeout(f, 0); return; }
     // ejercicio en curso (Ataques, Saltos, Messa…): se cierra y se vuelve a su pantalla, que sigue en el historial
     const ov = ['atkView', 'jumpView', 'exView'].find(id => $(id).classList.contains('on'));
     if (ov) { ({ atkView: stopAttack, jumpView: stopJumps, exView: stopEx })[ov](); if (exOpen) pushNav(); return; }
@@ -4974,7 +5094,7 @@
       `<div class="ctitle"><h2>Práctica de hoy<button class="ibtn" data-info="hoy" aria-label="Más información">i</button></h2></div>` +
       `<div class="tname"><b>${esc(r.name)}</b><span>${any ? nd + ' de ' + r.steps.length + ' pasos' : '≈ ' + estMin(r.steps) + ' min'}</span></div>` + stepSeg(r.steps, D) +
       `<button class="tsteps-t" data-a="steps" aria-expanded="${!!S.showSteps}">${S.showSteps ? 'Ocultar los pasos' : `Ver los ${r.steps.length} pasos`}${i >= 0 && any ? ` · paso ${i + 1}` : ''}<span>${S.showSteps ? '▴' : '▾'}</span></button>` + steps +
-      (i < 0 ? `<button class="gbtn alt" data-a="steps">✓ Práctica de hoy completa${RT.bonusDay === dayStr() && RT.bonusPts ? ' · +' + RT.bonusPts + ' de bonus' : ''}</button>` +
+      (i < 0 ? (RT.bonusDay === dayStr() && RT.bonusPts ? `<button class="gbtn alt" data-a="resumen">✓ Práctica de hoy completa ›</button>` : `<button class="gbtn alt" data-a="steps">✓ Práctica de hoy completa</button>`) +
         `<button class="gbtn" data-a="more" style="margin-top:8px">Seguir practicando${xtOn() && xtOn().n ? ' · ' + xtOn().n + (xtOn().n === 1 ? ' hecho' : ' hechos') : ''} ›</button>`
         : `<button class="gbtn" data-a="step" data-i="${i}">${any ? 'Seguir' : 'Empezar'}: ${HEX[r.steps[i].ex].name}</button>`);
   }
@@ -5051,6 +5171,10 @@
     } else if (v === 'elegir') {
       $('rIn').innerHTML = top2('Elegir ejercicio') + HCLS.map(([k, l]) => `<span class="sublbl" style="margin:6px 2px 0">${l}</span>` +
         EXIDS.filter(e => HEX[e].cls === k).map(e => `<button class="sopt" data-a="chose" data-ex="${e}">${ibox(e, 'sm')}${HEX[e].name}${ED.steps.some(s => s.ex === e) ? '<small>Ya está</small>' : ''}</button>`).join('')).join('');
+    } else if (v === 'mapa') {
+      $('rIn').innerHTML = top2('Mapa de afinación', '<button class="ibtn" data-info="mapa" aria-label="Más información">i</button>') +
+        '<div class="card" style="margin:0"><div id="tmapCard"></div></div>';
+      renderTuneMap();
     } else if (v === 'rec') {
       const R = recData().find(x => x.id === recId);
       $('rIn').innerHTML = top2(R.name) +
@@ -5137,9 +5261,12 @@
       case 'rec': recOpen = recOpen === id ? null : id; renderRecs(); break;
       case 'recall': recId = id; openR('rec'); break;
       case 'lcat': S.logCat = id; saveS(); renderWall(); break;
+      case 'mapa': openR('mapa'); break;
+      case 'resumen': openSum(); break;
+      case 'tmnote': tmCalc(); tmNoteInfo(i); break;
     }
   }
-  ['todayCard', 'rutCard', 'exCard', 'rIn', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
+  ['todayCard', 'rutCard', 'exCard', 'rIn', 'afinCard', 'recCard', 'mural'].forEach(k => $(k).addEventListener('click', hAct));
   INFO.hoy = () => ['Práctica de hoy', `<p>Cada día se arma una rutina <b>Sugerida</b>: calentar con notas largas y después lo que hace más tiempo que no se practica (primero lo que todavía no se probó).</p>` +
     `<p>Cada paso cuenta solo práctica real: en notas largas, el tiempo con la nota afinada (cualquier nota suma; las sugeridas son una guía); en los demás, lo que se completa: notas logradas, series o messas.</p>` +
     `<p>Las metas se adaptan a la propia práctica: salen de lo que se hizo en los últimos 7 días practicados (un día suelto muy largo no cuenta de más) y nunca pasan del 70 %, para que cumplir la rutina sea realizable aun con poco tiempo. Sin práctica previa arrancan con muy poco. Suben de a poquito cada día que se cumplen, y lo que ya se viene cumpliendo no baja. Cada 2 semanas de cumplirla sin quedar a medias, la meta sube un poquito. Si quedan a medias dos veces, bajan un poco. En una rutina propia también se pueden fijar a mano.</p>` +
