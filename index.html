@@ -148,8 +148,8 @@
 
   #toast { position:fixed; left:50%; top:calc(var(--top) + 6px); transform:translate(-50%,-150%);
     background:var(--text); color:var(--bg); padding:12px 18px; border-radius:16px; font-weight:700; font-size:16px;
-    box-shadow:0 8px 24px rgba(0,0,0,.25); transition:transform .3s; z-index:10; max-width:92vw; text-align:center; }
-  #toast.show { transform:translate(-50%,0); }
+    box-shadow:0 8px 24px rgba(0,0,0,.25); transition:transform .3s, visibility 0s .3s; z-index:10; max-width:92vw; text-align:center; visibility:hidden; }
+  #toast.show { transform:translate(-50%,0); visibility:visible; transition:transform .3s; }   /* escondido del todo: vacío asomaba arriba */
 
   /* tarjetas de logro */
   #logro { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; padding:24px;
@@ -488,6 +488,11 @@
   dialog { border:0; border-radius:22px; padding:0; background:var(--card); color:var(--text);
     width:min(520px, 94vw); max-height:90vh; }
   dialog::backdrop { background:rgba(0,0,0,.5); }
+  /* con un cartel o una pantalla encima, la página de atrás no se desliza (en iPhone se llevaba el gesto y parecía trabado)
+     y lo de adelante no le pasa el deslizamiento al llegar a su borde */
+  html:has(.screen.on, #atkView.on, #jumpView.on, #exView.on, .sheet.on, #logro.on, dialog[open]),
+  html:has(.screen.on, #atkView.on, #jumpView.on, #exView.on, .sheet.on, #logro.on, dialog[open]) body { overflow:hidden; overscroll-behavior:none; }
+  .screen, #jumpView, #atkView, #exView, .sheet > div, dialog, .dlg { overscroll-behavior:contain; }
   /* ⓘ: explicaciones en un popup */
   .ibtn { width:19px; height:19px; flex:none; margin:0 auto 0 8px; padding:0; border-radius:50%; border:1.5px solid var(--muted);
     background:none; color:var(--muted); font:italic 700 11px/1 Georgia, serif; cursor:pointer; opacity:.75; display:inline-grid; place-items:center; }
@@ -1435,7 +1440,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15n';
+  const APP_VERSION = '2026-12-15o';
   var micBusy = false;   // pidiendo el micrófono o practicando: no recargar (cerraría el cartel de permiso)
   async function checkUpdate() {
     try {
@@ -3910,11 +3915,10 @@
     ['notas', '🎺', 'Notas largas', '#d9a23a'], ['note', '⚡', 'Ataques', '#e0703a'],
     ['iv', '🎵', 'Intervalos', '#5b8def'], ['jump', '🦘', 'Saltos', '#3fb489'],
     ['flex', '🌀', 'Flexibilidad', '#a463d8'], ['messa', '📈', 'Messa di voce', '#d65c8e'], ['bend', '〽', 'Bends', '#2bb3c0'],
-    ['rutina', '✅', 'Bonus de rutina', '#e3a92b'], ['antes', '🕓', 'Antes (sin detalle)', '#8a8f9c']
+    ['desafio', '🎯', 'Desafío del día', '#e5484d'], ['rutina', '✅', 'Bonus de rutina', '#9bbf3a'], ['antes', '🕓', 'Antes (sin detalle)', '#8a8f9c']
   ];
-  function dayPoints(d) {   // { cat: pts } de un día; el desafío cuenta como notas largas y lo viejo va a "antes"
-    const c = {};
-    for (const [k, v] of Object.entries((P.dayCat || {})[d] || {})) { const kk = k === 'desafio' ? 'notas' : k; c[kk] = (c[kk] || 0) + v; }
+  function dayPoints(d) {   // { cat: pts } de un día; lo viejo sin detalle va a "antes"
+    const c = Object.assign({}, (P.dayCat || {})[d] || {});
     const rest = (P.byDay[d] || 0) - Object.values(c).reduce((a, b) => a + b, 0);
     if (rest > 0) c.antes = rest;
     return c;
