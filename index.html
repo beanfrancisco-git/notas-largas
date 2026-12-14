@@ -1413,7 +1413,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15h';
+  const APP_VERSION = '2026-12-15i';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -1736,7 +1736,7 @@
       // hecha antes, así que se bajan al final (en el techo), sin tocar lo que suena por la cadena normal.
       hiOut = chain();
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});   // en iPhone también puede quedar «interrupted», no solo «suspended»
     setVolume();
   }
   const PIP_BOOST = 2.2, MAKEUP = 4, CEIL = 0.8;  // al 70% el pip ya sale al máximo; arriba de eso lo sostiene el limitador
@@ -3982,10 +3982,23 @@
     $('startBtn').classList.add('on');
     requestWakeLock();
     loop();
+    wakeCtx();
   }
 
+  // En iPhone el cartel de permiso del micrófono (la primera vez), una llamada o un aviso dejan el audio en pausa
+  // («suspended» o «interrupted»): el micrófono sigue prendido pero llega silencio y no se reconoce ninguna nota.
+  // Se reanuda solo; si el sistema no lo deja sin un toque, se pide tocar la pantalla y el próximo toque lo reanuda.
+  let ctxAsked = false;
+  async function wakeCtx() {
+    if (!ctx || !running || ctx.state === 'running') return;
+    try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 700))]); } catch (e) {}
+    if (running && ctx.state !== 'running' && !ctxAsked) { ctxAsked = true; toast('🎤 Tocar la pantalla para activar el micrófono'); }
+  }
+  document.addEventListener('pointerdown', () => { if (running && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, true);
+  setInterval(() => { if (running && !document.hidden && ctx && ctx.state !== 'running') wakeCtx(); }, 1500);
+
   function stop() {
-    running = false;
+    running = false; ctxAsked = false;
     tmSave();
     cancelAnimationFrame(rafId);
     endTrack();
@@ -4735,7 +4748,7 @@
   function chime(rar) {
     if (!ctx || !outGain) return;
     try {
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
       const base = 84, seq = rar === 'legendario' ? [0, 4, 7, 12, 16, 19, 24] : rar === 'epico' ? [0, 4, 7, 12, 16] : [0, 7, 12];
       const t0 = ctx.currentTime + 0.05;
       let end = 0;
