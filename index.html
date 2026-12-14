@@ -687,6 +687,10 @@
   .setrow .tx small { color:var(--muted); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .setrow .chev { color:var(--muted); font-size:20px; }
   .setcat { margin:0; padding:4px 16px; }
+  .setcat.setgrps { padding:0; }
+  .sgcard { padding:4px 16px; margin-bottom:22px; }
+  .sghd { display:flex; align-items:center; gap:10px; margin:0 2px 10px; scroll-margin-top:12px; }
+  .sghd b { font-size:17px; }
   .setcat .set:last-child { border-bottom:0; }
   .setcat .seg button { font-size:14px; padding:10px 6px; }
   .setcat .exwipe { display:flex; flex-direction:column; gap:8px; }
@@ -1146,29 +1150,21 @@
     </div>
   </section>
 
-  <section class="setcat card" data-cat="ataques" hidden>
+  <!-- dos ejercicios en una pantalla: un bloque con su ícono y su nombre para cada uno -->
+  <section class="setcat setgrps" data-cat="ataques" hidden>
+   <div class="sghd" data-ex="note"></div>
+   <div class="card sgcard">
     <div class="set">
-      <div class="top"><span>Dificultad en Ataques</span></div>
+      <div class="top"><span>Dificultad</span></div>
       <div class="seg" data-lvlk="atk"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
     </div>
     <div class="set">
-      <div class="top"><span>Dificultad en Intervalos</span></div>
-      <div class="seg" data-lvlk="ivx"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
-    </div>
-    <div class="set">
-      <div class="top"><span>Nota de referencia en Ataques</span></div>
+      <div class="top"><span>Nota de referencia</span></div>
       <div class="seg" data-opt="atkRef">
         <button data-v="true">Suena</button>
         <button data-v="false">No suena</button>
       </div>
       <small>Sin referencia se ataca leyendo el nombre de la nota. El botón 🔊 siempre la hace sonar.</small>
-    </div>
-    <div class="set">
-      <div class="top"><span>Notas de referencia en Intervalos</span></div>
-      <div class="seg" data-opt="ivRef">
-        <button data-v="true">Suenan</button>
-        <button data-v="false">No suenan</button>
-      </div>
     </div>
     <div class="set">
       <div class="top"><span>Bip en cada ataque afinado</span></div>
@@ -1178,6 +1174,20 @@
       </div>
       <small>Un bip corto con cada repetición que sale afinada. La última ya tiene su festejo.</small>
     </div>
+   </div>
+   <div class="sghd" data-ex="iv"></div>
+   <div class="card sgcard">
+    <div class="set">
+      <div class="top"><span>Dificultad</span></div>
+      <div class="seg" data-lvlk="ivx"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
+    <div class="set">
+      <div class="top"><span>Notas de referencia</span></div>
+      <div class="seg" data-opt="ivRef">
+        <button data-v="true">Suenan</button>
+        <button data-v="false">No suenan</button>
+      </div>
+    </div>
     <div class="set">
       <div class="top"><span>Bip en cada intervalo afinado</span></div>
       <div class="seg" data-opt="ivHit">
@@ -1185,15 +1195,18 @@
         <button data-v="false">No</button>
       </div>
     </div>
+   </div>
   </section>
 
-  <section class="setcat card" data-cat="saltos" hidden>
+  <section class="setcat setgrps" data-cat="saltos" hidden>
+   <div class="sghd" data-ex="jump"></div>
+   <div class="card sgcard">
     <div class="set">
-      <div class="top"><span>Dificultad en Saltos</span></div>
+      <div class="top"><span>Dificultad</span></div>
       <div class="seg" data-lvlk="jumps"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
     </div>
     <div class="set">
-      <div class="top"><span>Escuchar la serie de Saltos antes</span></div>
+      <div class="top"><span>Escuchar la serie antes</span></div>
       <div class="seg" data-opt="jRef">
         <button data-v="&quot;all&quot;">Toda</button>
         <button data-v="&quot;first&quot;">Solo la primera</button>
@@ -1211,31 +1224,35 @@
       <small>Qué tan rápido suenan las notas de la serie de Saltos (cuánto dura cada una y el espacio entre ellas).</small>
     </div>
     <div class="set">
-      <div class="top"><span>Dificultad en Flexibilidad</span></div>
-      <div class="seg" data-lvlk="flex"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
-    </div>
-    <div class="set">
-      <div class="top"><span>Nota de inicio en Flexibilidad</span></div>
-      <div class="seg" data-opt="fxRef">
-        <button data-v="true">Suena</button>
-        <button data-v="false">No suena</button>
-      </div>
-    </div>
-    <div class="set">
-      <div class="top"><span>Bip en cada nota lograda en Saltos</span></div>
+      <div class="top"><span>Bip en cada nota lograda</span></div>
       <div class="seg" data-opt="jHit">
         <button data-v="true">Sí</button>
         <button data-v="false">No</button>
       </div>
       <small>Un bip corto al lograr cada nota de la serie. Mientras suena, el afinador no escucha.</small>
     </div>
+   </div>
+   <div class="sghd" data-ex="flex"></div>
+   <div class="card sgcard">
     <div class="set">
-      <div class="top"><span>Bip en cada nota lograda en Flexibilidad</span></div>
+      <div class="top"><span>Dificultad</span></div>
+      <div class="seg" data-lvlk="flex"><button data-v="facil">Fácil</button><button data-v="medio">Intermedio</button><button data-v="dificil">Difícil</button></div>
+    </div>
+    <div class="set">
+      <div class="top"><span>Nota de inicio</span></div>
+      <div class="seg" data-opt="fxRef">
+        <button data-v="true">Suena</button>
+        <button data-v="false">No suena</button>
+      </div>
+    </div>
+    <div class="set">
+      <div class="top"><span>Bip en cada nota lograda</span></div>
       <div class="seg" data-opt="fxHit">
         <button data-v="true">Sí</button>
         <button data-v="false">No</button>
       </div>
     </div>
+   </div>
   </section>
 
   <section class="setcat card" data-cat="messa" hidden>
@@ -1396,7 +1413,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15g';
+  const APP_VERSION = '2026-12-15h';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -5278,8 +5295,8 @@
       ['apariencia', '🎨', 'Apariencia', () => ({ auto: 'Tema automático', light: 'Tema claro', dark: 'Tema oscuro' })[S.theme]]]],
     ['Ejercicios', [
       ['notas', '🎺', 'Notas largas', () => (S.ntMode === 'none' ? 'Sin bips' : `Primer bip a ${dec(S.hold)} s` + (S.ntMode === 'all' ? ` · cada ${dec(S.interval)} s` : ' · sin repetidos'))],
-      ['ataques', '⚡', 'Ataques e Intervalos', () => `${LEVELS[S.atk.lvl]} · ${LEVELS[S.ivx.lvl]} · ` + (S.atkRef && S.ivRef ? 'Con nota de referencia' : S.atkRef ? 'Referencia solo en Ataques' : S.ivRef ? 'Referencia solo en Intervalos' : 'Sin nota de referencia') + (S.atkHit || S.ivHit ? ' · bip al afinar' : '')],
-      ['saltos', '🦘', 'Saltos y Flexibilidad', () => `${LEVELS[S.jumps.lvl]} · ` + ({ all: 'serie completa', first: 'solo la primera nota', none: 'sin escuchar la serie' })[S.jRef] + ' · ' + ({ slow: 'lenta', normal: 'normal', fast: 'rápida' })[S.jSpd] + (S.jHit || S.fxHit ? ' · bip en cada nota' : '')],
+      ['ataques', '⚡', 'Ataques e Intervalos', () => `Ataques ${LEVELS[S.atk.lvl]} · Intervalos ${LEVELS[S.ivx.lvl]} · ` + (S.atkRef && S.ivRef ? 'con nota de referencia' : S.atkRef ? 'referencia solo en Ataques' : S.ivRef ? 'referencia solo en Intervalos' : 'sin nota de referencia') + (S.atkHit || S.ivHit ? ' · bip al afinar' : '')],
+      ['saltos', '🦘', 'Saltos y Flexibilidad', () => `Saltos ${LEVELS[S.jumps.lvl]} · Flexibilidad ${LEVELS[S.flex.lvl]} · serie ` + ({ all: 'completa', first: 'solo la primera nota', none: 'sin escuchar' })[S.jRef] + ', ' + ({ slow: 'lenta', normal: 'normal', fast: 'rápida' })[S.jSpd] + (S.jHit || S.fxHit ? ' · bip en cada nota' : '')],
       ['messa', '📈', 'Messa di voce', () => LEVELS[S.messa.lvl] + ' · ' + (S.msRef ? 'con nota de referencia' : 'sin nota de referencia')],
       ['bends', '〽', 'Bends', () => LEVELS[S.bend.lvl] + ' · ' + ({ one: 'un bip al empezar', three: 'Centro, abajo, centro', none: 'Sin referencia' })[S.bdRef] + ' · ' + ({ short: 'bip corto al afinar', normal: 'bip al afinar', off: 'sin bip al afinar' })[S.bdTune] + ({ off: '', down: ' · bip abajo', both: ' · bip abajo y al volver' })[S.bdHit]]]],
     ['Datos', [['datos', '💾', 'Datos', () => 'Copia de seguridad · borrar un ejercicio o todo']]]
@@ -5287,7 +5304,14 @@
   let setCat = null, setDirect = false;
   const SETOF = { notas: 'notas', note: 'ataques', iv: 'ataques', jump: 'saltos', flex: 'saltos', messa: 'messa', bend: 'bends' };
   // desde el ⚙ de un ejercicio: directo a sus ajustes; «‹» vuelve al ejercicio
-  function openSetCat(k) { pushNav(); setDirect = true; showSetCat(k); $('setScreen').classList.add('on'); }
+  // (ex: en una pantalla de dos ejercicios, queda arriba el bloque del que se está tocando)
+  function openSetCat(k, ex) {
+    pushNav(); setDirect = true; showSetCat(k); $('setScreen').classList.add('on');
+    const h = ex && document.querySelector(`#setScreen .setcat[data-cat="${k}"] .sghd[data-ex="${ex}"]`);
+    if (h && h.previousElementSibling) h.scrollIntoView({ block: 'start' });
+  }
+  // encabezado de cada bloque: el ícono y el nombre del ejercicio, como en el inicio
+  document.querySelectorAll('#setScreen .sghd').forEach(h => { h.innerHTML = ibox(h.dataset.ex) + `<b>${HEX[h.dataset.ex].name}</b>`; });
   function renderSetMain() {
     $('setMain').innerHTML = SETCATS.map(([g, rows]) => `<span class="sublbl" style="margin:6px 2px 0">${g}</span><div class="card setlist">` +
       rows.map(([k, ic, t, sum]) => `<button class="setrow" data-cat="${k}"><span class="si">${ic}</span><span class="tx"><b>${t}</b><small>${sum()}</small></span><span class="chev">›</span></button>`).join('') + `</div>`).join('');
@@ -5313,9 +5337,9 @@
   // ⚙ durante el ejercicio (Ataques, Saltos, Messa, Bends): sus ajustes por encima, sin cortar el ejercicio
   document.querySelectorAll('.jset').forEach(b => b.addEventListener('click', () => {
     const k = SETOF[exOpen] || (b.dataset.cat === 'messa' && xr && xr.kind === 'bend' ? 'bends' : b.dataset.cat);
-    $('setScreen').classList.add('over'); openSetCat(k);
+    $('setScreen').classList.add('over'); openSetCat(k, exOpen);
   }));
-  $('exSet').onclick = () => { if (SETOF[exOpen]) openSetCat(SETOF[exOpen]); };
+  $('exSet').onclick = () => { if (SETOF[exOpen]) openSetCat(SETOF[exOpen], exOpen); };
   $('openSettings').addEventListener('click', openSettings);
   $('setBack').onclick = navBack;
   $('setMain').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { pushNav(); showSetCat(b.dataset.cat); } });
@@ -5334,7 +5358,8 @@
   document.querySelectorAll('#setScreen .set').forEach((el, n) => {
     const ex = [...el.children].filter(c => c.matches('small, .wipeinfo, div.muted'));
     if (!ex.length) return;
-    const top = el.querySelector('.top > span'), key = 'set' + n, title = top.textContent;
+    const top = el.querySelector('.top > span'), key = 'set' + n, grp = el.closest('.sgcard');
+    const title = (grp ? HEX[grp.previousElementSibling.dataset.ex].name + ' · ' : '') + top.textContent;
     const html = ex.map(c => c.matches('.wipeinfo') ? c.innerHTML : '<p>' + c.innerHTML + '</p>').join('');
     ex.forEach(c => c.remove());
     INFO[key] = () => [title, html];
