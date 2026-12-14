@@ -647,6 +647,13 @@
   .rutdone { text-align:center; padding:24px 22px 20px; min-width:260px; }
   .rutdone h3 { justify-content:center; font-size:22px; margin:4px 0 8px; }
   .rd-ic { font-size:44px; line-height:1; }
+  #chalDlg { width:min(380px, 92vw); }
+  .chaldlg .cbig { font-size:34px; font-weight:800; margin:2px 0 4px; }
+  .chaldlg .cbig.done { color:var(--ok); }
+  .chaldlg .cinfo { font-size:15px; color:var(--muted); }
+  .chaldlg .cinfo b { color:var(--text); font-variant-numeric:tabular-nums; }
+  .chaldlg .streak { margin-top:14px; }
+  .chaldlg .gbtn + .gbtn { margin-top:8px; }
   .rd-pts { font-size:46px; font-weight:800; color:var(--gold-text); margin:10px 0 0; line-height:1.1; }
   .rutdone .gbtn { margin-top:18px; width:100%; }
   /* resumen al terminar la rutina */
@@ -1061,6 +1068,14 @@
   </div>
 </dialog>
 
+<dialog id="chalDlg" aria-labelledby="chalDlgT">
+  <div class="dlg rutdone chaldlg">
+    <div class="rd-ic">🎯</div>
+    <h3 id="chalDlgT">Desafío del día</h3>
+    <div id="chalDlgB"></div>
+  </div>
+</dialog>
+
 <dialog id="infoDlg">
   <div class="dlg">
     <h3><span id="infoT"></span> <button class="icon-btn" id="infoX" aria-label="Cerrar">✕</button></h3>
@@ -1420,7 +1435,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15m';
+  const APP_VERSION = '2026-12-15n';
   var micBusy = false;   // pidiendo el micrófono o practicando: no recargar (cerraría el cartel de permiso)
   async function checkUpdate() {
     try {
@@ -2330,7 +2345,7 @@
   let chalMode = false;
   async function startChallenge() {
     const c = todayChallenge();
-    if (c.done) { openEx('desafio'); return; }
+    if (c.done) { chalOpen(); return; }
     if (c.type === 'jump') { S.jumps.lvl = c.lvl; saveS(); jumpSeq = null; renderLadder(); return startLadder(); }
     if (c.type === 'note' || c.type === 'iv') { (c.type === 'iv' ? S.ivx : S.atk).lvl = c.lvl; saveS(); renderAttack(); return startAttack(c.type); }
     if (!running) { await start(); if (!running) return; }
@@ -2340,6 +2355,45 @@
     renderChallenge();
     openEx('notas');
   }
+  // Cartel del desafío del día: desde su botón en el inicio, o solo al seguir practicando después de la rutina.
+  // onSkip: lo que se hace con «Ahora no» (al seguir practicando, pasar al ejercicio que tocaba).
+  let chalSkip = null;
+  function chalOpen(onSkip) {
+    const c = todayChallenge(), set = new Set(streakDays), n = streakCount();
+    let dots = '';
+    for (let i = 6; i >= 0; i--) dots += `<span class="${set.has(addDays(dayStr(), -i)) ? 'on' : ''}"></span>`;
+    chalSkip = onSkip || null;
+    $('chalDlgB').innerHTML =
+      `<div class="cbig${c.done ? ' done' : ''}">${chalTitle(c)}</div>` +
+      `<div class="cinfo">${c.done ? '✅ ¡Cumplido! Mañana hay otro.' : chalDesc(c) + ' · <b>+' + chalPts(c) + '</b>'}</div>` +
+      `<div class="streak">🔥 Racha: <b>${n} ${n === 1 ? 'día' : 'días'}</b> seguidos</div><div class="dots">${dots}</div>` +
+      (c.done ? `<button class="gbtn alt" data-c="no">Cerrar</button>`
+        : `<button class="gbtn" data-c="go">¡Hacer desafío!</button><button class="gbtn alt" data-c="no">${onSkip ? 'Ahora no' : 'Cerrar'}</button>`);
+    const d = $('chalDlg'); if (!d.open && d.showModal) d.showModal();
+  }
+  // va al ejercicio del desafío (cerrando lo que esté en curso) y lo arranca
+  function chalGo() {
+    nextBarHide(); focus = null;
+    if (atk || $('atkView').classList.contains('on')) stopAttack();
+    if (ladder || $('jumpView').classList.contains('on')) stopJumps();
+    if (xr || $('exView').classList.contains('on')) stopEx();
+    const c = todayChallenge();
+    if (c.type !== 'nota') openEx(c.type);
+    return startChallenge();
+  }
+  $('chalDlg').addEventListener('click', e => {
+    const d = $('chalDlg');
+    if (e.target === d) { d.close(); return; }   // tocar afuera: como «Ahora no»
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    const f = chalSkip; chalSkip = null;   // se hace acá mismo (en el toque), así el micrófono puede arrancar en el iPhone
+    d.close();
+    if (b.dataset.c === 'go') chalGo(); else if (f) f();
+  });
+  $('chalDlg').addEventListener('close', () => { const f = chalSkip; chalSkip = null; if (f) f(); });
+  // al seguir practicando el desafío aparece una vez por día, al azar pero pronto: al tocar «Seguir practicando»
+  // (la mitad de las veces) o, si no, al terminar ese primer paso
+  const chalDue = () => !todayChallenge().done && RT.chalAsk !== dayStr() && !chalMode;
+  function chalOffer(onSkip) { RT.chalAsk = dayStr(); RT.chalNext = null; saveRT(); chalOpen(onSkip); }
   function renderChalBanner(held) {
     const b = $('chalBanner');
     if (!chalMode) { b.classList.remove('on'); return; }
@@ -5683,7 +5737,12 @@
   function xtStart() {   // botón «Seguir practicando»: retoma el paso a medias o propone uno nuevo
     const X = xtOn();
     if (X && X.ex && X.got < X.g) { renderToday(); return exGo(X.ex); }
-    return xtGo(xtPick(X && X.last));
+    const nx = xtPick(X && X.last);
+    if (chalDue()) {
+      if (RT.chalNext === dayStr() || Math.random() < 0.5) return chalOffer(() => xtGo(nx));
+      RT.chalNext = dayStr(); saveRT();   // esta vez no: aparece al terminar este paso
+    }
+    return xtGo(nx);
   }
   function xtDone() {
     const X = xtOn(), ex = X.ex;
@@ -5691,6 +5750,11 @@
     renderToday(); renderRunbar();
     const nx = xtPick(ex);
     nextBarHide();
+    if (chalDue() && RT.chalNext === dayStr()) {   // toca el desafío del día
+      if (exOpen !== ex) { toast('✓ Hecho · sigue el desafío del día'); return; }
+      nextBarRun(ex, 'el desafío del día', () => { nextBarHide(); chalOffer(() => xtGo(nx)); });
+      return;
+    }
     if (exOpen !== ex) { toast(`✓ Hecho · sigue ${HEX[nx].name}`); return; }
     nextBarRun(ex, HEX[nx].name, () => xtGo(nx));
   }
@@ -5891,7 +5955,7 @@
       case 'xtskip': { const X = xtOn(); xtGo(xtPick(X && X.ex)); break; }
       case 'markdone': { const { D } = today(); D.done[i] = true; (D.hand || (D.hand = []))[i] = true; saveRT(); renderRunbar(); renderToday(); renderRut(); if (!routineBonus()) toast('✓ Paso marcado como hecho'); break; }
       case 'use': useRoutine(id); break;
-      case 'ex': openEx(ex); break;
+      case 'ex': ex === 'desafio' ? chalOpen() : openEx(ex); break;
       case 'rutinas': openR('rutinas'); break;
       case 'rutsheet': openRutSheet(); break;
       case 'shclose': sheetClose(); break;
