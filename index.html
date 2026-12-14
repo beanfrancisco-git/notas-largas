@@ -1413,7 +1413,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15i';
+  const APP_VERSION = '2026-12-15j';
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
@@ -3934,6 +3934,7 @@
     if (now - lastFrameAt < 12.5) return;
     lastFrameAt = now;
     analyser.getFloatTimeDomainData(buf);
+    micWatch(now);
     if (now < muteUntil) {
       // mientras suena el pip no escuchamos: la nota se considera sostenida
       if (track) track.lastGood = now;
@@ -3956,28 +3957,39 @@
   }
 
   // ---------- Start / Stop ----------
-  async function start() {
-    $('msg').textContent = '';
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $('msg').textContent = 'Este navegador no permite usar el micrófono acá. Hay que abrir la app desde una dirección https:// (por ejemplo GitHub Pages).';
-      return;
-    }
-    try {
-      ensureCtx();
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
-    } catch (e) {
-      $('msg').textContent = 'No se pudo acceder al micrófono. Revisar los permisos del navegador.';
-      return;
-    }
+  const MIC_OPTS = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+  function micSource() {
     const src = ctx.createMediaStreamSource(stream);
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
     src.connect(analyser);
     buf = new Float32Array(analyser.fftSize);
     pbuf = buf.subarray(buf.length - PITCH_N);
-    running = true; hist = []; track = null;
+  }
+  let starting = false;
+  async function start() {
+    if (starting) return;
+    $('msg').textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('msg').textContent = 'Este navegador no permite usar el micrófono acá. Hay que abrir la app desde una dirección https:// (por ejemplo GitHub Pages).';
+      return;
+    }
+    starting = true;
+    $('msg').textContent = '🎤 Prendiendo el micrófono…';
+    // si el sistema no contesta (cartel de permiso trabado), se avisa en vez de quedar sin respuesta
+    const slow = setTimeout(() => { if (starting) $('msg').textContent = '🎤 El micrófono no responde. Revisar el permiso en Ajustes del iPhone › Privacidad › Micrófono, o cerrar la app del todo y volver a abrirla.'; }, 6000);
+    try {
+      ensureCtx();
+      stream = await navigator.mediaDevices.getUserMedia(MIC_OPTS);
+    } catch (e) {
+      clearTimeout(slow); starting = false;
+      $('msg').textContent = 'No se pudo acceder al micrófono. Revisar los permisos del navegador.';
+      return;
+    }
+    clearTimeout(slow); starting = false;
+    $('msg').textContent = '';
+    micSource();
+    running = true; hist = []; track = null; zeroSince = 0; micFixes = 0;
     $('startBtn').textContent = 'Parar';
     $('startBtn').classList.add('on');
     requestWakeLock();
@@ -3995,6 +4007,39 @@
     if (running && ctx.state !== 'running' && !ctxAsked) { ctxAsked = true; toast('🎤 Tocar la pantalla para activar el micrófono'); }
   }
   document.addEventListener('pointerdown', () => { if (running && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, true);
+
+  // En iPhone, al abrirse el micrófono el sistema puede cambiar la frecuencia del audio: el audio armado antes
+  // sigue «andando» pero del micrófono llegan solo ceros. Un micrófono de verdad nunca da cero exacto (siempre hay
+  // algo de ruido), así que si llegan ceros 1,2 s seguidos se arma el audio de nuevo; si tampoco, se vuelve a pedir el micrófono.
+  let zeroSince = 0, micFixes = 0, micFixing = false;
+  function micWatch(now) {
+    if (micFixing || ctx.state !== 'running') { zeroSince = 0; return; }
+    for (let i = 0; i < buf.length; i += 8) if (buf[i] !== 0) { zeroSince = 0; return; }
+    if (!zeroSince) { zeroSince = now; return; }
+    if (now - zeroSince < 1200 || micFixes >= 3) return;
+    zeroSince = 0;
+    micFixes++;
+    fixMic(micFixes >= 2);
+  }
+  async function fixMic(newStream) {
+    micFixing = true;
+    try {
+      const old = ctx; ctx = null; outGain = hiOut = null;
+      ensureCtx();                         // audio nuevo, ya con la frecuencia que dejó el micrófono
+      old.close().catch(() => {});
+      if (newStream) {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia(MIC_OPTS);
+        if (!running) { stream.getTracks().forEach(t => t.stop()); stream = null; return; }
+      }
+      micSource();
+      if (micFixes >= 3) setTimeout(() => {
+        if (running && micFixes >= 3 && zeroSince) $('msg').textContent = '🎤 No llega sonido del micrófono. Cerrar la app del todo (deslizar hacia arriba) y volver a abrirla.';
+      }, 2500);
+    } catch (e) {
+      $('msg').textContent = 'No se pudo acceder al micrófono. Revisar los permisos del navegador.';
+    } finally { micFixing = false; }
+  }
   setInterval(() => { if (running && !document.hidden && ctx && ctx.state !== 'running') wakeCtx(); }, 1500);
 
   function stop() {
