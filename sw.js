@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
 
 async function page(req) {
   const c = await caches.open(CACHE);
-  const net = fetch(req).then(r => {
+  const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {   // sin la caché del navegador: la versión nueva llega al abrir
     if (r.ok && !r.redirected) c.put(PAGE, r.clone());
     return r;
   });

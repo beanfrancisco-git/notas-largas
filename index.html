@@ -92,6 +92,8 @@
   #startBtn { width:100%; margin-top:18px; padding:18px; font-size:20px; font-weight:800; border:0;
     border-radius:16px; background:var(--accent); color:var(--accent-text); cursor:pointer; letter-spacing:.5px; }
   #msg { color:var(--bad); font-size:14px; margin-top:10px; min-height:0; }
+  #micDiag { color:var(--muted); font-size:12px; margin-top:6px; text-align:center; font-variant-numeric:tabular-nums; }
+  #micDiag:empty { display:none; }
 
   h2 { font-size:17px; margin:0; display:flex; justify-content:space-between; align-items:center; }
   .htoggle { background:none; border:0; color:var(--text); font:inherit; font-weight:700; padding:4px 0; cursor:pointer; }
@@ -897,6 +899,7 @@
 
     <button id="startBtn">Practicar</button>
     <div id="msg"></div>
+    <div id="micDiag"></div>
   </div>
 
   <div class="card" data-card="desafio">
@@ -1413,13 +1416,14 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15j';
+  const APP_VERSION = '2026-12-15k';
+  var micBusy = false;   // pidiendo el micrófono o practicando: no recargar (cerraría el cartel de permiso)
   async function checkUpdate() {
     try {
       const r = await fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' });
       const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
       if (!m || m[1] === APP_VERSION) return;
-      if (typeof running !== 'undefined' && running) return;   // no cortar una práctica
+      if (micBusy) return;   // no cortar una práctica ni el cartel de permiso del micrófono
       location.replace(location.pathname + '?v=' + m[1]);
     } catch (e) {}
   }
@@ -3935,6 +3939,7 @@
     lastFrameAt = now;
     analyser.getFloatTimeDomainData(buf);
     micWatch(now);
+    micDiag(now);
     if (now < muteUntil) {
       // mientras suena el pip no escuchamos: la nota se considera sostenida
       if (track) track.lastGood = now;
@@ -3966,7 +3971,7 @@
     buf = new Float32Array(analyser.fftSize);
     pbuf = buf.subarray(buf.length - PITCH_N);
   }
-  let starting = false;
+  let starting = false, micT0 = 0, diagAt = 0;
   async function start() {
     if (starting) return;
     $('msg').textContent = '';
@@ -3974,7 +3979,7 @@
       $('msg').textContent = 'Este navegador no permite usar el micrófono acá. Hay que abrir la app desde una dirección https:// (por ejemplo GitHub Pages).';
       return;
     }
-    starting = true;
+    starting = true; micBusy = true;
     $('msg').textContent = '🎤 Prendiendo el micrófono…';
     // si el sistema no contesta (cartel de permiso trabado), se avisa en vez de quedar sin respuesta
     const slow = setTimeout(() => { if (starting) $('msg').textContent = '🎤 El micrófono no responde. Revisar el permiso en Ajustes del iPhone › Privacidad › Micrófono, o cerrar la app del todo y volver a abrirla.'; }, 6000);
@@ -3982,13 +3987,17 @@
       ensureCtx();
       stream = await navigator.mediaDevices.getUserMedia(MIC_OPTS);
     } catch (e) {
-      clearTimeout(slow); starting = false;
+      clearTimeout(slow); starting = false; micBusy = false;
       $('msg').textContent = 'No se pudo acceder al micrófono. Revisar los permisos del navegador.';
       return;
     }
     clearTimeout(slow); starting = false;
     $('msg').textContent = '';
+    // En iPhone, al abrirse el micrófono el sistema cambia el audio (frecuencia y modo grabar+reproducir):
+    // el audio armado antes puede quedar recibiendo silencio, así que se arma uno nuevo ya con el micrófono abierto.
+    if (IOS) { const old = ctx; ctx = null; outGain = hiOut = null; ensureCtx(); old.close().catch(() => {}); }
     micSource();
+    micT0 = performance.now();
     running = true; hist = []; track = null; zeroSince = 0; micFixes = 0;
     $('startBtn').textContent = 'Parar';
     $('startBtn').classList.add('on');
@@ -4011,6 +4020,21 @@
   // En iPhone, al abrirse el micrófono el sistema puede cambiar la frecuencia del audio: el audio armado antes
   // sigue «andando» pero del micrófono llegan solo ceros. Un micrófono de verdad nunca da cero exacto (siempre hay
   // algo de ruido), así que si llegan ceros 1,2 s seguidos se arma el audio de nuevo; si tampoco, se vuelve a pedir el micrófono.
+  // Si pasan 3 s sin reconocer ninguna nota, una línea chica muestra qué llega del micrófono (para saber dónde se traba).
+  function micDiag(now) {
+    if (now - diagAt < 500) return;
+    diagAt = now;
+    const el = $('micDiag');
+    if (now - micT0 < 3000 || now - lastPitchAt < 3000) { if (el.textContent) el.textContent = ''; return; }
+    let r = 0;
+    for (let i = 0; i < buf.length; i++) r += buf[i] * buf[i];
+    r = Math.sqrt(r / buf.length);
+    const db = v => v > 0 ? Math.round(20 * Math.log10(v)) + ' dB' : 'silencio total';
+    const t = stream && stream.getAudioTracks()[0];
+    el.textContent = `Micrófono: ${db(r)} (mínimo ${db(threshold())}) · audio ${ctx.state} ${ctx.sampleRate} Hz · ` +
+      (t ? (t.readyState === 'live' ? (t.muted ? 'pista en pausa' : 'pista activa') : 'pista cortada') : 'sin pista') +
+      (micFixes ? ` · reintentos ${micFixes}` : '');
+  }
   let zeroSince = 0, micFixes = 0, micFixing = false;
   function micWatch(now) {
     if (micFixing || ctx.state !== 'running') { zeroSince = 0; return; }
@@ -4043,7 +4067,7 @@
   setInterval(() => { if (running && !document.hidden && ctx && ctx.state !== 'running') wakeCtx(); }, 1500);
 
   function stop() {
-    running = false; ctxAsked = false;
+    running = false; ctxAsked = false; micBusy = false; $('micDiag').textContent = '';
     tmSave();
     cancelAnimationFrame(rafId);
     endTrack();
