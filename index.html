@@ -1420,7 +1420,7 @@
   var homeReady = false;   // la pantalla de inicio nueva ya está armada
   // Actualización automática: el celular (sobre todo la app anclada al inicio) puede mostrar una copia vieja.
   // Al abrir o volver a la app, pide la página sin caché y, si hay versión nueva, recarga.
-  const APP_VERSION = '2026-12-15l';
+  const APP_VERSION = '2026-12-15m';
   var micBusy = false;   // pidiendo el micrófono o practicando: no recargar (cerraría el cartel de permiso)
   async function checkUpdate() {
     try {
@@ -5318,12 +5318,14 @@
     $('sumScreen').scrollTop = 0;
   }
   // «Terminar por hoy»: se cierra el ejercicio y se vuelve al inicio, con el micrófono apagado
+  // (también la pantalla de resultado de una serie ya terminada, que sigue abierta aunque la serie haya cerrado)
   function sumEnd() {
     cancelAuto(); nextBarHide();
-    if (atk) stopAttack();
-    if (ladder) stopJumps();
-    if (xr) stopEx();
+    if (atk || $('atkView').classList.contains('on')) stopAttack();
+    if (ladder || $('jumpView').classList.contains('on')) stopJumps();
+    if (xr || $('exView').classList.contains('on')) stopEx();
     if (exOpen) navBack(); else if (running) stop();
+    setTab('practicar'); window.scrollTo(0, 0);
   }
   $('sumScreen').onclick = e => {
     const tl = e.target.closest('.mt[data-i]');
