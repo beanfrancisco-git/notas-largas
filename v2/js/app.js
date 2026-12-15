@@ -89,15 +89,17 @@ function render(now) {
   PL.disp = c == null ? null : PL.disp == null || PL.dispK !== nk ? c : PL.disp * 0.55 + c * 0.45;
   PL.dispK = nk;
   const d = PL.disp;
-  put('pMeter', 'className', 'meter' + (d == null ? ' off' : Math.abs(d) <= ENTER ? ' in' : ''));
+  // muy lejos de la nota (otra nota, una quinta, una octava): aguja al borde, color a pleno y «Subir» o «Bajar»
+  const far = d == null && v.raw != null && Math.abs(v.raw) > 60, e = far ? v.raw : d;
+  put('pMeter', 'className', 'meter' + (far ? ' far' : d == null ? ' off' : Math.abs(d) <= ENTER ? ' in' : ''));
   $('pMeter').style.display = meter ? '' : 'none';
-  if (meter) $('pNeedle').style.left = (50 + clamp(d || 0, -50, 50)) + '%';
-  put('pCents', 'textContent', meter ? centsView(d) : '');
-  put('pCents', 'className', 'pcents' + (d == null ? '' : Math.abs(d) <= ENTER ? ' ok' : ' bad'));
+  if (meter) $('pNeedle').style.left = (50 + clamp(e || 0, -50, 50)) + '%';
+  put('pCents', 'textContent', meter ? (far ? (v.raw > 0 ? '⬇ Bajar' : '⬆ Subir') : centsView(d)) : '');
+  put('pCents', 'className', 'pcents' + (e == null ? '' : Math.abs(e) <= ENTER ? ' ok' : ' bad'));
   // rojo a la derecha si está alta, a la izquierda si está baja (más intenso cuanto más lejos); verde al centro si está afinada
-  const tv = d == null || Math.abs(d) <= ENTER ? 0 : Math.min(1, (Math.abs(d) - ENTER) / 40), pl = $('play').style;
-  pl.setProperty('--lo', d != null && d < 0 ? tv.toFixed(2) : 0);
-  pl.setProperty('--hi', d != null && d > 0 ? tv.toFixed(2) : 0);
+  const tv = e == null || Math.abs(e) <= ENTER ? 0 : Math.min(1, (Math.abs(e) - ENTER) / 40), pl = $('play').style;
+  pl.setProperty('--lo', e != null && e < 0 ? tv.toFixed(2) : 0);
+  pl.setProperty('--hi', e != null && e > 0 ? tv.toFixed(2) : 0);
   pl.setProperty('--in', d != null && Math.abs(d) <= ENTER ? 1 : 0);
   const s = v.stat || { t: '', c: '' };
   put('pStat', 'textContent', s.t);

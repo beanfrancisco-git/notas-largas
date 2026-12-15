@@ -79,7 +79,7 @@ function LongNote(o) {
     const c = E.c, other = c != null && Math.abs(c) > 50;
     const stat = c == null ? { t: 'Sostener la nota', c: '' } : Math.abs(c) <= o.tol ? { t: '✔ Afinada', c: 'ok' }
       : other ? { t: 'Sonó ' + fullName(writ(E.cur)), c: 'bad' } : { t: '', c: '' };   // alta o baja ya lo dicen la aguja, los cents y el color
-    return Object.assign(base, { stat, cents: near(c), centsTxt: centsView(near(c)),
+    return Object.assign(base, { stat, cents: near(c), raw: c, centsTxt: centsView(near(c)),
       prog: { p: E.held / (E.hold * 1000), l: o.record ? 'Mejor: ' + fmtS(RECORDS[E.T] || 0) : 'Afinada', r: fmtS(E.held) + ' / ' + E.hold + ' s' } });
   };
   return E;
@@ -130,7 +130,7 @@ function Attack(o) {
     else if (Math.abs(r.c) < 50) stat = { t: (r.c > 0 ? '♯ Alto ' : '♭ Bajo ') + sgn(r.c) + ' · otra vez', c: 'bad' };
     else stat = { t: 'Sonó ' + fullName(writ(r.m)) + ' · otra vez', c: 'bad' };
     return { tip: o.strict ? `${o.need} seguidos` : `${o.need} ataques afinados`, note: { w: E.w }, noteKey: E.key, fing: fingTxt(E.w),
-      dots: { n: o.need, k: E.got }, stat, cents: c, centsTxt: centsView(c),
+      dots: { n: o.need, k: E.got }, stat, cents: c, raw: E.f ? centsTo(E.f, E.T) : null, centsTxt: centsView(c),
       prog: E.phase === 'rest' ? { p: 1, ok: true, l: 'Respirar', r: 'sigue en ' + Math.ceil((E.restUntil - now) / 1000) + ' s' } : null };
   };
   return E;
@@ -247,7 +247,7 @@ function Seq(o) {
     else if (E.phase === 'hold') stat = { t: '✔ ' + nm(E.i), c: 'ok' };
     else stat = { t: 'Ligar a ' + nm(E.i), c: '' };
     const c = E.phase === 'listen' ? null : near(E.c);
-    return { tip: E.spec.tip || o.tip, note: { w }, noteKey: E.key + ':' + i, fing: fingTxt(w), chips, chipsKey: E.key + chips.map(x => x.s).join(), stat, cents: c, centsTxt: centsView(c),
+    return { tip: E.spec.tip || o.tip, note: { w }, noteKey: E.key + ':' + i, fing: fingTxt(w), chips, chipsKey: E.key + chips.map(x => x.s).join(), stat, cents: c, raw: E.phase === 'listen' ? null : E.c, centsTxt: centsView(c),
       prog: E.phase === 'rest' ? { p: 1, ok: true, l: 'Respirar', r: 'sigue en ' + Math.ceil((E.restUntil - now) / 1000) + ' s' }
         : { p: E.i / E.n, l: `Nota ${i + 1} de ${E.n}`, r: E.misses ? E.misses + (E.misses === 1 ? ' repetición' : ' repeticiones') : '' } };
   };
@@ -428,7 +428,7 @@ function Messa(o) {
     else if (E.fail && E.phase !== 'run') stat = { t: '✗ ' + cap(E.fail) + ' · otra vez', c: 'bad' };
     else if (E.phase !== 'run') stat = { t: c == null ? 'Empezar pp, afinada' : Math.abs(c) <= 20 ? '✔ Afinada' : (c > 0 ? '♯ Alta' : '♭ Baja') + ' · empieza al afinar', c: '' };
     else stat = { t: q < 0.42 ? '⬆ Crecer de a poco' : q < 0.58 ? '🔊 ff' : '⬇ Volver a pp', c: c != null && Math.abs(c) <= ENTER ? 'ok' : '' };
-    return { tip: `pp → ff → pp en ${o.secs} s`, note: { w: E.w }, noteKey: E.key, fing: fingTxt(E.w), stat, cents: c, centsTxt: centsView(c),
+    return { tip: `pp → ff → pp en ${o.secs} s`, note: { w: E.w }, noteKey: E.key, fing: fingTxt(E.w), stat, cents: c, raw: E.c, centsTxt: centsView(c),
       graph: svg(), graphKey: 'messa' + E.key + ':' + E.samples.length,
       prog: E.phase === 'rest' ? { p: 1, ok: !!E.ok, l: E.again ? 'Otra vez en la misma nota' : 'Respirar', r: 'sigue en ' + Math.ceil((E.restUntil - now) / 1000) + ' s' }
         : { p: q, l: 'Tiempo', r: (t / 1000).toFixed(1).replace('.', ',') + ' / ' + o.secs + ' s' } };
