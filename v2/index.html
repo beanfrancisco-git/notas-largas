@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1426">
+<title>Fiato</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fiato">
+<link rel="stylesheet" href="app.css?v=2026-12-15a">
+</head>
+<body>
+
+<!-- ===== Inicio ===== -->
+<div class="wrap" id="home">
+  <header>
+    <h1 class="brand"><svg class="logo" viewBox="0 0 170 170" aria-hidden="true"><rect width="170" height="170" rx="38" fill="#16294d"/><g fill="#f2b84b"><rect x="20" y="78" width="62" height="7" rx="2"/><rect x="14" y="75" width="8" height="13" rx="2"/><path d="M80 78 C100 78 112 64 124 51.5 L124 111.5 C112 99 100 85 80 85 Z"/><rect x="40" y="64" width="7" height="16" rx="2"/><rect x="52" y="64" width="7" height="16" rx="2"/><rect x="64" y="64" width="7" height="16" rx="2"/><rect x="39" y="60" width="9" height="5" rx="1.5"/><rect x="51" y="60" width="9" height="5" rx="1.5"/><rect x="63" y="60" width="9" height="5" rx="1.5"/></g><path d="M134 63 Q143 81.5 134 100" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round"/><path d="M146 53 Q159 81.5 146 110" fill="none" stroke="#f7d58c" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg><svg class="wordmark" viewBox="0 0 114 48" role="img" aria-label="Fiato"><defs><linearGradient id="fiAir" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="106" y2="0"><stop offset="0" stop-color="#f2b84b" stop-opacity="0"/><stop offset=".45" stop-color="#f2b84b" stop-opacity=".75"/><stop offset="1" stop-color="#ffe6a3"/></linearGradient></defs><path d="M0 40 C28 45, 62 45, 84 38 C93 35, 99 29, 105 21" fill="none" stroke="url(#fiAir)" stroke-width="2.6" stroke-linecap="round"/><path d="M14 45 C40 47.5, 66 46.5, 88 41" fill="none" stroke="url(#fiAir)" stroke-width="1.4" stroke-linecap="round" opacity=".5"/><text x="2" y="30" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="30">Fiato</text></svg></h1>
+    <div class="hright">
+      <button class="hlvl" id="lvlBtn" aria-label="Nivel"></button>
+      <button class="icon-btn" id="setBtn" aria-label="Configuración"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
+  </header>
+
+  <section class="card today" id="rtCard"></section>
+  <section class="card" id="esCard"></section>
+
+  <div class="foot">
+    <button class="obtn" id="tunerBtn">Afinador</button>
+    <span id="streak"></span>
+  </div>
+</div>
+
+<!-- ===== Estudios ===== -->
+<div class="screen" id="esScreen">
+  <div class="wrap">
+    <div class="sbar">
+      <button class="icon-btn" id="esBack" aria-label="Volver">‹</button>
+      <h2>Estudios</h2>
+      <button class="ibtn" data-info="estudios" aria-label="Información">i</button>
+    </div>
+    <div class="seg" id="esTabs">
+      <button data-t="escalas">Escalas</button>
+      <button data-t="saltos">Saltos</button>
+      <button data-t="intervalos">Intervalos</button>
+    </div>
+    <div id="esBody"></div>
+  </div>
+</div>
+
+<!-- ===== Práctica (rutina, estudios y afinador) ===== -->
+<div class="screen play" id="play">
+  <div class="ptop">
+    <button class="icon-btn" id="pClose" aria-label="Cerrar">✕</button>
+    <div class="ptitle"><b id="pTitle"></b><small id="pSub"></small></div>
+    <button class="icon-btn" id="pListen" aria-label="Escuchar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></button>
+  </div>
+  <div class="pseg" id="pSeg"></div>
+  <div class="pmain">
+    <div class="ptip" id="pTip"></div>
+    <div class="pnote" id="pNote"></div>
+    <div class="pfing" id="pFing"></div>
+    <div class="pchips" id="pChips"></div>
+    <div class="pdots" id="pDots"></div>
+    <div class="pgraph" id="pGraph"></div>
+    <div class="meter" id="pMeter">
+      <div class="bar"></div><div class="zone"></div><div class="tick c" style="left:50%"></div>
+      <div class="needle" id="pNeedle"></div>
+    </div>
+    <div class="pcents" id="pCents"></div>
+    <div class="pstat" id="pStat"></div>
+    <div class="pprog" id="pProg"><div class="pbar"><i id="pFill"></i></div><div class="pbarl"><span id="pBarL"></span><b id="pBarR"></b></div></div>
+  </div>
+  <div class="pfoot" id="pFoot"><button class="gbtn alt" id="pPause">Pausa</button></div>
+  <div class="pmsg" id="pMsg"></div>
+  <div class="pover" id="pOver"></div>
+</div>
+
+<div class="sheet" id="sheet"><div id="sheetIn"></div></div>
+<div id="toast"></div>
+
+<script src="js/base.js?v=2026-12-15a"></script>
+<script src="js/audio.js?v=2026-12-15a"></script>
+<script src="js/engines.js?v=2026-12-15a"></script>
+<script src="js/rutina.js?v=2026-12-15a"></script>
+<script src="js/estudios.js?v=2026-12-15a"></script>
+<script src="js/app.js?v=2026-12-15a"></script>
+</body>
+</html>

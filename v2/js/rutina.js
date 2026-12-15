@@ -1,0 +1,175 @@
+'use strict';
+// Fiato 2 · Mundo 1: la Rutina.
+// Lo de todos los días: notas largas, notas pedales, ataques, flexibilidad y bends o messa di voce.
+// Dura un tiempo (10 minutos al empezar) repartido entre los bloques; el reto es completar ese tiempo.
+// Cada bloque tiene su nivel, que sube cuando sale bien (8 de cada 10) y baja si cuesta mucho (menos de 4 de cada 10).
+// La duración sube un minuto al día siguiente de completarla bien (hasta 30) y baja uno si quedó muy a medias.
+
+const EX = {
+  notas: { name: 'Notas largas', c: '#e3a52c' },
+  pedal: { name: 'Notas pedales', c: '#8b6fd6' },
+  atk:   { name: 'Ataques', c: '#e0603a' },
+  flex:  { name: 'Flexibilidad', c: '#2a9d8f' },
+  bend:  { name: 'Bends', c: '#3d7bd9' },
+  messa: { name: 'Messa di voce', c: '#d65c8e' }
+};
+const LV_MAX = { notas: 8, pedal: 7, atk: 8, flex: 4, bend: 4, messa: 5 };
+const MIN_MIN = 10, MAX_MIN = 30, REST_BLOCK = 10;
+
+// la nota más cómoda (escrita): la que más veces se sostuvo en la app anterior; si no, Sol4
+function comfyOld() {
+  const sc = loadOld('scores') || {};
+  const held = Object.entries(sc).filter(([, s]) => (s.best || 0) >= 5000);
+  if (!held.length) return 67;
+  const m = +held.sort((a, b) => ((b[1].count || 0) - (a[1].count || 0)) || (b[1].best - a[1].best))[0][0];
+  return clamp(writ(m), 57, 72);
+}
+const R = Object.assign({ min: MIN_MIN, next: null, lv: {}, center: null, flexPos: 0, today: null, done: {} }, load('rutina', {}));
+R.lv = Object.assign({ notas: 1, pedal: 1, atk: 1, flex: 1, bend: 1, messa: 1 }, R.lv);
+if (R.center == null) R.center = comfyOld();
+const saveR = () => save('rutina', R);
+
+function makePlan(t, min) {
+  const both = min >= 16, alt = dayNo() % 2 ? 'bend' : 'messa';
+  const parts = [['notas', .3], ['pedal', .1], ['atk', .2], ['flex', .2]].concat(both ? [['bend', .1], ['messa', .1]] : [[alt, .2]]);
+  const tot = min * 60;
+  const blocks = parts.map(([ex, w]) => { const s = Math.max(45, Math.round(tot * w / 15) * 15); return { ex, secs: s, left: s, ok: 0, miss: 0 }; });
+  const diff = tot - blocks.reduce((a, b) => a + b.secs, 0);
+  blocks[0].secs += diff; blocks[0].left += diff;
+  return { date: t, min, blocks, i: 0, done: false, pts0: P.byDay[t] || 0, laps: 0 };
+}
+function planToday() {
+  const t = dayStr();
+  if (R.today && R.today.date === t) return R.today;
+  const y = R.today;
+  if (y && !y.done && !y.extra) {   // ayer quedó muy a medias: hoy un minuto menos
+    const tot = y.blocks.reduce((a, b) => a + b.secs, 0), did = tot - y.blocks.reduce((a, b) => a + b.left, 0);
+    if (did > 30 && did / tot < 0.6) R.min = Math.max(MIN_MIN, R.min - 1);
+  }
+  if (R.next) { R.min = R.next; R.next = null; }
+  R.today = makePlan(t, R.min);
+  saveR();
+  return R.today;
+}
+const planLeft = T => T.blocks.reduce((a, b) => a + Math.max(0, b.left), 0);
+
+// ---- cada bloque con su nivel ----
+const FLEX_POS = ['0', '2', '1', '12', '23', '13', '123'];
+const FLEX_DOWN = { '0': 0, '2': 1, '1': 2, '12': 3, '23': 4, '13': 5, '123': 6 };
+const PARTIAL = { 2: 12, 3: 19, 4: 24, 5: 28, 6: 31 };   // semitonos sobre la pedal (Do3 escrito, al aire)
+const FLEX_PARTS = [[2, 3, 2], [2, 3, 4, 3, 2], [2, 3, 4, 5, 4, 3, 2], [2, 3, 4, 5, 6, 5, 4, 3, 2]];
+const BEND_LV = [[50, 3, 350], [50, 4, 350], [100, 3, 350], [100, 4, 800]];   // profundidad (cents), cuántos, ms abajo
+function blockEngine(ex, onItem) {
+  const lv = R.lv[ex], c = R.center, strict = S.strict, mult = (1 + 0.15 * (lv - 1)) * (strict ? 1.25 : 1), dir = dayNo() % 2 ? 1 : -1;
+  if (ex === 'notas') {
+    // como en los métodos: desde la nota cómoda, medio tono por vez y volviendo a ella (Sol · Fa♯ · Sol · Fa · Sol…)
+    const p = Math.min(6, 1 + lv), seq = [c];
+    for (let k = 1; k <= p; k++) { let w = c + dir * k; if (w < 55 || w > 79) w = c - dir * k; seq.push(w, c); }
+    let k = 0;
+    return LongNote({ next: () => seq[k++ % seq.length], hold: Math.min(20, 6 + 2 * lv), tol: 10, rate: 2 * mult, ex, onItem, tip: 'Nota larga' });
+  }
+  if (ex === 'pedal') {
+    // Do3 pedal y, con el nivel, Si2, Si♭2… volviendo cada vez al Do3
+    const ps = [48, 47, 46, 45, 44, 43, 42].slice(0, lv), seq = ps.flatMap((w, i) => i ? [w, 48] : [w]);
+    let k = 0;
+    return LongNote({ next: () => seq[k++ % seq.length], hold: Math.min(8, 3 + lv), tol: 30, low: true, rate: 3 * mult, ex, onItem, tip: 'Nota pedal · labios sueltos' });
+  }
+  if (ex === 'atk') {
+    const next = stepper(clamp(c - 1 - lv, 54, 84), clamp(c + 1 + lv, 54, 84), c, dir);
+    return Attack({ next, need: Math.min(6, 3 + Math.floor((lv - 1) / 2)), tol: lv <= 2 ? 15 : 10, strict, rate: 20 * mult, ex, onItem });
+  }
+  if (ex === 'flex') {
+    const parts = FLEX_PARTS[Math.min(lv, 4) - 1];
+    return Seq({ repeat: true, ref: 'first', secs: lv >= 3 ? 0.5 : 0.6, tol: 20, win: 800, strict, rate: 12 * mult, ex, onItem, restMs: 3000,
+      next: () => {
+        const pos = FLEX_POS[R.flexPos % FLEX_POS.length];
+        R.flexPos = (R.flexPos + 1) % FLEX_POS.length; saveR();
+        const notes = parts.map(p => 48 + PARTIAL[p] - FLEX_DOWN[pos]);
+        return { notes, cut: notes.map((_, i) => i === 0), tip: 'Ligado · ' + (pos === '0' ? 'al aire' : pos.split('').join('-')) };
+      } });
+  }
+  if (ex === 'bend') {
+    const [depth, reps, hold] = BEND_LV[Math.min(lv, 4) - 1];
+    return Bend({ next: stepper(clamp(c - 2 - lv, 55, 79), clamp(c + 1, 55, 79), c, -1), depth, reps, hold, strict, rate: 10 * mult, ex, onItem });
+  }
+  return Messa({ next: stepper(clamp(c - 1 - lv, 55, 79), clamp(c + lv, 55, 79), c, -1), secs: 6 + 2 * lv, range: 4 + 2 * lv, rate: 50 * mult, ex, onItem });
+}
+function adaptBlock(b) {
+  const n = b.ok + b.miss, ex = b.ex;
+  if (n < 3) return 0;
+  const r = b.ok / n;
+  if (r >= 0.8 && R.lv[ex] < LV_MAX[ex]) { R.lv[ex]++; return 1; }
+  if (r < 0.4 && R.lv[ex] > 1) { R.lv[ex]--; return -1; }
+  return 0;
+}
+function finishRoutine() {
+  const T = R.today;
+  T.done = true;
+  const ok = T.blocks.reduce((a, b) => a + b.ok, 0), miss = T.blocks.reduce((a, b) => a + b.miss, 0), rate = ok + miss ? ok / (ok + miss) : 1;
+  addPoints(20 * T.min, 'rutina');
+  if (!T.extra) {
+    R.done[T.date] = T.min;
+    R.next = rate >= 0.6 && T.min < MAX_MIN ? T.min + 1 : null;
+  }
+  saveR();
+  return { min: T.min, pts: (P.byDay[T.date] || 0) - T.pts0, next: R.next || R.min };
+}
+function anotherLap() {
+  const T = R.today;
+  R.today = Object.assign(makePlan(T.date, T.min), { laps: (T.laps || 0) + 1, extra: true, pts0: P.byDay[T.date] || 0 });
+  saveR();
+}
+
+// ---------- La rutina en la pantalla de práctica ----------
+const RutCtl = {
+  pause: true,
+  saveAt: 0,
+  begin() {
+    const T = planToday();
+    if (T.done) anotherLap();
+    this.drawSeg();
+    if (R.today.i >= R.today.blocks.length) return this.finish();
+    this.startBlock();
+  },
+  startBlock() {
+    const T = R.today, b = T.blocks[T.i];
+    setTitle(EX[b.ex].name, '');
+    setEngine(blockEngine(b.ex, r => { b.ok += r.ok || 0; b.miss += r.miss || 0; }));
+    this.drawSeg();
+  },
+  drawSeg() {
+    const T = R.today;
+    $('pSeg').innerHTML = T.blocks.map((b, k) => `<i style="flex:${b.secs} 1 0;--c:${EX[b.ex].c}"><b id="sg${k}" style="--p:${((b.secs - b.left) / b.secs * 100).toFixed(1)}%"></b></i>`).join('');
+  },
+  tick(now, dt) {
+    const T = R.today, b = T.blocks[T.i];
+    if (!b) return;
+    const silent = now - PL.lastSound > 30000;   // 30 s sin sonido: el tiempo se frena solo hasta que vuelva a sonar
+    PL.autoPaused = silent;
+    if (!silent) { b.left -= dt / 1000; addSecs(dt / 1000); }
+    const g = $('sg' + T.i); if (g) g.style.setProperty('--p', ((b.secs - Math.max(0, b.left)) / b.secs * 100).toFixed(1) + '%');
+    setSub((silent ? '⏸ En pausa · ' : '') + 'quedan ' + mmss(planLeft(T)));
+    if (now - this.saveAt > 5000) { this.saveAt = now; saveR(); savePoints(); }
+    if (b.left <= 0) { b.left = 0; this.endBlock(); }
+  },
+  endBlock() {
+    const T = R.today, b = T.blocks[T.i], ch = adaptBlock(b);
+    if (PL.E && PL.E.stop) PL.E.stop();
+    T.i++;
+    saveR();
+    if (T.i >= T.blocks.length) return this.finish();
+    const nb = T.blocks[T.i];
+    const up = ch > 0 ? `\n⬆ ${EX[b.ex].name}: nivel ${R.lv[b.ex]}` : ch < 0 ? `\n${EX[b.ex].name}: un poco más fácil la próxima` : '';
+    showRest(REST_BLOCK, '✓ ' + EX[b.ex].name + up, EX[nb.ex].name, () => this.startBlock());
+  },
+  finish() {
+    if (PL.E && PL.E.stop) PL.E.stop();
+    PL.E = null;
+    const r = finishRoutine();
+    playFanfare();
+    showOver(`<div class="big">🏆</div><h3>¡Rutina completa!</h3><p>${r.min} minutos de práctica</p>` +
+      `<div class="pts">+${fmtN(r.pts)} puntos</div><div class="next">Mañana: ${r.next} min</div>` +
+      `<div class="btns"><button class="gbtn" data-a="close">Listo</button></div>`, { close: () => playerClose() });
+  },
+  close() { saveR(); savePoints(); }
+};
