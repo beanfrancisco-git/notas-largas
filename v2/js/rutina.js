@@ -80,7 +80,7 @@ function blockEngine(ex, onItem) {
   }
   if (ex === 'flex') {
     const parts = FLEX_PARTS[Math.min(lv, 4) - 1];
-    return Seq({ repeat: true, ref: 'first', secs: lv >= 3 ? 0.5 : 0.6, tol: 20, win: 800, strict, rate: 12 * mult, ex, onItem, restMs: 3000,
+    return Seq({ repeat: true, ref: 'first', secs: lv >= 3 ? 0.5 : 0.6, tol: 20, win: 800, strict, rate: 12 * mult, ex, stat: 'flex', onItem, restMs: 3000,
       next: () => {
         const pos = FLEX_POS[R.flexPos % FLEX_POS.length];
         R.flexPos = (R.flexPos + 1) % FLEX_POS.length; saveR();
@@ -107,6 +107,7 @@ function finishRoutine() {
   T.done = true;
   const ok = T.blocks.reduce((a, b) => a + b.ok, 0), miss = T.blocks.reduce((a, b) => a + b.miss, 0), rate = ok + miss ? ok / (ok + miss) : 1;
   addPoints(20 * T.min, 'rutina');
+  statRut();
   if (!T.extra) {
     R.done[T.date] = T.min;
     R.next = rate >= 0.6 && T.min < MAX_MIN ? T.min + 1 : null;
@@ -155,6 +156,7 @@ const RutCtl = {
   endBlock() {
     const T = R.today, b = T.blocks[T.i], ch = adaptBlock(b);
     if (PL.E && PL.E.stop) PL.E.stop();
+    lgCheck(false);
     T.i++;
     saveR();
     if (T.i >= T.blocks.length) return this.finish();

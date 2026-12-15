@@ -2,7 +2,7 @@
 // Fiato 2 · base: datos guardados, música, puntos y niveles, avisos y hojas.
 // Los archivos se cargan en orden (base → audio → engines → rutina → estudios → app) y comparten el ámbito global.
 
-const APP_VERSION = '2026-12-15a';
+const APP_VERSION = '2026-12-15b';
 const $ = id => document.getElementById(id);
 const KEY = 'fiato2.';
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -89,7 +89,11 @@ function addPoints(p, ex) {
   P.total += p;
   const d = dayStr();
   P.byDay[d] = (P.byDay[d] || 0) + p;
-  if (ex) P.ex[ex] = (P.ex[ex] || 0) + p;
+  if (ex) {
+    P.ex[ex] = (P.ex[ex] || 0) + p;
+    const dc = P.dayCat || (P.dayCat = {}), dd = dc[d] || (dc[d] = {});   // por día y ejercicio, para el gráfico de Progreso
+    dd[ex] = (dd[ex] || 0) + p;
+  }
   savePoints();
   const after = levelInfo(P.total).lvl;
   if (after > before) { toast(`⬆ ¡Nivel ${after} · ${titleOf(after)}!`); if (typeof playFanfare === 'function') playFanfare(); }

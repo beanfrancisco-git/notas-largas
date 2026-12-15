@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fiato">
-<link rel="stylesheet" href="app.css?v=2026-12-15a">
+<link rel="stylesheet" href="app.css?v=2026-12-15b">
 </head>
 <body>
 
@@ -25,12 +25,28 @@
     </div>
   </header>
 
-  <section class="card today" id="rtCard"></section>
-  <section class="card" id="esCard"></section>
+  <section class="tab" id="tab-practicar">
+    <div class="card today" id="rtCard"></div>
+    <div class="card" id="esCard"></div>
+    <div class="foot">
+      <button class="obtn" id="tunerBtn">Afinador</button>
+      <span id="streak"></span>
+    </div>
+  </section>
+  <section class="tab" id="tab-progreso" hidden></section>
+  <section class="tab" id="tab-logros" hidden></section>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Secciones"></nav>
 
-  <div class="foot">
-    <button class="obtn" id="tunerBtn">Afinador</button>
-    <span id="streak"></span>
+<!-- ===== Detalle de una habilidad ===== -->
+<div class="screen" id="skScreen">
+  <div class="wrap">
+    <div class="sbar">
+      <button class="icon-btn" id="skBack" aria-label="Volver">‹</button>
+      <h2 id="skTitle"></h2>
+      <button class="ibtn" id="skInfo" data-info="" aria-label="Información">i</button>
+    </div>
+    <div id="skBody"></div>
   </div>
 </div>
 
@@ -81,12 +97,16 @@
 
 <div class="sheet" id="sheet"><div id="sheetIn"></div></div>
 <div id="toast"></div>
+<div id="logro"><div class="lg-rays"></div><div id="logroCard" class="lg-card"></div></div>
+<div id="logroFx"></div>
 
-<script src="js/base.js?v=2026-12-15a"></script>
-<script src="js/audio.js?v=2026-12-15a"></script>
-<script src="js/engines.js?v=2026-12-15a"></script>
-<script src="js/rutina.js?v=2026-12-15a"></script>
-<script src="js/estudios.js?v=2026-12-15a"></script>
-<script src="js/app.js?v=2026-12-15a"></script>
+<script src="js/base.js?v=2026-12-15b"></script>
+<script src="js/audio.js?v=2026-12-15b"></script>
+<script src="js/engines.js?v=2026-12-15b"></script>
+<script src="js/stats.js?v=2026-12-15b"></script>
+<script src="js/rutina.js?v=2026-12-15b"></script>
+<script src="js/estudios.js?v=2026-12-15b"></script>
+<script src="js/progreso.js?v=2026-12-15b"></script>
+<script src="js/app.js?v=2026-12-15b"></script>
 </body>
 </html>

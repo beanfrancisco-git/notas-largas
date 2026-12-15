@@ -43,14 +43,17 @@ function playerClose() {
   hideOver();
   micStop();
   $('play').classList.remove('on'); lockScroll();
-  savePoints();
+  savePoints(); tmSave();
+  lgCheck(true);
   renderHome();
+  showUnseen();
 }
 function onFrame(f, now, muted) {
   const dt = PL.lastNow ? Math.min(250, now - PL.lastNow) : 0;
   PL.lastNow = now;
   if (f || muted) PL.lastSound = now;
   if (f && !muted) trackReach(f, now);
+  if (PL.ctl && !PL.paused) { try { tmFeed(f, now, muted, PL.E && PL.E.targets ? PL.E.targets() : []); } catch (e) { showErr(e); } }
   if (PL.paused || PL.over || !PL.ctl) return;
   if (PL.ctl.tick) PL.ctl.tick(now, dt);
   if (PL.over || !PL.E) return;
@@ -192,6 +195,8 @@ function renderEsCard() {
 }
 function renderHome() {
   renderLevelBtn();
+  if (S.tab === 'progreso') return renderProgreso();
+  if (S.tab === 'logros') return renderWall();
   renderRutCard();
   renderEsCard();
   const n = streak();
@@ -266,7 +271,9 @@ applyTheme();
 $('lvlBtn').onclick = openLevel;
 $('setBtn').onclick = openSettings;
 $('tunerBtn').onclick = () => playerOpen(TunerCtl);
-renderHome();
+setTab(S.tab);
+if (!load('stats', null)) lgSilent();   // primera vez
+save('tm', TM); saveX();
 if (P.imported && !P.importShown) {
   P.importShown = true; savePoints();
   setTimeout(() => toast(`Se trajeron ${fmtN(P.imported)} puntos de la app anterior`), 600);

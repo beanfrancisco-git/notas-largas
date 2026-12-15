@@ -146,6 +146,7 @@ function EstCtl(L) {
       setTitle(L.title, STAGES[stage] + (S.strict ? ' · modo estricto' : ''));
       $('pSeg').innerHTML = '';
       setEngine(Seq({ ref: 'all', refLen: stage === 2 ? 0.26 : 0.34, secs: stage === 2 ? 0.35 : 0.6, tol, win: 700, strict: S.strict, rate, ex: 'estudios',
+        stat: { sc: 'scale', sa: 'jump' }[L.kind], statHit: L.kind === 'iv' ? 'iv' : null,
         next: () => spec, onDone: res => this.done(res, stage) }));
     },
     tick(now, dt) { addSecs(dt / 1000); },
