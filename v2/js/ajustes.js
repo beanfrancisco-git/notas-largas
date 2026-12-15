@@ -16,8 +16,6 @@ const lvSeg = ex => segS('lv.' + ex, Array.from({ length: LV_MAX[ex] }, (_, i) =
 const group = (name, body) => `<div class="sghd">${name}</div><div class="sgcard">${body}</div>`;
 
 // dificultad de toda la rutina de una vez (como «Dificultad de todos los ejercicios» de la app anterior)
-const LV_PRESET = { facil: { notas: 1, pedal: 1, atk: 1, flex: 1, bend: 1, messa: 1 }, medio: { notas: 4, pedal: 3, atk: 4, flex: 2, bend: 2, messa: 3 },
-  dificil: { notas: 7, pedal: 5, atk: 7, flex: 4, bend: 4, messa: 5 } };
 const LV_PN = { facil: 'Fácil', medio: 'Intermedio', dificil: 'Difícil' };
 const lvPreset = () => Object.keys(LV_PRESET).find(p => Object.keys(LV_PRESET[p]).every(ex => R.lv[ex] === LV_PRESET[p][ex])) || null;
 function setAllLevels(p) { Object.assign(R.lv, LV_PRESET[p]); saveR(); }

@@ -28,6 +28,40 @@ const R = Object.assign({ min: MIN_MIN, next: null, lv: {}, center: null, flexPo
 R.lv = Object.assign({ notas: 1, pedal: 1, atk: 1, flex: 1, bend: 1, messa: 1 }, R.lv);
 if (R.center == null) R.center = comfyOld();
 const saveR = () => save('rutina', R);
+// dificultad de toda la rutina de una vez (Configuración · Práctica)
+const LV_PRESET = { facil: { notas: 1, pedal: 1, atk: 1, flex: 1, bend: 1, messa: 1 }, medio: { notas: 4, pedal: 3, atk: 4, flex: 2, bend: 2, messa: 3 },
+  dificil: { notas: 7, pedal: 5, atk: 7, flex: 4, bend: 4, messa: 5 } };
+// una vez: el nivel de cada bloque arranca desde lo que la app anterior ya sabía (sus dificultades y las mejores marcas)
+if (!R.v3) {
+  const o = loadOld('settings');
+  if (o) {
+    const pr = k => LV_PRESET[(o[k] && o[k].lvl) || 'facil'] || LV_PRESET.facil;
+    const up = (ex, v) => { R.lv[ex] = Math.max(R.lv[ex], v || 1); };
+    up('atk', pr('atk').atk); up('flex', pr('flex').flex); up('bend', pr('bend').bend); up('messa', pr('messa').messa); up('pedal', pr('flex').pedal);
+    const bests = Object.entries(RECORDS).filter(([m]) => writ(+m) >= 57 && writ(+m) <= 76).map(([, b]) => b).sort((a, b) => b - a).slice(0, 5);
+    if (bests.length >= 3) up('notas', clamp(Math.floor((0.6 * bests[Math.floor(bests.length / 2)] / 1000 - 6) / 2), 1, LV_MAX.notas));
+  }
+  R.v3 = 1; saveR();
+}
+// lo que cuesta vuelve más seguido (como en la app anterior): aciertos y fallos por nota en cada bloque
+const HARD = load('hard', {});
+function hardRec(k, ok, miss) {
+  const h = HARD[k] || [0, 0]; h[0] += ok; h[1] += miss;
+  if (h[0] + h[1] > 40) { h[0] *= 0.8; h[1] *= 0.8; }   // pesa más lo reciente
+  HARD[k] = h; save('hard', HARD);
+}
+const hardW = k => { const h = HARD[k] || [0, 0]; return 1 + 4 * (h[1] + 1) / (h[0] + h[1] + 2); };   // sale ≈1 · sin datos 3 · falla hasta 5
+function rndW(arr, wf) { const ws = arr.map(wf); let r = Math.random() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < arr.length; i++) if ((r -= ws[i]) <= 0) return arr[i]; return arr[arr.length - 1]; }
+function withHard(next, lo, hi, ex) {
+  return () => {
+    if (Math.random() < 0.3) {
+      const pool = [];
+      for (let w = lo; w <= hi; w++) if (HARD[ex + '|' + w] && hardW(ex + '|' + w) > 2.5) pool.push(w);
+      if (pool.length) return rndW(pool, w => hardW(ex + '|' + w));
+    }
+    return next();
+  };
+}
 
 function makePlan(t, min) {
   const both = min >= 16, alt = dayNo() % 2 ? 'bend' : 'messa';
@@ -76,7 +110,7 @@ function blockEngine(ex, onItem, focus) {
     return LongNote({ next: () => seq[k++ % seq.length], hold: Math.min(8, 3 + lv), tol: 30, low: true, rate: 3 * mult, ex, onItem, tip: 'Nota pedal · labios sueltos' });
   }
   if (ex === 'atk') {
-    const next = stepper(clamp(c - 1 - lv, 54, 84), clamp(c + 1 + lv, 54, 84), c, dir);
+    const lo = clamp(c - 1 - lv, 54, 84), hi = clamp(c + 1 + lv, 54, 84), next = withHard(stepper(lo, hi, c, dir), lo, hi, ex);
     return Attack({ next, need: Math.min(6, 3 + Math.floor((lv - 1) / 2)), tol: lv <= 2 ? 15 : 10, strict, rate: 20 * mult, ex, onItem });
   }
   if (ex === 'flex') {
@@ -92,14 +126,17 @@ function blockEngine(ex, onItem, focus) {
   }
   if (ex === 'bend') {
     const [depth, reps, hold] = BEND_LV[Math.min(lv, 4) - 1];
-    return Bend({ next: stepper(clamp(c - 2 - lv, 55, 79), clamp(c + 1, 55, 79), c, -1), depth, reps, hold, strict, rate: 10 * mult, ex, onItem });
+    const lo = clamp(c - 2 - lv, 55, 79), hi = clamp(c + 1, 55, 79);
+    return Bend({ next: withHard(stepper(lo, hi, c, -1), lo, hi, ex), depth, reps, hold, strict, rate: 10 * mult, ex, onItem });
   }
-  return Messa({ next: stepper(clamp(c - 1 - lv, 55, 79), clamp(c + lv, 55, 79), c, -1), secs: 6 + 2 * lv, range: 4 + 2 * lv, rate: 50 * mult, ex, onItem });
+  const lo = clamp(c - 1 - lv, 55, 79), hi = clamp(c + lv, 55, 79);
+  return Messa({ next: withHard(stepper(lo, hi, c, -1), lo, hi, ex), secs: 6 + 2 * lv, range: 4 + 2 * lv, rate: 50 * mult, ex, onItem });
 }
-function adaptBlock(b) {
-  const n = b.ok + b.miss, ex = b.ex;
-  if (n < 3) return 0;
-  const r = b.ok / n;
+function adaptBlock(b, min = 3) {
+  const n = b.wok + b.wmiss, ex = b.ex;
+  if (n < min) return 0;
+  const r = b.wok / n;
+  b.wok = b.wmiss = 0;
   if (r >= 0.8 && R.lv[ex] < LV_MAX[ex]) { R.lv[ex]++; return 1; }
   if (r < 0.4 && R.lv[ex] > 1) { R.lv[ex]--; return -1; }
   return 0;
@@ -137,7 +174,14 @@ const RutCtl = {
   startBlock() {
     const T = R.today, b = T.blocks[T.i];
     setTitle(EX[b.ex].name, '');
-    setEngine(blockEngine(b.ex, r => { b.ok += r.ok || 0; b.miss += r.miss || 0; }));
+    b.wok = b.wmiss = 0; this.lv0 = R.lv[b.ex]; this.rebuild = false;
+    this.onItem = r => {
+      b.ok += r.ok || 0; b.miss += r.miss || 0; b.wok += r.ok || 0; b.wmiss += r.miss || 0;
+      if (r.w != null) hardRec(b.ex + '|' + r.w, r.ok || 0, r.miss || 0);
+      const ch = adaptBlock(b, 5);   // se adapta en el momento, sin esperar al día siguiente
+      if (ch) { saveR(); this.rebuild = true; toast(ch > 0 ? `⬆ ${EX[b.ex].name}: nivel ${R.lv[b.ex]}` : `${EX[b.ex].name}: un poco más fácil`); }
+    };
+    setEngine(blockEngine(b.ex, this.onItem));
     this.drawSeg();
   },
   drawSeg() {
@@ -156,10 +200,15 @@ const RutCtl = {
     const g = $('sg' + T.i); if (g) g.style.setProperty('--p', ((b.secs - Math.max(0, b.left)) / b.secs * 100).toFixed(1) + '%');
     setSub('quedan ' + mmss(planLeft(T)) + (PL.autoPaused ? ' · ⏸' : ''));
     if (now - this.saveAt > 5000) { this.saveAt = now; saveR(); savePoints(); }
+    // con el nivel nuevo, el ejercicio se arma de nuevo al terminar el descanso del intento
+    if (this.rebuild && PL.E && PL.E.phase === 'rest' && now >= PL.E.restUntil - 60) { this.rebuild = false; setEngine(blockEngine(b.ex, this.onItem)); }
     if (b.left <= 0) { b.left = 0; this.endBlock(); }
   },
   endBlock() {
-    const T = R.today, b = T.blocks[T.i], ch = adaptBlock(b);
+    const T = R.today, b = T.blocks[T.i];
+    if (b.wok == null) b.wok = b.wmiss = 0;
+    adaptBlock(b);
+    const ch = R.lv[b.ex] - (this.lv0 != null ? this.lv0 : R.lv[b.ex]);
     if (PL.E && PL.E.stop) PL.E.stop();
     lgCheck(false);
     T.i++;

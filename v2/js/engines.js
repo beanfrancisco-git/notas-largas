@@ -25,7 +25,8 @@ function stepper(lo, hi, start, dir = 1) {
     return cur;
   };
 }
-const centsView = c => c == null ? '' : (Math.abs(c) <= 3 ? '0 cents' : sgn(c) + ' cents');
+// pocas palabras: cuántos cents y para qué lado
+const centsView = c => c == null ? '' : Math.abs(c) <= 3 ? '0' : Math.abs(c) <= ENTER ? sgn(c) : sgn(c) + (c > 0 ? ' · alta' : ' · baja');
 
 // ---------- Nota larga (y notas pedales): sostener la nota afinada unos segundos ----------
 // El tiempo afinado se suma; si se va de la nota, se frena (no vuelve a cero).
@@ -67,7 +68,7 @@ function LongNote(o) {
       addPoints(E.hold * o.rate, o.ex);
       statNote(E.T, E.held);
       if (o.record && E.held > (RECORDS[E.T] || 0)) { RECORDS[E.T] = Math.round(E.held); save('records', RECORDS); toast('🏆 Nueva mejor marca en ' + fullName(E.w)); }
-      if (o.onItem) o.onItem({ ok: quick ? 1 : 0, miss: quick ? 0 : 1 });
+      if (o.onItem) o.onItem({ ok: quick ? 1 : 0, miss: quick ? 0 : 1, w: E.w });
       E.phase = 'rest'; E.restUntil = now + (o.restMs || 3000);
     }
   };
@@ -77,7 +78,7 @@ function LongNote(o) {
       prog: { p: 1, ok: true, l: 'Respirar', r: 'sigue en ' + Math.ceil((E.restUntil - now) / 1000) + ' s' } });
     const c = E.c, other = c != null && Math.abs(c) > 50;
     const stat = c == null ? { t: 'Sostener la nota', c: '' } : Math.abs(c) <= o.tol ? { t: '✔ Afinada', c: 'ok' }
-      : other ? { t: 'Sonó ' + fullName(writ(E.cur)), c: 'bad' } : { t: c > 0 ? '♯ Alta · bajar' : '♭ Baja · subir', c: 'bad' };
+      : other ? { t: 'Sonó ' + fullName(writ(E.cur)), c: 'bad' } : { t: '', c: '' };   // alta o baja ya lo dicen la aguja, los cents y el color
     return Object.assign(base, { stat, cents: near(c), centsTxt: centsView(near(c)),
       prog: { p: E.held / (E.hold * 1000), l: o.record ? 'Mejor: ' + fmtS(RECORDS[E.T] || 0) : 'Afinada', r: fmtS(E.held) + ' / ' + E.hold + ' s' } });
   };
@@ -116,7 +117,7 @@ function Attack(o) {
     statTry('note', ok, c);
     E.phase = 'quiet';
     if (E.got >= o.need) {
-      if (o.onItem) o.onItem({ ok: E.ok, miss: E.miss });
+      if (o.onItem) o.onItem({ ok: E.ok, miss: E.miss, w: E.w });
       E.phase = 'rest'; E.restUntil = now + 2500;
     }
   };
@@ -305,7 +306,7 @@ function Bend(o) {
         if (E.rep >= o.reps) {
           addPoints(5 * o.reps, o.ex);
           statDone('bend', now - E.t1, 1 + E.miss);
-          if (o.onItem) o.onItem({ ok: E.ok, miss: E.miss });
+          if (o.onItem) o.onItem({ ok: E.ok, miss: E.miss, w: E.w });
           E.phase = 'rest'; E.restUntil = now + 3000;
           return;
         }
@@ -390,7 +391,7 @@ function Messa(o) {
     if (ok) addPoints(o.rate + (Math.abs(e.dev) <= 15 ? 20 : 0), o.ex);
     statDone('messa', D, 1, ok);
     tmMessa(E.T, E.samples);
-    if (o.onItem) o.onItem({ ok: ok ? 1 : 0, miss: ok ? 0 : 1 });
+    if (o.onItem) o.onItem({ ok: ok ? 1 : 0, miss: ok ? 0 : 1, w: E.w });
     E.res = ok ? `✔ Creció ${Math.round(e.rise)} dB y volvió` : e.rise < o.range ? `Faltó crecer: ${Math.max(0, Math.round(e.rise))} de ${o.range} dB`
       : !shape ? (e.peakT <= D * 0.25 ? 'El ff llegó muy pronto' : 'El ff llegó muy tarde') : 'Faltó volver a pp';
     E.ok = ok;

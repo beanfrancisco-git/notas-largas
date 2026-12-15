@@ -496,3 +496,16 @@ em.up { color:var(--ok); } em.dn { color:var(--bad); }
 .stats3 div { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:3px; min-width:0; }
 .stats3 b { line-height:1.1; }
 .stats3 small { font-size:11.5px; line-height:1.25; }
+
+/* ---- afinador como antes: rojo a la derecha si está alta, a la izquierda si está baja; verde al centro si está afinada ---- */
+.play::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:
+    linear-gradient(to right, rgb(229 57 53 / calc(var(--lo, 0) * .55)) 0%, rgb(229 57 53 / 0) calc(14% + var(--lo, 0) * 36%)),
+    linear-gradient(to left, rgb(229 57 53 / calc(var(--hi, 0) * .55)) 0%, rgb(229 57 53 / 0) calc(14% + var(--hi, 0) * 36%)),
+    radial-gradient(ellipse 75% 45% at 50% 40%, rgb(34 197 94 / calc(var(--in, 0) * .32)) 0%, rgb(34 197 94 / 0) 100%); }
+.meter .tick { background:var(--line); }
+.meter .tick.c { background:var(--ok); }
+.meter.in .needle { background:var(--ok); box-shadow:0 0 16px color-mix(in srgb, var(--ok) 70%, transparent); }
+.pcents { font-size:22px; font-weight:800; min-height:28px; }
+.pcents.ok { color:var(--ok); }
+.pcents.bad { color:var(--bad); }

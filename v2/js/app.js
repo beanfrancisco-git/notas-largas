@@ -42,6 +42,7 @@ function playerClose() {
   PL.ctl = null; PL.E = null; frameHook = null; lowMode = false;
   hideOver();
   micStop();
+  ['--lo', '--hi', '--in'].forEach(k => $('play').style.setProperty(k, 0)); PL.disp = null;
   $('play').classList.remove('on'); lockScroll();
   savePoints(); tmSave();
   lgCheck(true);
@@ -83,10 +84,21 @@ function render(now) {
   if (PL.cache.gk !== gk) { PL.cache.gk = gk; $('pGraph').innerHTML = v.graph || ''; }
   if (v.paint) v.paint();
   const meter = !v.graph;
-  put('pMeter', 'className', 'meter' + (v.cents == null ? ' off' : ''));
+  // aguja suavizada (como antes): mezcla lo nuevo con lo anterior mientras siga la misma nota
+  const c = v.cents;
+  PL.disp = c == null ? null : PL.disp == null || PL.dispK !== nk ? c : PL.disp * 0.55 + c * 0.45;
+  PL.dispK = nk;
+  const d = PL.disp;
+  put('pMeter', 'className', 'meter' + (d == null ? ' off' : Math.abs(d) <= ENTER ? ' in' : ''));
   $('pMeter').style.display = meter ? '' : 'none';
-  if (meter) $('pNeedle').style.left = (50 + clamp(v.cents || 0, -50, 50)) + '%';
-  put('pCents', 'textContent', meter ? v.centsTxt || '' : '');
+  if (meter) $('pNeedle').style.left = (50 + clamp(d || 0, -50, 50)) + '%';
+  put('pCents', 'textContent', meter ? centsView(d) : '');
+  put('pCents', 'className', 'pcents' + (d == null ? '' : Math.abs(d) <= ENTER ? ' ok' : ' bad'));
+  // rojo a la derecha si está alta, a la izquierda si está baja (más intenso cuanto más lejos); verde al centro si está afinada
+  const tv = d == null || Math.abs(d) <= ENTER ? 0 : Math.min(1, (Math.abs(d) - ENTER) / 40), pl = $('play').style;
+  pl.setProperty('--lo', d != null && d < 0 ? tv.toFixed(2) : 0);
+  pl.setProperty('--hi', d != null && d > 0 ? tv.toFixed(2) : 0);
+  pl.setProperty('--in', d != null && Math.abs(d) <= ENTER ? 1 : 0);
   const s = v.stat || { t: '', c: '' };
   put('pStat', 'textContent', s.t);
   put('pStat', 'className', 'pstat' + (s.c ? ' ' + s.c : ''));
@@ -235,7 +247,7 @@ if (darkMQ.addEventListener) darkMQ.addEventListener('change', applyTheme);
 // ---------- Explicaciones (ⓘ) ----------
 INFO.rutina = () => ['Rutina', `<p>Lo de todos los días, en orden: <b>notas largas</b>, <b>notas pedales</b>, <b>ataques</b>, <b>flexibilidad</b> y <b>bends</b> o <b>messa di voce</b> (un día cada uno; con 16 minutos o más, los dos).</p>` +
   `<p>El reto es el tiempo: <b>${R.min} minutos</b> repartidos entre los bloques. Al completarla bien, al día siguiente dura un minuto más (hasta 30). Si queda muy a medias, uno menos (nunca menos de 10).</p>` +
-  `<p>Cada bloque tiene su nivel: sube cuando sale bien 8 de cada 10 veces y baja si cuesta mucho. Fallar no resta nada.</p>` +
+  `<p>Cada bloque tiene su nivel y se adapta en el momento: cada 5 intentos sube si salió bien 8 de cada 10 y baja si costó mucho. Las notas que más cuestan vuelven más seguido. Fallar no resta nada.</p>` +
   `<p>El tiempo corre solo mientras suena la nota afinada: escuchar, respirar o buscar la nota no lo descuentan. Cada ataque afinado suma 2 s y cada nota lograda de una serie, 1 s. Con ⏸ junto al tiempo, el reloj está quieto.</p>` +
   `<p>Entre bloques hay un descanso (en ⚙ Práctica se elige cuánto, o esperar a tocar «Seguir»).</p>`];
 INFO.estudios = () => ['Estudios', `<p><b>Escalas</b>: las 12 tonalidades, mayor y menor, con pentacordio, tríada, escala, arpegio y terceras.</p>` +
