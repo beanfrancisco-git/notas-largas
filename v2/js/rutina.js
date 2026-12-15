@@ -59,7 +59,8 @@ const FLEX_DOWN = { '0': 0, '2': 1, '1': 2, '12': 3, '23': 4, '13': 5, '123': 6 
 const PARTIAL = { 2: 12, 3: 19, 4: 24, 5: 28, 6: 31 };   // semitonos sobre la pedal (Do3 escrito, al aire)
 const FLEX_PARTS = [[2, 3, 2], [2, 3, 4, 3, 2], [2, 3, 4, 5, 4, 3, 2], [2, 3, 4, 5, 6, 5, 4, 3, 2]];
 const BEND_LV = [[50, 3, 350], [50, 4, 350], [100, 3, 350], [100, 4, 800]];   // profundidad (cents), cuántos, ms abajo
-function blockEngine(ex, onItem) {
+// focus: práctica por habilidad (no mueve el recorrido de la rutina)
+function blockEngine(ex, onItem, focus) {
   const lv = R.lv[ex], c = R.center, strict = S.strict, mult = (1 + 0.15 * (lv - 1)) * (strict ? 1.25 : 1), dir = dayNo() % 2 ? 1 : -1;
   if (ex === 'notas') {
     // como en los métodos: desde la nota cómoda, medio tono por vez y volviendo a ella (Sol · Fa♯ · Sol · Fa · Sol…)
@@ -80,10 +81,11 @@ function blockEngine(ex, onItem) {
   }
   if (ex === 'flex') {
     const parts = FLEX_PARTS[Math.min(lv, 4) - 1];
-    return Seq({ repeat: true, ref: 'first', secs: lv >= 3 ? 0.5 : 0.6, tol: 20, win: 800, strict, rate: 12 * mult, ex, stat: 'flex', onItem, restMs: 3000,
+    let fp = R.flexPos;
+    return Seq({ repeat: true, ref: S.fxRef ? 'first' : 'none', hit: S.fxHit, secs: lv >= 3 ? 0.5 : 0.6, tol: 20, win: 800, strict, rate: 12 * mult, ex, stat: 'flex', onItem, restMs: 3000,
       next: () => {
-        const pos = FLEX_POS[R.flexPos % FLEX_POS.length];
-        R.flexPos = (R.flexPos + 1) % FLEX_POS.length; saveR();
+        const pos = FLEX_POS[(focus ? fp++ : R.flexPos) % FLEX_POS.length];
+        if (!focus) { R.flexPos = (R.flexPos + 1) % FLEX_POS.length; saveR(); }
         const notes = parts.map(p => 48 + PARTIAL[p] - FLEX_DOWN[pos]);
         return { notes, cut: notes.map((_, i) => i === 0), tip: 'Ligado · ' + (pos === '0' ? 'al aire' : pos.split('').join('-')) };
       } });
@@ -145,11 +147,14 @@ const RutCtl = {
   tick(now, dt) {
     const T = R.today, b = T.blocks[T.i];
     if (!b) return;
-    const silent = now - PL.lastSound > 30000;   // 30 s sin sonido: el tiempo se frena solo hasta que vuelva a sonar
-    PL.autoPaused = silent;
-    if (!silent) { b.left -= dt / 1000; addSecs(dt / 1000); }
+    if (now - PL.lastSound < 30000) addSecs(dt / 1000);   // minutos de práctica (sin contar silencios largos)
+    // el tiempo de la rutina corre solo con la nota afinada; cada ataque afinado suma 2 s y cada nota lograda de una serie, 1 s
+    const live = now - PL.goodAt < 250;
+    PL.autoPaused = now - PL.goodAt > 1500;
+    if (live) b.left -= dt / 1000;
+    if (PL.E && PL.E.credit) { b.left -= PL.E.credit; PL.E.credit = 0; }
     const g = $('sg' + T.i); if (g) g.style.setProperty('--p', ((b.secs - Math.max(0, b.left)) / b.secs * 100).toFixed(1) + '%');
-    setSub((silent ? '⏸ En pausa · ' : '') + 'quedan ' + mmss(planLeft(T)));
+    setSub('quedan ' + mmss(planLeft(T)) + (PL.autoPaused ? ' · ⏸' : ''));
     if (now - this.saveAt > 5000) { this.saveAt = now; saveR(); savePoints(); }
     if (b.left <= 0) { b.left = 0; this.endBlock(); }
   },
@@ -162,7 +167,7 @@ const RutCtl = {
     if (T.i >= T.blocks.length) return this.finish();
     const nb = T.blocks[T.i];
     const up = ch > 0 ? `\n⬆ ${EX[b.ex].name}: nivel ${R.lv[b.ex]}` : ch < 0 ? `\n${EX[b.ex].name}: un poco más fácil la próxima` : '';
-    showRest(REST_BLOCK, '✓ ' + EX[b.ex].name + up, EX[nb.ex].name, () => this.startBlock());
+    showRest(S.rest, '✓ ' + EX[b.ex].name + up, EX[nb.ex].name, () => this.startBlock());
   },
   finish() {
     if (PL.E && PL.E.stop) PL.E.stop();

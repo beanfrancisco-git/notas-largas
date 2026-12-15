@@ -30,10 +30,10 @@ const centsView = c => c == null ? '' : (Math.abs(c) <= 3 ? '0 cents' : sgn(c) +
 // ---------- Nota larga (y notas pedales): sostener la nota afinada unos segundos ----------
 // El tiempo afinado se suma; si se va de la nota, se frena (no vuelve a cero).
 function LongNote(o) {
-  const E = { phase: 'play', w: null, T: 0, hold: o.hold, held: 0, lastAt: 0, goodAt: 0, f: null, c: null, cur: null, restUntil: 0, t0: 0, key: 0 };
+  const E = { phase: 'play', w: null, T: 0, hold: o.hold, held: 0, lastAt: 0, goodAt: 0, good: 0, nb: 0, f: null, c: null, cur: null, restUntil: 0, t0: 0, key: 0 };
   function nextNote() {
     E.w = o.next(); E.T = real(E.w); E.hold = o.holdFor ? o.holdFor(E.w) : o.hold;
-    E.held = 0; E.lastAt = 0; E.phase = 'play'; E.key++; E.t0 = performance.now();
+    E.held = 0; E.lastAt = 0; E.goodAt = 0; E.nb = S.hold * 1000; E.phase = 'play'; E.key++; E.t0 = performance.now();
     playPip(E.T, 1, true);
   }
   E.start = () => { lowMode = !!o.low; nextNote(); };
@@ -44,14 +44,24 @@ function LongNote(o) {
     if (E.phase === 'rest') { if (now >= E.restUntil) nextNote(); return; }
     const dt = E.lastAt ? Math.min(100, now - E.lastAt) : 0;
     E.lastAt = now;
-    if (muted) { E.f = null; return; }
-    E.f = f;
-    if (!f) { E.c = null; E.cur = null; return; }
-    const mf = freqToMidi(f);
-    E.cur = Math.round(mf); E.c = (mf - E.T) * 100;
-    const on = Math.abs(E.c) <= o.tol;
-    if (on) E.goodAt = now;
-    if (on || (now - E.goodAt < GRACE && Math.abs(E.c) < 50)) E.held += dt;
+    if (muted) {   // mientras suena el bip de la nota sostenida, el tiempo sigue contando
+      E.f = null;
+      if (E.goodAt && now - E.goodAt < 400) { E.held += dt; E.goodAt = E.good = now; }
+    } else {
+      E.f = f;
+      if (!f) { E.c = null; E.cur = null; }
+      else {
+        const mf = freqToMidi(f);
+        E.cur = Math.round(mf); E.c = (mf - E.T) * 100;
+        const on = Math.abs(E.c) <= o.tol;
+        if (on) E.goodAt = now;
+        if (on || (now - E.goodAt < GRACE && Math.abs(E.c) < 50)) { E.held += dt; E.good = now; }
+      }
+    }
+    if (E.held < E.hold * 1000 && S.ntMode !== 'none' && E.held >= E.nb) {   // bip al afinar y, si se elige, repetidos
+      playPip(E.T, S.pipLen, true);
+      E.nb = S.ntMode === 'all' ? E.held + Math.max(S.interval * 1000, S.pipLen * 1000 + 500) : Infinity;
+    }
     if (E.held >= E.hold * 1000) {
       const quick = now - E.t0 <= E.hold * 1000 * 1.8 + 2000;   // salió sin dar muchas vueltas
       addPoints(E.hold * o.rate, o.ex);
@@ -79,12 +89,12 @@ function Attack(o) {
   const E = { phase: 'quiet', w: null, T: 0, got: 0, samples: [], silentAt: null, last: null, restUntil: 0, key: 0, ok: 0, miss: 0, f: null };
   function nextNote() {
     E.w = o.next(); E.T = real(E.w); E.got = 0; E.last = null; E.phase = 'quiet'; E.samples = []; E.key++; E.ok = E.miss = 0;
-    playPip(E.T, 0.8, true);
+    if (S.atkRef) playPip(E.T, refLen(0.8), true);
   }
   E.start = nextNote;
   E.stop = () => {};
   E.targets = () => [E.T];
-  E.replay = () => { if (E.phase !== 'rest') { playPip(E.T, 0.8, true); E.phase = 'quiet'; } };
+  E.replay = () => { if (E.phase !== 'rest') { playPip(E.T, refLen(0.8), true); E.phase = 'quiet'; } };
   E.feed = (f, now, muted) => {
     E.f = muted ? null : f;
     if (E.phase === 'rest') { if (now >= E.restUntil) nextNote(); return; }
@@ -101,7 +111,8 @@ function Attack(o) {
     if (E.samples.length < ATK_FRAMES) return;
     const c = centsTo(median(E.samples.slice(1)), E.T), ok = Math.abs(c) <= o.tol;   // sin el primer golpe
     E.last = { c, ok, m: Math.round(E.T + c / 100) };
-    if (ok) { E.got++; E.ok++; addPoints(o.rate, o.ex); } else { E.miss++; if (o.strict) E.got = 0; }
+    if (ok) { E.got++; E.ok++; addPoints(o.rate, o.ex); E.credit = (E.credit || 0) + 2; if (S.atkHit && E.got < o.need) hitPip(E.T); }
+    else { E.miss++; if (o.strict) E.got = 0; if (S.replay && E.miss % S.replay === 0) playPip(E.T, refLen(0.8), true); }
     statTry('note', ok, c);
     E.phase = 'quiet';
     if (E.got >= o.need) {
@@ -137,22 +148,26 @@ function Seq(o) {
     E.key++;
     listen();
   }
-  function listen() {
+  // ref: 'all' (toda la serie) · 'first' (la nota de la que se arranca) · 'none'; el 🔊 siempre la hace sonar
+  function listen(manual) {
     E.phase = 'listen';
-    if (o.ref === 'all') playSeq(E.tg, o.refLen || 0.36, !E.spec.cut.slice(1).some(Boolean));
-    else playPip(E.tg[Math.min(E.i, E.n - 1)], 0.9, true);
+    const r = manual ? (o.refAll ? 'all' : 'first') : o.ref;
+    if (r === 'all') playSeq(E.tg, o.refLen || 0.36, !E.spec.cut.slice(1).some(Boolean));
+    else if (r === 'first') playPip(E.tg[Math.min(E.i, E.n - 1)], refLen(0.9), true);
   }
   const needAtk = i => E.spec.cut[i] || E.force === i;
   const nm = i => (E.spec.names && E.spec.names[i]) || fullName(E.spec.notes[i]);
   E.start = () => loadSpec(o.next());
   E.stop = () => {};
   E.targets = () => E.tg;
-  E.replay = () => { if (E.phase === 'rest' || E.done) return; E.prev = null; E.force = E.i; E.raw = []; E.samples = []; listen(); };
+  E.replay = () => { if (E.phase === 'rest' || E.done) return; E.prev = null; E.force = E.i; E.raw = []; E.samples = []; listen(true); };
   function noteOk() {
     E.st[E.i] = E.miss[E.i] ? 'late' : 'ok';
     addPoints(o.rate, o.ex);
     if (o.statHit) statTry(o.statHit, true, E.c);
     if (E.force === E.i) E.force = -1;
+    if (o.hit && E.i < E.n - 1) hitPip(E.tg[E.i], false);
+    E.credit = (E.credit || 0) + 1;
     E.prev = E.i; E.i++; E.msg = '';
     if (E.i >= E.n) return finish(performance.now());
     E.phase = needAtk(E.i) ? 'quiet' : 'ready';
@@ -171,6 +186,7 @@ function Seq(o) {
       E.i = i - 1; E.force = i - 1; E.msg = msg + ' · desde ' + nm(i - 1);
     } else E.force = i;
     E.prev = null; E.phase = 'quiet'; E.raw = []; E.samples = []; E.silentAt = now;
+    if (S.replay && E.misses % S.replay === 0) listen(true);
   }
   function finish(now) {
     E.done = true; E.phase = 'rest';
@@ -240,18 +256,28 @@ function Seq(o) {
 // ---------- Bends: centro afinado → bajar con los labios → volver al centro, varias veces sin cortar ----------
 function Bend(o) {
   const E = { w: null, T: 0, phase: 'listen', rep: 0, sub: 'center', settled: false, inAt: null, minC: 0, mins: [], t0: 0, raw: [], silentAt: null,
-    c: null, fail: '', key: 0, ok: 0, miss: 0, restUntil: 0 };
+    c: null, fail: '', key: 0, ok: 0, miss: 0, restUntil: 0, good: 0 };
   function reset() { Object.assign(E, { phase: 'quiet', raw: [], silentAt: null, sub: 'center', settled: false, inAt: null, minC: 0, t0: 0 }); }
-  function listen() { E.phase = 'listen'; playPip(E.T, 0.6, true); }
+  // referencia: un bip · centro, abajo, centro · ninguna (el 🔊 siempre suena)
+  function listen(manual) {
+    E.phase = 'listen';
+    const m = manual ? (S.bdRef === 'three' ? 'three' : 'one') : S.bdRef, L = refLen(0.6);
+    if (m === 'one') playPip(E.T, L, true);
+    else if (m === 'three') playSeq([E.T, E.T - o.depth / 100, E.T], L, true);
+  }
   function nextNote() { E.w = o.next(); E.T = real(E.w); E.key++; E.rep = 0; E.mins = []; E.ok = E.miss = 0; E.fail = ''; E.t1 = performance.now(); reset(); listen(); }
-  function fail(msg) { E.miss++; E.fail = msg; const r = o.strict ? 0 : E.rep, m = o.strict ? [] : E.mins; reset(); E.rep = r; E.mins = m; E.silentAt = performance.now(); }
+  function fail(msg) {
+    E.miss++; E.fail = msg; const r = o.strict ? 0 : E.rep, m = o.strict ? [] : E.mins; reset(); E.rep = r; E.mins = m; E.silentAt = performance.now();
+    if (S.replay && E.miss % S.replay === 0) listen(true);
+  }
+  const reachDown = () => { E.sub = 'up'; E.inAt = null; if (S.bdHit !== 'off') hitPip(E.T - o.depth / 100); };
   E.start = nextNote;
   E.stop = () => {};
   E.targets = () => null;   // el bend se sale de la nota a propósito: no cuenta para la afinación
-  E.replay = () => { if (E.phase !== 'rest') { const r = E.rep, m = E.mins; reset(); E.rep = r; E.mins = m; listen(); } };
+  E.replay = () => { if (E.phase !== 'rest') { const r = E.rep, m = E.mins; reset(); E.rep = r; E.mins = m; listen(true); } };
   E.feed = (f, now, muted) => {
     if (E.phase === 'rest') { if (now >= E.restUntil) nextNote(); return; }
-    if (muted) { E.c = null; return; }
+    if (muted) { if (E.phase === 'run' && now - E.good < 400) E.good = now; E.c = null; return; }   // durante sus bips, el tiempo sigue
     if (E.phase === 'listen') { E.phase = 'quiet'; E.silentAt = now; }
     if (f) { E.raw.push(f); if (E.raw.length > 3) E.raw.shift(); E.silentAt = null; }
     else { E.raw = []; if (E.silentAt == null) E.silentAt = now; }
@@ -260,8 +286,9 @@ function Bend(o) {
     if (E.phase === 'quiet') { if (!fm && now - E.silentAt >= ATK_SILENCE) E.phase = 'ready'; return; }
     if (E.phase === 'ready') { if (!fm) return; E.phase = 'run'; E.t0 = now; E.fail = ''; }
     if (!fm) { if (now - E.silentAt > LIG_CUT) fail('se cortó el aire: el bend va sin cortar'); return; }
+    E.good = now;
     if (!E.settled) {   // primero llegar a la nota
-      if (Math.abs(c) <= ENTER) E.settled = true;
+      if (Math.abs(c) <= ENTER) { E.settled = true; if (S.bdTune !== 'off') playPip(E.T, S.pipLen * (S.bdTune === 'short' ? 0.5 : 1), true); }
       else { if (now - E.t0 > 1500) fail(Math.abs(c) < 50 ? (c > 0 ? `llegó alta (${sgn(c)})` : `llegó baja (${sgn(c)})`) : 'sonó otra nota'); return; }
     }
     if (c < -(o.depth + 45)) { fail('bajó demasiado: llegó a otra nota'); return; }
@@ -274,6 +301,7 @@ function Bend(o) {
       E.inAt = null;
       if (E.sub === 'up') {
         E.rep++; E.ok++; E.mins.push(E.minC); addPoints(o.rate, o.ex);
+        if (S.bdHit === 'both' && E.rep < o.reps) hitPip(E.T);
         if (E.rep >= o.reps) {
           addPoints(5 * o.reps, o.ex);
           statDone('bend', now - E.t1, 1 + E.miss);
@@ -286,8 +314,8 @@ function Bend(o) {
       return;
     }
     if (c <= -o.depth + 15) {
-      if (!o.hold) { E.sub = 'up'; E.inAt = null; return; }
-      if (E.inAt == null) E.inAt = now; else if (now - E.inAt >= o.hold) { E.sub = 'up'; E.inAt = null; }
+      if (!o.hold) { reachDown(); return; }
+      if (E.inAt == null) E.inAt = now; else if (now - E.inAt >= o.hold) reachDown();
     } else E.inAt = null;
   };
   const pos = c => { const lo = -(o.depth + 40), hi = 30; return ((clamp(c, lo, hi) - lo) / (hi - lo) * 100).toFixed(1) + '%'; };
@@ -315,14 +343,14 @@ function Bend(o) {
 // ---------- Messa di voce: pp → ff → pp en una sola nota, sin correrse de la afinación ----------
 function Messa(o) {
   const E = { w: null, T: 0, phase: 'listen', samples: [], t0: 0, lastOn: 0, lastS: 0, tuneAt: null, raw: [], silentAt: null, c: null, fail: '',
-    key: 0, restUntil: 0, res: null, again: false, tries: 0 };
+    key: 0, restUntil: 0, res: null, again: false, tries: 0, good: 0 };
   function reset() { Object.assign(E, { phase: 'quiet', samples: [], raw: [], silentAt: performance.now(), tuneAt: null, t0: 0 }); }
-  function listen() { E.phase = 'listen'; playPip(E.T, 1.2, true); }
+  function listen(manual) { E.phase = 'listen'; if (manual || S.msRef) playPip(E.T, refLen(1.2), true); }
   function nextNote(same) { if (!same) { E.w = o.next(); E.T = real(E.w); E.tries = 0; } E.key++; E.fail = ''; E.res = null; reset(); listen(); }
   E.start = () => nextNote(false);
   E.stop = () => {};
   E.targets = () => [E.T];
-  E.replay = () => { if (E.phase !== 'rest') { reset(); listen(); } };
+  E.replay = () => { if (E.phase !== 'rest') { reset(); listen(true); } };
   function fail(msg) { E.fail = msg; reset(); }
   E.feed = (f, now, muted) => {
     if (E.phase === 'rest') { if (now >= E.restUntil) nextNote(E.again); return; }
@@ -340,7 +368,7 @@ function Messa(o) {
       E.phase = 'run'; E.t0 = now; E.lastOn = now; E.fail = '';
     }
     const t = now - E.t0, D = o.secs * 1000, on = fm && Math.abs(c) <= 60;
-    if (on) E.lastOn = now;
+    if (on) E.lastOn = E.good = now;
     else if (now - E.lastOn > 600) { fail(fm ? 'se fue de la nota' : 'se cortó el sonido'); return; }
     if (on && now - E.lastS >= 50) { E.lastS = now; E.samples.push({ t, db: levelDb(), c }); }
     if (t >= D) done(now);

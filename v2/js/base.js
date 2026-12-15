@@ -2,21 +2,29 @@
 // Fiato 2 · base: datos guardados, música, puntos y niveles, avisos y hojas.
 // Los archivos se cargan en orden (base → audio → engines → rutina → estudios → app) y comparten el ámbito global.
 
-const APP_VERSION = '2026-12-15b';
+const APP_VERSION = '2026-12-15c';
 const $ = id => document.getElementById(id);
 const KEY = 'fiato2.';
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
-function save(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
-function loadOld(k) { try { return JSON.parse(localStorage.getItem('notasLargas.' + k)); } catch (e) { return null; } }
+let NOSAVE = false;   // al importar una copia, mientras se recarga
+function save(k, v) { if (NOSAVE) return; try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
+function loadOld(k) { if (localStorage.getItem(KEY + 'fresh')) return null; try { return JSON.parse(localStorage.getItem('notasLargas.' + k)); } catch (e) { return null; } }
 
 // ---------- Configuración ----------
-const S = Object.assign({ instr: 'bb', a4: 440, volume: 0.7, timbre: 'campana', strict: false, theme: 'auto' }, load('settings', null) || (() => {
-  // primera vez: se traen los ajustes de la app anterior (instrumento, La, volumen, sonido, tema)
-  const o = loadOld('settings') || {}, r = {};
-  ['instr', 'a4', 'volume', 'theme'].forEach(k => { if (o[k] != null) r[k] = o[k]; });
-  if (['campana', 'puro', 'organo'].includes(o.timbre)) r.timbre = o.timbre;
-  return r;
-})());
+const S_DEF = { instr: 'bb', a4: 440, volume: 0.7, timbre: 'campana', strict: false, theme: 'auto',
+  pipUp: false, refMul: 1, fanfare: true, vib: true, sens: 5, rest: 10, replay: 6,
+  ntMode: 'all', hold: 1.5, interval: 1.5, pipLen: 0.8,
+  atkRef: true, atkHit: false, ivRef: true, ivHit: false, jRef: 'all', jSpd: 'normal', jHit: false, fxRef: true, fxHit: false,
+  msRef: true, bdRef: 'one', bdTune: 'short', bdHit: 'off' };
+const S_HAD = load('settings', null);
+const S = Object.assign({}, S_DEF, S_HAD || {});
+if (!S.v3) {   // una vez: los ajustes de la app anterior (si ya se usaba Fiato 2, sin pisar trompeta, La, volumen, sonido ni tema)
+  const o = loadOld('settings') || {}, keep = S_HAD ? ['instr', 'a4', 'volume', 'timbre', 'theme', 'strict', 'rest'] : ['strict', 'rest'];
+  Object.keys(S_DEF).forEach(k => { if (!keep.includes(k) && o[k] != null && typeof o[k] === typeof S_DEF[k]) S[k] = o[k]; });
+  if (typeof o.jRef === 'boolean') S.jRef = o.jRef ? 'all' : 'none';
+  S.v3 = 1;
+  save('settings', S);
+}
 const saveS = () => save('settings', S);
 
 // ---------- Música (MIDI; «escrita» = como se lee en la parte de trompeta) ----------

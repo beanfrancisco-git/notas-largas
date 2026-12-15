@@ -62,7 +62,7 @@ function renderProgreso() {
   let h = `<div class="card lvcard"><div class="lvg"><div class="lvbadge"><b>${lvl}</b><small>NIVEL</small></div><div class="lvtx"><b>${iconOf(lvl)} ${titleOf(lvl)}</b>` +
     `<span class="muted">${fmtN(into)} / ${fmtN(need)} puntos</span></div><button class="ibtn" data-info="puntos" aria-label="Información">i</button></div>` +
     `<div class="lvbar"><i style="width:${(into / need * 100).toFixed(1)}%"></i></div>` +
-    `<div class="stats3"><div><b>${streak()}</b><small>días seguidos</small></div><div><b>${Math.round(wk / 60)}</b><small>min esta semana</small></div>` +
+    `<div class="stats3"><div><b>${streak()}</b><small>días seguidos</small></div><div><b>${Math.round(wk / 60)}</b><small>min en 7 días</small></div>` +
     `<div><b>${fmtK(P.byDay[dayStr()] || 0)}</b><small>puntos hoy</small></div></div></div>`;
   h += `<div class="card"><div class="ctitle"><h2>Habilidades</h2><button class="ibtn" data-info="habilidades" aria-label="Información">i</button></div><div class="sklist">` +
     Object.keys(SK).map(skillRow).join('') + `</div></div>`;
@@ -239,8 +239,8 @@ function focusDef(k, w0) {
       { name: 'Agudo', n: top.length, make: on => LongNote({ next: cyc(top), hold: 5, tol: 20, rate: 3, ex: 'notas', onItem: on, tip: 'Aire rápido, sin apretar' }) },
       { name: 'Pedales', n: 2, make: on => LongNote({ next: cyc(ped), hold: 4, tol: 30, low: true, rate: 3, ex: 'pedal', onItem: on, tip: 'Nota pedal · labios sueltos' }) }] };
   }
-  if (k === 'flex') return { title: 'Flexibilidad', steps: [{ name: 'Flexibilidad', n: 4, make: on => blockEngine('flex', on) }] };
-  if (k === 'son') return { title: 'Sonido', steps: [{ name: 'Messa di voce', n: 2, make: on => blockEngine('messa', on) }, { name: 'Bends', n: 2, make: on => blockEngine('bend', on) }] };
+  if (k === 'flex') return { title: 'Flexibilidad', steps: [{ name: 'Flexibilidad', n: 4, make: on => blockEngine('flex', on, true) }] };
+  if (k === 'son') return { title: 'Sonido', steps: [{ name: 'Messa di voce', n: 2, make: on => blockEngine('messa', on, true) }, { name: 'Bends', n: 2, make: on => blockEngine('bend', on, true) }] };
   // una nota
   const nt = [w0];
   return { title: fullName(w0), notes: nt, steps: [

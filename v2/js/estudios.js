@@ -97,14 +97,26 @@ function nextLesson(tab) {
   const ls = lessonsOf(tab);
   return ls.find(L => { const s = lesState(L.id); return !mastered(s) && s.st[s.s] < 3; }) || ls.find(L => !mastered(lesState(L.id))) || ls[0];
 }
+// lo sugerido según cómo viene: en Escalas, la primera tonalidad sin terminar (ligado en sus 5 dibujos), en orden
+function suggestLesson(tab) {
+  if (tab !== 'escalas') return nextLesson(tab);
+  const ids = i => { const [k, m] = SC_KEYS[i]; return SC_ORDER.map(p => `sc|${k}${m}|${p}`); };
+  let i = SC_KEYS.findIndex((_, j) => ids(j).some(id => lesState(id).st[0] < 3));
+  if (i < 0) i = SC_KEYS.findIndex((_, j) => ids(j).some(id => !mastered(lesState(id))));
+  if (i < 0) i = 0;
+  const [k, mode] = SC_KEYS[i], ls = SC_ORDER.map(p => scLesson(k, mode, p));
+  const L = ls.find(L => { const s = lesState(L.id); return !mastered(s) && s.st[s.s] < 3; }) || ls.find(L => !mastered(lesState(L.id))) || ls[0];
+  return Object.assign({}, L, { keyIdx: i });
+}
 const starsHTML = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
 const previewOf = L => { const sp = specOf(L, 0); return (sp.names || sp.notes.map(fullName)).slice(0, 6).join(' · ') + (sp.notes.length > 6 ? ' …' : ''); };
 
 // ---- Pantalla de Estudios ----
 function renderEstudios() {
   document.querySelectorAll('#esTabs button').forEach(b => b.classList.toggle('sel', b.dataset.t === ES.tab));
-  const tab = ES.tab, ls = lessonsOf(tab), nx = nextLesson(tab);
-  let h = '';
+  const tab = ES.tab, ls = lessonsOf(tab), nx = nextLesson(tab), sg = suggestLesson(tab), ss = lesState(sg.id);
+  let h = `<div class="essug"><div><small>Sugerida</small><b>${esc(sg.title)}</b><em>${mastered(ss) ? 'Repaso' : STAGES[ss.s]}</em></div>` +
+    `<button class="gbtn" id="esGo">Comenzar</button></div>`;
   if (tab === 'escalas') {
     h += `<div class="keys" id="esKeys">` + SC_KEYS.map(([k, mode], i) => {
       const n = SC_ORDER.filter(p => lesState(`sc|${k}${mode}|${p}`).st[0] >= 3).length;
@@ -124,6 +136,7 @@ function renderEstudios() {
     kb.onclick = e => { const b = e.target.closest('button'); if (b) { ES.key = +b.dataset.k; saveES(); renderEstudios(); } };
     const sel = kb.querySelector('.sel'); if (sel) kb.scrollLeft = sel.offsetLeft - kb.clientWidth / 2 + sel.offsetWidth / 2;
   }
+  $('esGo').onclick = () => { if (sg.keyIdx != null) { ES.key = sg.keyIdx; saveES(); } openLesson(sg); };
   $('esBody').querySelectorAll('.les').forEach(b => b.onclick = () => openLesson(ls.find(L => L.id === b.dataset.id)));
 }
 function openEstudios(tab) {
@@ -145,7 +158,8 @@ function EstCtl(L) {
       const tol = S.strict ? 10 : 15, rate = RATE[L.kind] * [1, 1.2, 1.4][stage] * (S.strict ? 1.25 : 1);
       setTitle(L.title, STAGES[stage] + (S.strict ? ' · modo estricto' : ''));
       $('pSeg').innerHTML = '';
-      setEngine(Seq({ ref: 'all', refLen: stage === 2 ? 0.26 : 0.34, secs: stage === 2 ? 0.35 : 0.6, tol, win: 700, strict: S.strict, rate, ex: 'estudios',
+      setEngine(Seq({ ref: L.kind === 'iv' ? (S.ivRef ? 'all' : 'none') : S.jRef, refAll: true, hit: L.kind === 'iv' ? S.ivHit : S.jHit,
+        refLen: (stage === 2 ? 0.26 : 0.34) * ({ slow: 1.4, fast: 0.7 }[S.jSpd] || 1), secs: stage === 2 ? 0.35 : 0.6, tol, win: 700, strict: S.strict, rate, ex: 'estudios',
         stat: { sc: 'scale', sa: 'jump' }[L.kind], statHit: L.kind === 'iv' ? 'iv' : null,
         next: () => spec, onDone: res => this.done(res, stage) }));
     },

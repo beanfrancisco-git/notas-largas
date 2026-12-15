@@ -9,7 +9,8 @@ let micOn = false, rafId = 0, wakeLock = null, muteUntil = 0, lastFrameAt = 0, m
 let lowMode = false;     // notas pedales: se analiza con más alcance hacia el grave
 let frameHook = null;    // (freq, now, muted) → lo maneja la pantalla de práctica
 let micLostHook = null;  // el sistema cortó el micrófono (al volver a la app)
-const PITCH_N = 1024, THRESH = 0.01;   // muestras para el tono · volumen mínimo (RMS)
+const PITCH_N = 1024;   // muestras para el tono
+const thresh = () => Math.pow(10, -1 - S.sens * 0.2);   // volumen mínimo (RMS) según la sensibilidad (5 → 0,01)
 
 // ---------- Salida: cadena pensada para el parlante del celular (se oye sobre la trompeta) ----------
 const PIP_BOOST = 2.2, MAKEUP = 4, CEIL = 0.8;
@@ -52,9 +53,18 @@ function osc(type, f, t, dest, attack, peak, keep, len) {
 const TIMBRES = {
   campana(f, t, d, L) { osc('sine', f * 2, t, d, .005, .2, .2, L); osc('sine', f * 3, t, d, .005, .1, .1, L); return osc('sine', f, t, d, .005, .7, .35, L); },
   puro(f, t, d, L) { return osc('sine', f, t, d, .01, 1, 1, L); },
-  organo(f, t, d, L) { osc('sine', f * 2, t, d, .02, .25, 1, L); osc('sine', f * 3, t, d, .02, .12, 1, L); return osc('sine', f, t, d, .02, .6, 1, L); }
+  organo(f, t, d, L) { osc('sine', f * 2, t, d, .02, .25, 1, L); osc('sine', f * 3, t, d, .02, .12, 1, L); return osc('sine', f, t, d, .02, .6, 1, L); },
+  beep(f, t, d, L) { return osc('triangle', f, t, d, .005, 1, 1, L); },
+  madera(f, t, d, L) { osc('sine', f * 4, t, d, .002, .15, .05, L); return osc('triangle', f, t, d, .002, .85, .4, L); },
+  marimba(f, t, d, L) { osc('sine', f * 4, t, d, .002, .15, .02, L); return osc('sine', f, t, d, .003, .85, .3, L); },
+  digital(f, t, d, L) {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(f * 4, 8000); lp.connect(d);
+    return osc('square', f, t, lp, .005, .5, 1, L);
+  },
+  suave(f, t, d, L) { return osc('sine', f, t, d, .06, 1, 1, L); }
 };
-const BRILLO_KEEP = { campana: .5, puro: 1, organo: 1 };
+const TIMBRE_N = { campana: 'Campanita', puro: 'Tono puro', organo: 'Órgano', beep: 'Beep', madera: 'Madera', marimba: 'Marimba', digital: 'Digital', suave: 'Suave' };
+const BRILLO_KEEP = { campana: .5, puro: 1, organo: 1, beep: 1, madera: .3, marimba: .3, digital: 1, suave: 1 };
 // armónicos de refuerzo: el parlante del celu casi no da graves, así la altura se oye igual
 function brillo(f, t, d, L, keep, amt) {
   osc('sine', f * 2, t, d, .005, .5 * amt, keep, L);
@@ -63,7 +73,8 @@ function brillo(f, t, d, L, keep, amt) {
 }
 // altura del bip: la nota real; una nota sola desde Do5 escrito suena una octava abajo (no satura)
 // y las pedales una octava arriba (el parlante no las da). Desde Mi5 suena un poco más suave.
-function pipShift(m, one) { const w = writ(m); return w < 54 ? 12 : one && w >= 72 ? -12 : 0; }
+// Con «Una octava arriba» (S.pipUp) la guía de una nota sola hasta Si4 suena una octava más aguda.
+function pipShift(m, one) { const w = writ(m); return w < 54 ? 12 : one && w >= 72 ? -12 : one && S.pipUp ? 12 : 0; }
 function pip(m, t, len, one) {
   const st = pipShift(m, one), w = writ(m) + st, f = midiToFreq(m + st);
   const db = w < 76 ? 0 : Math.min(6, 1.5 + (w - 76) * 0.5), vol = Math.pow(10, -db / 20), amt = w <= 72 ? 1 : Math.max(0.4, 1 - (w - 72) * 0.05);
@@ -78,8 +89,11 @@ function playPip(m, len = 0.8, one = true) {
   ensureCtx();
   const t = ctx.currentTime + 0.02, dur = pip(m, t, len, one) * 1000;
   muteUntil = Math.max(muteUntil, performance.now() + 20 + dur + 180);
+  if (S.vib && navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) { try { navigator.vibrate(30); } catch (e) {} }
   return dur + 20;
 }
+const hitPip = (m, one = true) => playPip(m, S.pipLen * 0.5, one);   // bip corto de acierto (opcional)
+const refLen = v => v * (S.refMul || 1);                             // duración de las notas de referencia
 // varias notas seguidas (reales): ligado = casi pegadas
 function playSeq(ms, len = 0.4, lig = true) {
   ensureCtx();
@@ -91,7 +105,7 @@ function playSeq(ms, len = 0.4, lig = true) {
 }
 // festejo sutil: arpegio mayor sobre una nota cómoda
 function playFanfare(m) {
-  if (!ctx) return;
+  if (!ctx || !S.fanfare) return;
   if (m == null) m = real(67);
   const base = m + pipShift(m, true), delay = Math.max(0, muteUntil - 180 - performance.now()) / 1000, t0 = ctx.currentTime + 0.03 + delay;
   let end = 0;
@@ -109,7 +123,7 @@ function detectPitch(x, sr, minHz, maxHz) {
   let rms = 0;
   for (let i = 0; i < N; i++) rms += x[i] * x[i];
   rms = Math.sqrt(rms / N);
-  if (rms < THRESH) return null;
+  if (rms < thresh()) return null;
   const minLag = Math.max(2, Math.floor(sr / maxHz));
   const maxLag = Math.min(Math.floor(sr / minHz), N >> 1);
   if (!nsdf || nsdf.length < maxLag + 2) nsdf = new Float32Array(maxLag + 2);

@@ -3,7 +3,7 @@
 
 // ---------- Pantalla de práctica ----------
 // ctl = { begin(), tick?(now, dt), pause: bool, close?() } · el ejercicio en curso es PL.E
-const PL = { ctl: null, E: null, paused: false, pauseOver: false, autoPaused: false, over: false, lastNow: 0, lastSound: 0, cache: {}, restT: 0 };
+const PL = { ctl: null, E: null, paused: false, pauseOver: false, autoPaused: false, over: false, lastNow: 0, lastSound: 0, goodAt: 0, cache: {}, restT: 0 };
 function setTitle(t, sub) { $('pTitle').textContent = t; setSub(sub || ''); }
 function setSub(s) { if (PL.cache.sub !== s) { PL.cache.sub = s; $('pSub').textContent = s; } }
 function put(id, prop, val) { const k = id + '.' + prop; if (PL.cache[k] === val) return; PL.cache[k] = val; $(id)[prop] = val; }
@@ -14,7 +14,7 @@ function setEngine(E) {
   E.start();
 }
 async function playerOpen(ctl) {
-  Object.assign(PL, { ctl, E: null, paused: false, pauseOver: false, autoPaused: false, lastNow: 0, lastSound: performance.now(), cache: {} });
+  Object.assign(PL, { ctl, E: null, paused: false, pauseOver: false, autoPaused: false, lastNow: 0, lastSound: performance.now(), goodAt: 0, cache: {} });
   errShown = false; $('pMsg').textContent = ''; $('pMsg').classList.remove('err');
   $('pFoot').classList.toggle('hide', !ctl.pause);
   $('pSeg').innerHTML = '';
@@ -58,6 +58,9 @@ function onFrame(f, now, muted) {
   if (PL.ctl.tick) PL.ctl.tick(now, dt);
   if (PL.over || !PL.E) return;
   PL.E.feed(f, now, muted);
+  // ¿suena la nota afinada? (el tiempo de la rutina corre solo así); cada ejercicio puede decirlo él mismo con E.good
+  const E = PL.E;
+  if (E && (E.good != null ? E.good === now : f && !muted && (E.targets ? E.targets() || [] : []).some(t => Math.abs(centsTo(f, t)) <= 30))) PL.goodAt = now;
   if (PL.E && !PL.over) render(now);
 }
 function render(now) {
@@ -108,8 +111,9 @@ function hideOver() { PL.over = false; PL.pauseOver = false; clearInterval(PL.re
 function showRest(secs, title, nextName, fn) {
   let n = secs;
   const go = () => { hideOver(); fn(); };
-  showOver(`<p>${esc(title)}</p><div class="count">${n}</div><div class="next">Sigue: ${esc(nextName)}</div>` +
-    `<div class="btns"><button class="gbtn" data-a="go">Seguir ya</button></div>`, { go });
+  showOver(`<p>${esc(title)}</p>` + (n ? `<div class="count">${n}</div>` : '') + `<div class="next">Sigue: ${esc(nextName)}</div>` +
+    `<div class="btns"><button class="gbtn" data-a="go">${n ? 'Seguir ya' : 'Seguir'}</button></div>`, { go });
+  if (!n) return;   // «Esperar»: sigue al tocar
   PL.restT = setInterval(() => {
     if (PL.paused) return;
     n--;
@@ -228,36 +232,12 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0b1426' : '#f6f1e7';
 }
 if (darkMQ.addEventListener) darkMQ.addEventListener('change', applyTheme);
-function openSettings() {
-  const seg = (k, opts) => `<div class="seg" data-k="${k}">` + opts.map(([v, n]) => `<button data-v="${v}" class="${String(S[k]) === v ? 'sel' : ''}">${n}</button>`).join('') + `</div>`;
-  openSheet(`<h3><span>Configuración</span></h3>` +
-    `<div class="set"><div class="top"><span>Trompeta</span></div>${seg('instr', [['bb', 'Si♭'], ['c', 'Do'], ['eb', 'Mi♭']])}</div>` +
-    `<div class="set"><div class="top"><span>La de referencia</span><b id="a4v">${S.a4} Hz</b></div><input type="range" id="a4" min="430" max="450" step="1" value="${S.a4}"></div>` +
-    `<div class="set"><div class="top"><span>Volumen de las notas guía</span><b id="volv">${Math.round(S.volume * 100)} %</b></div><input type="range" id="vol" min="0" max="1" step="0.05" value="${S.volume}"></div>` +
-    `<div class="set"><div class="top"><span>Sonido de las notas guía</span></div>${seg('timbre', [['campana', 'Campana'], ['puro', 'Puro'], ['organo', 'Órgano']])}</div>` +
-    `<div class="set"><div class="top"><span>Modo estricto</span><button class="ibtn" data-info="estricto" aria-label="Información">i</button><button class="sw${S.strict ? ' on' : ''}" id="strictSw" aria-label="Modo estricto"></button></div></div>` +
-    `<div class="set"><div class="top"><span>Tema</span></div>${seg('theme', [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']])}</div>` +
-    `<button class="gbtn alt" data-close>Cerrar</button>` +
-    `<div class="ver">Fiato · versión ${APP_VERSION}</div>`, renderHome);
-  const box = $('sheetIn');
-  box.querySelectorAll('.seg[data-k]').forEach(sg => sg.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const k = sg.dataset.k; S[k] = b.dataset.v; saveS();
-    sg.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
-    if (k === 'theme') applyTheme();
-    if (k === 'timbre') playPip(real(67), 0.6, true);
-  });
-  $('a4').oninput = e => { S.a4 = +e.target.value; $('a4v').textContent = S.a4 + ' Hz'; saveS(); };
-  $('vol').oninput = e => { S.volume = +e.target.value; $('volv').textContent = Math.round(S.volume * 100) + ' %'; setVolume(); saveS(); };
-  $('vol').onchange = () => playPip(real(67), 0.6, true);
-  $('strictSw').onclick = e => { S.strict = !S.strict; saveS(); e.currentTarget.classList.toggle('on', S.strict); };
-}
-
 // ---------- Explicaciones (ⓘ) ----------
 INFO.rutina = () => ['Rutina', `<p>Lo de todos los días, en orden: <b>notas largas</b>, <b>notas pedales</b>, <b>ataques</b>, <b>flexibilidad</b> y <b>bends</b> o <b>messa di voce</b> (un día cada uno; con 16 minutos o más, los dos).</p>` +
   `<p>El reto es el tiempo: <b>${R.min} minutos</b> repartidos entre los bloques. Al completarla bien, al día siguiente dura un minuto más (hasta 30). Si queda muy a medias, uno menos (nunca menos de 10).</p>` +
   `<p>Cada bloque tiene su nivel: sube cuando sale bien 8 de cada 10 veces y baja si cuesta mucho. Fallar no resta nada.</p>` +
-  `<p>Con 30 segundos sin sonido el tiempo se frena solo y vuelve a correr al tocar. Entre bloques hay 10 segundos de descanso.</p>`];
+  `<p>El tiempo corre solo mientras suena la nota afinada: escuchar, respirar o buscar la nota no lo descuentan. Cada ataque afinado suma 2 s y cada nota lograda de una serie, 1 s. Con ⏸ junto al tiempo, el reloj está quieto.</p>` +
+  `<p>Entre bloques hay un descanso (en ⚙ Práctica se elige cuánto, o esperar a tocar «Seguir»).</p>`];
 INFO.estudios = () => ['Estudios', `<p><b>Escalas</b>: las 12 tonalidades, mayor y menor, con pentacordio, tríada, escala, arpegio y terceras.</p>` +
   `<p><b>Saltos</b>: ida y vuelta entre dos notas, ligado. <b>Intervalos</b>: de a pares, subiendo y bajando, atacando la primera nota de cada par.</p>` +
   `<p>Primero suena el ejercicio y después se toca. Si una nota falla, se repite desde la anterior; si no sale en 3 intentos, se sigue con la próxima.</p>` +
@@ -271,7 +251,9 @@ applyTheme();
 $('lvlBtn').onclick = openLevel;
 $('setBtn').onclick = openSettings;
 $('tunerBtn').onclick = () => playerOpen(TunerCtl);
+const FIRST = load('rutina', null) == null;
 setTab(S.tab);
+if (FIRST) askStartLevel();
 if (!load('stats', null)) lgSilent();   // primera vez
 save('tm', TM); saveX();
 if (P.imported && !P.importShown) {
