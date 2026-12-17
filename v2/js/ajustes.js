@@ -204,7 +204,7 @@ INFO.set_saltos = ['Saltos, Escalas y Flexibilidad', `<p><b>Escuchar la serie an
   `<p><b>Velocidad:</b> qué tan rápido suena la serie.</p><p><b>Bip en cada nota lograda:</b> mientras suena, el afinador no escucha.</p>` +
   `<p><b>Flexibilidad:</b> nivel del bloque de la rutina y si suena la nota de inicio.</p>`];
 INFO.set_messa = ['Messa di voce', `<p><b>Nivel:</b> el del bloque de la rutina (más largo y con más diferencia de volumen).</p><p>Durante la messa no suena ningún bip: el afinador escucha todo el tiempo para medir el volumen y la afinación.</p>` +
-  `<p>En la messa el micrófono escucha también el pp más suave: conviene empezar lo más suave posible, porque cuenta lo que crece desde ahí.</p>`];
+  `<p>En la messa el micrófono escucha hasta el pp más suave que deja oír el ruido del lugar: conviene empezar lo más suave posible, porque cuenta lo que crece desde ahí.</p>`];
 INFO.set_bends = ['Bends', `<p><b>Un bip:</b> suena solo la nota. <b>Centro, abajo, centro:</b> también se escucha cuánto bajar.</p>` +
   `<p><b>Bip al afinar el centro:</b> una vez, al llegar afinado a la nota. Corto = la mitad del bip.</p>` +
   `<p><b>Bip en cada bend:</b> con la nota bajada, al llegar a la profundidad pedida (y otro al volver, si se elige).</p>`];

@@ -7,11 +7,15 @@
 let ctx = null, outGain = null, hiOut = null, stream = null, analyser = null, buf = null, pbuf = null, lowBuf = null;
 let micOn = false, rafId = 0, wakeLock = null, muteUntil = 0, lastFrameAt = 0, micT0 = 0, lastPitchAt = 0, diagAt = 0;
 let lowMode = false;     // notas pedales: se analiza con más alcance hacia el grave
-let softMode = false;    // messa di voce: se escucha también el pp más suave (unos 10 dB menos de volumen mínimo)
+let softMode = false;    // messa di voce: se escucha también el pp más suave (el mínimo se acerca al ruido del lugar)
+let noiseRms = 0;        // ruido del lugar: lo más bajo que llega cuando no suena ninguna nota (sube despacio si el lugar se vuelve ruidoso)
 let frameHook = null;    // (freq, now, muted) → lo maneja la pantalla de práctica
 let micLostHook = null;  // el sistema cortó el micrófono (al volver a la app)
 const PITCH_N = 1024;   // muestras para el tono
-const thresh = () => Math.pow(10, -1 - S.sens * 0.2) * (softMode ? 0.3 : 1);   // volumen mínimo (RMS) según la sensibilidad (5 → 0,01)
+const baseThresh = () => Math.pow(10, -1 - S.sens * 0.2);   // volumen mínimo (RMS) según la sensibilidad (5 → 0,01)
+// en la messa: 8 dB por encima del ruido del lugar, entre −66 dB y 10 dB menos que el mínimo de siempre
+const thresh = () => !softMode ? baseThresh() : !noiseRms ? baseThresh() * 0.3 : clamp(noiseRms * 2.5, 0.0005, baseThresh() * 0.3);
+function trackNoise(r) { noiseRms = !noiseRms || r < noiseRms ? r : Math.min(r, noiseRms * 1.003); }
 
 // ---------- Salida: cadena pensada para el parlante del celular (se oye sobre la trompeta) ----------
 const PIP_BOOST = 2.2, MAKEUP = 4, CEIL = 0.8;
@@ -218,6 +222,7 @@ function loop() {
   if (!muted) {
     f = lowMode ? detectLow() : detectPitch(pbuf, ctx.sampleRate, 90, 1600);
     if (f) lastPitchAt = now;
+    else { let r = 0; for (let i = 0; i < pbuf.length; i++) r += pbuf[i] * pbuf[i]; trackNoise(Math.sqrt(r / pbuf.length)); }
   }
   diag(now);
   if (frameHook) { try { frameHook(f, now, muted); } catch (e) { showErr(e); } }

@@ -120,11 +120,14 @@ function blockEngine(ex, onItem, focus, vary = 0) {
   }
   if (ex === 'flex') {
     const parts = FLEX_PARTS[Math.min(lv, 4) - 1];
+    // posiciones según el registro del nivel: la nota grave (Do4 al aire; cada posición, medio tono más abajo) no baja más de un tono
+    // del registro: en los niveles 1 y 2, al aire, 2 y 1 (Do4, Si3, Si♭3); con el nivel se suman 1-2, 2-3, 1-3 y 1-2-3
+    const poss = FLEX_POS.filter(p => 60 - FLEX_DOWN[p] >= rlo - 2);
     let fp = R.flexPos;
     return Seq({ repeat: true, ref: S.fxRef ? 'first' : 'none', hit: S.fxHit, secs: lv >= 3 ? 0.5 : 0.6, tol: 20, win: 800, strict, rate: 12 * mult, ex, stat: 'flex', onItem, restMs: 3000,
       next: () => {
-        const pos = FLEX_POS[(focus ? fp++ : R.flexPos) % FLEX_POS.length];
-        if (!focus) { R.flexPos = (R.flexPos + 1) % FLEX_POS.length; saveR(); }
+        const pos = poss[(focus ? fp++ : R.flexPos) % poss.length];
+        if (!focus) { R.flexPos = (R.flexPos + 1) % poss.length; saveR(); }
         const notes = parts.map(p => 48 + PARTIAL[p] - FLEX_DOWN[pos]);
         return { notes, cut: notes.map((_, i) => i === 0), tip: 'Ligado · ' + (pos === '0' ? 'al aire' : pos.split('').join('-')) };
       } });
