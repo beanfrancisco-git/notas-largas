@@ -90,17 +90,18 @@ function render(now) {
   PL.dispK = nk;
   const d = PL.disp;
   // muy lejos de la nota (otra nota, una quinta, una octava): aguja al borde, color a pleno y «Subir» o «Bajar»
-  const far = d == null && v.raw != null && Math.abs(v.raw) > 60, e = far ? v.raw : d;
-  put('pMeter', 'className', 'meter' + (far ? ' far' : d == null ? ' off' : Math.abs(d) <= ENTER ? ' in' : ''));
+  const far = d == null && v.raw != null && Math.abs(v.raw) > 60, e = far ? v.raw : d, Z = v.zone || ENTER;   // Z: ancho de lo afinado (más ancho en pedales)
+  if (PL.cache.z !== Z) { PL.cache.z = Z; const zs = $('pMeter').querySelector('.zone').style; zs.left = (50 - Z) + '%'; zs.width = 2 * Z + '%'; }
+  put('pMeter', 'className', 'meter' + (far ? ' far' : d == null ? ' off' : Math.abs(d) <= Z ? ' in' : ''));
   $('pMeter').style.display = meter ? '' : 'none';
   if (meter) $('pNeedle').style.left = (50 + clamp(e || 0, -50, 50)) + '%';
-  put('pCents', 'textContent', meter ? (far ? (v.raw > 0 ? '⬇ Bajar' : '⬆ Subir') : centsView(d)) : '');
-  put('pCents', 'className', 'pcents' + (e == null ? '' : Math.abs(e) <= ENTER ? ' ok' : ' bad'));
+  put('pCents', 'textContent', meter ? (far ? (v.raw > 0 ? '⬇ Bajar' : '⬆ Subir') : centsView(d, Z)) : '');
+  put('pCents', 'className', 'pcents' + (e == null ? '' : Math.abs(e) <= Z ? ' ok' : ' bad'));
   // rojo a la derecha si está alta, a la izquierda si está baja (más intenso cuanto más lejos); verde al centro si está afinada
-  const tv = e == null || Math.abs(e) <= ENTER ? 0 : Math.min(1, (Math.abs(e) - ENTER) / 40), pl = $('play').style;
+  const tv = e == null || Math.abs(e) <= Z ? 0 : Math.min(1, (Math.abs(e) - Z) / 40), pl = $('play').style;
   pl.setProperty('--lo', e != null && e < 0 ? tv.toFixed(2) : 0);
   pl.setProperty('--hi', e != null && e > 0 ? tv.toFixed(2) : 0);
-  pl.setProperty('--in', d != null && Math.abs(d) <= ENTER ? 1 : 0);
+  pl.setProperty('--in', d != null && Math.abs(d) <= Z ? 1 : 0);
   const s = v.stat || { t: '', c: '' };
   put('pStat', 'textContent', s.t);
   put('pStat', 'className', 'pstat' + (s.c ? ' ' + s.c : ''));

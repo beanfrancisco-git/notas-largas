@@ -112,7 +112,7 @@ function blockEngine(ex, onItem, focus, vary = 0) {
     // la primera pedal es Fa3 y de ahí hacia abajo, medio tono por vez: Fa3, Mi3, Mi♭3… (con el nivel llega más abajo)
     const seq = Array.from({ length: lv + 1 }, (_, i) => 53 - i);
     let k = 0;
-    return LongNote({ next: () => seq[k++ % seq.length], hold: Math.min(8, 3 + lv), tol: 30, low: true, rate: 3 * mult, ex, onItem, tip: 'Nota pedal · labios sueltos' });
+    return LongNote({ next: () => seq[k++ % seq.length], hold: Math.min(8, 3 + lv), tol: 20, low: true, rate: 3 * mult, ex, onItem, tip: 'Nota pedal · labios sueltos' });
   }
   if (ex === 'atk') {
     const lo = clamp(c - 1 - lv, rlo, rhi), hi = clamp(c + 1 + lv, rlo, rhi), next = withHard(stepper(lo, hi, c, dir), lo, hi, ex);

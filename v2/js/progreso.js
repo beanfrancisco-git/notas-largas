@@ -247,7 +247,7 @@ function focusDef(k, w0) {
     const top = [...new Set([REACH.hi - 1, REACH.hi, Math.min(86, REACH.hi + 1)])], ped = [53, 52];
     return { title: 'Registro', notes: top, steps: [
       { name: 'Agudo', n: top.length, make: on => LongNote({ next: cyc(top), hold: 5, tol: 20, rate: 3, ex: 'notas', onItem: on, tip: 'Aire rápido, sin apretar' }) },
-      { name: 'Pedales', n: 2, make: on => LongNote({ next: cyc(ped), hold: 4, tol: 30, low: true, rate: 3, ex: 'pedal', onItem: on, tip: 'Nota pedal · labios sueltos' }) }] };
+      { name: 'Pedales', n: 2, make: on => LongNote({ next: cyc(ped), hold: 4, tol: 20, low: true, rate: 3, ex: 'pedal', onItem: on, tip: 'Nota pedal · labios sueltos' }) }] };
   }
   if (k === 'flex') return { title: 'Flexibilidad', steps: [{ name: 'Flexibilidad', n: 4, make: on => blockEngine('flex', on, true) }] };
   if (k === 'son') return { title: 'Sonido', steps: [{ name: 'Messa di voce', n: 2, make: on => blockEngine('messa', on, true) }, { name: 'Bends', n: 2, make: on => blockEngine('bend', on, true) }] };

@@ -26,7 +26,7 @@ function stepper(lo, hi, start, dir = 1) {
   };
 }
 // pocas palabras: cuántos cents y para qué lado
-const centsView = c => c == null ? '' : Math.abs(c) <= 3 ? '0' : Math.abs(c) <= ENTER ? sgn(c) : sgn(c) + (c > 0 ? ' · alta' : ' · baja');
+const centsView = (c, z = ENTER) => c == null ? '' : Math.abs(c) <= 3 ? '0' : Math.abs(c) <= z ? sgn(c) : sgn(c) + (c > 0 ? ' · alta' : ' · baja');
 
 // ---------- Nota larga (y notas pedales): sostener la nota afinada unos segundos ----------
 // El tiempo afinado se suma; si se va de la nota, se frena (no vuelve a cero).
@@ -72,14 +72,15 @@ function LongNote(o) {
       E.phase = 'rest'; E.restUntil = now + (o.restMs || 3000);
     }
   };
+  const zone = o.low ? o.tol : null;   // pedales: la zona verde del medidor es tan ancha como lo que se acepta
   E.view = now => {
-    const base = { tip: o.tip, note: { w: E.w }, noteKey: E.key, fing: fingTxt(E.w) };
+    const base = { tip: o.tip, note: { w: E.w }, noteKey: E.key, fing: fingTxt(E.w), zone };
     if (E.phase === 'rest') return Object.assign(base, { stat: { t: `✔ ${E.hold} s afinada`, c: 'ok' }, cents: null,
       prog: { p: 1, ok: true, l: 'Respirar', r: 'sigue en ' + Math.ceil((E.restUntil - now) / 1000) + ' s' } });
     const c = E.c, other = c != null && Math.abs(c) > 50;
     const stat = c == null ? { t: 'Sostener la nota', c: '' } : Math.abs(c) <= o.tol ? { t: '✔ Afinada', c: 'ok' }
       : other ? { t: 'Sonó ' + fullName(writ(E.cur)), c: 'bad' } : { t: '', c: '' };   // alta o baja ya lo dicen la aguja, los cents y el color
-    return Object.assign(base, { stat, cents: near(c), raw: c, centsTxt: centsView(near(c)),
+    return Object.assign(base, { stat, cents: near(c), raw: c, centsTxt: centsView(near(c), zone || ENTER), zone,
       prog: { p: E.held / (E.hold * 1000), l: o.record ? 'Mejor: ' + fmtS(RECORDS[E.T] || 0) : 'Afinada', r: fmtS(E.held) + ' / ' + E.hold + ' s' } });
   };
   return E;

@@ -2,7 +2,7 @@
 // Fiato 2 · base: datos guardados, música, puntos y niveles, avisos y hojas.
 // Los archivos se cargan en orden (base → audio → engines → rutina → estudios → app) y comparten el ámbito global.
 
-const APP_VERSION = '2026-12-17a';
+const APP_VERSION = '2026-12-17b';
 const $ = id => document.getElementById(id);
 const KEY = 'fiato2.';
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
