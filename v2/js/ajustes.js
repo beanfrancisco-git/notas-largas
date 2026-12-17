@@ -46,7 +46,7 @@ const SETPAGE = {
       Object.keys(LV_PN).map(p => `<button data-p="${p}" class="${lvPreset() === p ? 'sel' : ''}">${LV_PN[p]}</button>`).join('') + `</div></div>` +
     `<div class="set"><div class="top"><span>Modo estricto</span><button class="sw${S.strict ? ' on' : ''}" data-sw="strict" aria-label="Modo estricto"></button></div></div>` +
     row('Descanso entre bloques', segS('rest', [[0, 'Esperar'], [5, '5 s'], [10, '10 s'], [15, '15 s']])) +
-    row('Repetir el sonido cada … fallos', segS('replay', [[1, '1'], [3, '3'], [6, '6'], [12, '12'], [0, 'Nunca']], 'num')),
+    row('Repetir el sonido cada … fallos', segS('replay', [[1, '1'], [3, '3'], [6, '6'], [12, '12'], [18, '18'], [0, 'Nunca']], 'num')),
   mic: () => row('Sensibilidad del micrófono', range('sens', 1, 10, 1), 'sens') +
     row('Trompeta en', segS('instr', [['bb', 'Si♭'], ['c', 'Do'], ['eb', 'Mi♭']])) +
     row('Referencia (La4)', range('a4', 430, 450, 1), 'a4'),
@@ -203,7 +203,8 @@ INFO.set_ataques = ['Ataques e Intervalos', `<p><b>Nivel:</b> el del bloque de A
 INFO.set_saltos = ['Saltos, Escalas y Flexibilidad', `<p><b>Escuchar la serie antes</b> (Saltos y Escalas): <b>Toda</b> suena la serie completa; <b>Solo la primera</b>, la nota de la que se arranca; <b>No</b>, se toca leyendo. El botón 🔊 siempre hace sonar la serie.</p>` +
   `<p><b>Velocidad:</b> qué tan rápido suena la serie.</p><p><b>Bip en cada nota lograda:</b> mientras suena, el afinador no escucha.</p>` +
   `<p><b>Flexibilidad:</b> nivel del bloque de la rutina y si suena la nota de inicio.</p>`];
-INFO.set_messa = ['Messa di voce', `<p><b>Nivel:</b> el del bloque de la rutina (más largo y con más diferencia de volumen).</p><p>Durante la messa no suena ningún bip: el afinador escucha todo el tiempo para medir el volumen y la afinación.</p>`];
+INFO.set_messa = ['Messa di voce', `<p><b>Nivel:</b> el del bloque de la rutina (más largo y con más diferencia de volumen).</p><p>Durante la messa no suena ningún bip: el afinador escucha todo el tiempo para medir el volumen y la afinación.</p>` +
+  `<p>En la messa el micrófono escucha también el pp más suave: conviene empezar lo más suave posible, porque cuenta lo que crece desde ahí.</p>`];
 INFO.set_bends = ['Bends', `<p><b>Un bip:</b> suena solo la nota. <b>Centro, abajo, centro:</b> también se escucha cuánto bajar.</p>` +
   `<p><b>Bip al afinar el centro:</b> una vez, al llegar afinado a la nota. Corto = la mitad del bip.</p>` +
   `<p><b>Bip en cada bend:</b> con la nota bajada, al llegar a la profundidad pedida (y otro al volver, si se elige).</p>`];

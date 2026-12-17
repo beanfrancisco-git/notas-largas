@@ -7,10 +7,11 @@
 let ctx = null, outGain = null, hiOut = null, stream = null, analyser = null, buf = null, pbuf = null, lowBuf = null;
 let micOn = false, rafId = 0, wakeLock = null, muteUntil = 0, lastFrameAt = 0, micT0 = 0, lastPitchAt = 0, diagAt = 0;
 let lowMode = false;     // notas pedales: se analiza con más alcance hacia el grave
+let softMode = false;    // messa di voce: se escucha también el pp más suave (unos 10 dB menos de volumen mínimo)
 let frameHook = null;    // (freq, now, muted) → lo maneja la pantalla de práctica
 let micLostHook = null;  // el sistema cortó el micrófono (al volver a la app)
 const PITCH_N = 1024;   // muestras para el tono
-const thresh = () => Math.pow(10, -1 - S.sens * 0.2);   // volumen mínimo (RMS) según la sensibilidad (5 → 0,01)
+const thresh = () => Math.pow(10, -1 - S.sens * 0.2) * (softMode ? 0.3 : 1);   // volumen mínimo (RMS) según la sensibilidad (5 → 0,01)
 
 // ---------- Salida: cadena pensada para el parlante del celular (se oye sobre la trompeta) ----------
 const PIP_BOOST = 2.2, MAKEUP = 4, CEIL = 0.8;

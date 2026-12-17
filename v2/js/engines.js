@@ -348,8 +348,8 @@ function Messa(o) {
   function reset() { Object.assign(E, { phase: 'quiet', samples: [], raw: [], silentAt: performance.now(), tuneAt: null, t0: 0 }); }
   function listen(manual) { E.phase = 'listen'; if (manual || S.msRef) playPip(E.T, refLen(1.2), true); }
   function nextNote(same) { if (!same) { E.w = o.next(); E.T = real(E.w); E.tries = 0; } E.key++; E.fail = ''; E.res = null; reset(); listen(); }
-  E.start = () => nextNote(false);
-  E.stop = () => {};
+  E.start = () => { softMode = true; nextNote(false); };
+  E.stop = () => { softMode = false; };
   E.targets = () => [E.T];
   E.replay = () => { if (E.phase !== 'rest') { reset(); listen(true); } };
   function fail(msg) { E.fail = msg; reset(); }

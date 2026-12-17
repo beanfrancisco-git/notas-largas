@@ -39,7 +39,7 @@ function playerClose() {
   const ctl = PL.ctl;
   if (PL.E && PL.E.stop) PL.E.stop();
   if (ctl && ctl.close) ctl.close();
-  PL.ctl = null; PL.E = null; frameHook = null; lowMode = false;
+  PL.ctl = null; PL.E = null; frameHook = null; lowMode = false; softMode = false;
   hideOver();
   micStop();
   ['--lo', '--hi', '--in'].forEach(k => $('play').style.setProperty(k, 0)); PL.disp = null;
@@ -202,6 +202,13 @@ function renderRutCard() {
   $('rtCard').innerHTML = h;
   $('rtGo').onclick = () => playerOpen(RutCtl);
 }
+// Fundamentos: cada ejercicio de la rutina suelto, en su nivel, cuantas veces se quiera
+const FUND = ['notas', 'pedal', 'atk', 'flex', 'bend', 'messa'];
+function renderFundCard() {
+  $('fuCard').innerHTML = `<div class="ctitle"><h2>Fundamentos</h2><button class="ibtn" data-info="fundamentos" aria-label="Información">i</button></div><div class="fgrid">` +
+    FUND.map(ex => `<button class="fbtn" data-ex="${ex}" style="--c:${EX[ex].c}"><b>${EX[ex].name}</b><small>Nivel ${R.lv[ex]}</small></button>`).join('') + `</div>`;
+  $('fuCard').querySelectorAll('.fbtn').forEach(b => b.onclick = () => focusStart('f:' + b.dataset.ex));
+}
 const ES_ROWS = [['escalas', 'Escalas', '♫', '#2a9d8f'], ['saltos', 'Saltos', '⤴', '#3d7bd9'], ['intervalos', 'Intervalos', '⇅', '#d65c8e']];
 function renderEsCard() {
   $('esCard').innerHTML = `<div class="ctitle"><h2>Estudios</h2><button class="ibtn" data-info="estudios" aria-label="Información">i</button></div>` +
@@ -216,6 +223,7 @@ function renderHome() {
   if (S.tab === 'progreso') return renderProgreso();
   if (S.tab === 'logros') return renderWall();
   renderRutCard();
+  renderFundCard();
   renderEsCard();
   const n = streak();
   $('streak').textContent = n >= 2 ? `🔥 ${n} días seguidos` : '';
@@ -251,7 +259,11 @@ INFO.rutina = () => ['Rutina', `<p>Lo de todos los días, en orden: <b>notas lar
   `<p>El reto es el tiempo: <b>${R.min} minutos</b> repartidos entre los bloques. Al completarla bien, al día siguiente dura un minuto más (hasta 30). Si queda muy a medias, uno menos (nunca menos de 10).</p>` +
   `<p>Cada bloque tiene su nivel y se adapta en el momento: cada 5 intentos sube si salió bien 8 de cada 10 y baja si costó mucho. Las notas que más cuestan vuelven más seguido. Fallar no resta nada.</p>` +
   `<p>El tiempo corre solo mientras suena la nota afinada: escuchar, respirar o buscar la nota no lo descuentan. Cada ataque afinado suma 2 s y cada nota lograda de una serie, 1 s. Con ⏸ junto al tiempo, el reloj está quieto.</p>` +
-  `<p>Entre bloques hay un descanso (en ⚙ Práctica se elige cuánto, o esperar a tocar «Seguir»).</p>`];
+  `<p>Cuando se termina el tiempo de un bloque, lo que quedó a medias (los ataques pedidos, la nota o la serie) se completa y recién ahí sigue el próximo («último» junto al tiempo).</p>` +
+  `<p>Entre bloques hay un descanso (en ⚙ Práctica se elige cuánto, o esperar a tocar «Seguir»). «Otra vuelta» cambia el sentido de las notas y alterna bends y messa.</p>`];
+INFO.fundamentos = () => ['Fundamentos', `<p>Cada ejercicio de la rutina por separado, para practicarlo todas las veces que haga falta: notas largas, notas pedales (desde Fa3 hacia abajo), ataques, flexibilidad, bends y messa di voce.</p>` +
+  `<p>Es el mismo nivel de la rutina y se adapta igual: cada 5 intentos sube si salió bien 8 de cada 10 y baja si costó mucho. Lo que se avanza acá, la rutina ya lo sabe.</p>` +
+  `<p>Al empezar, las notas quedan entre Do4 y La4; con el nivel el registro se abre hacia el grave y el agudo. Cada vez que se vuelve a practicar, el recorrido cambia de sentido.</p>`];
 INFO.estudios = () => ['Estudios', `<p><b>Escalas</b>: las 12 tonalidades, mayor y menor, con pentacordio, tríada, escala, arpegio y terceras.</p>` +
   `<p><b>Saltos</b>: ida y vuelta entre dos notas, ligado. <b>Intervalos</b>: de a pares, subiendo y bajando, atacando la primera nota de cada par.</p>` +
   `<p>Primero suena el ejercicio y después se toca. Si una nota falla, se repite desde la anterior; si no sale en 3 intentos, se sigue con la próxima.</p>` +

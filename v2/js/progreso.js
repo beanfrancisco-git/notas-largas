@@ -212,17 +212,27 @@ function noteSheet(w) {
 // pasos con una cantidad de notas o series; sin reloj ni pausa. Al final, un resumen.
 const cyc = arr => { let k = 0; return () => arr[k++ % arr.length]; };
 const inReach = w => clamp(w, Math.max(54, REACH.lo), Math.min(86, REACH.hi));
+// Fundamentos (en el inicio): cada ejercicio de la rutina por separado, en su nivel, y el nivel se adapta igual que en la rutina
+const FUND_N = { notas: 5, pedal: 4, atk: 5, flex: 4, bend: 3, messa: 3 };
+// las notas que cuestan, pero dentro del registro del nivel (al empezar, nada de graves ni agudos que frustren)
+const inLv = ex => w => { const [a, b] = regOf(R.lv[ex]); return w >= a && w <= b; };
 function focusDef(k, w0) {
   const c = R.center, strict = S.strict;
-  const near3 = () => [...new Set([c, inReach(c + 2), inReach(c - 2)])];
+  if (k.startsWith('f:')) {
+    const ex = k.slice(2), fv = R.fv || (R.fv = {}), vary = fv[ex] = (fv[ex] || 0) + 1;
+    saveR();
+    const n = ex === 'pedal' ? Math.max(FUND_N.pedal, R.lv.pedal + 1) : FUND_N[ex];
+    return { title: EX[ex].name, ex, c: EX[ex].c, steps: [{ name: 'Nivel ' + R.lv[ex], n, make: on => blockEngine(ex, on, true, vary) }] };
+  }
+  const near3 = ex => { const [a, b] = regOf(R.lv[ex]), m = clamp(c, a + 2, b - 2); return [m, m + 2, m - 2]; };
   if (k === 'afin') {
-    const ns = tmCalc().tips.slice(0, 3).map(([w]) => w), notes = ns.length ? ns : near3();
+    const ns = tmCalc().tips.map(([w]) => w).filter(inLv('notas')).slice(0, 3), notes = ns.length ? ns : near3('notas');
     return { title: 'Afinación', notes, steps: [
       { name: 'Notas largas', n: notes.length, make: on => LongNote({ next: cyc(notes), hold: 10, tol: 10, rate: 2, ex: 'notas', onItem: on, tip: 'Afinar y sostener' }) },
       { name: 'Bends', n: Math.min(2, notes.length), make: on => Bend({ next: cyc(notes), depth: 50, reps: 3, hold: 350, strict, rate: 10, ex: 'bend', onItem: on }) }] };
   }
   if (k === 'atk') {
-    const ns = tmCalc('a').tips.slice(0, 3).map(([w]) => w), notes = ns.length ? ns : near3();
+    const ns = tmCalc('a').tips.map(([w]) => w).filter(inLv('atk')).slice(0, 3), notes = ns.length ? ns : near3('atk');
     return { title: 'Ataques', notes, steps: [
       { name: 'Ataques', n: notes.length * 2, make: on => Attack({ next: cyc(notes), need: 3, tol: 10, strict, rate: 20, ex: 'atk', onItem: on }) }] };
   }
@@ -234,7 +244,7 @@ function focusDef(k, w0) {
       { name: 'Superar la marca', n: notes.length, make: on => LongNote({ next: cyc(notes), holdFor: w => clamp(Math.round((RECORDS[real(w)] || 0) / 1000) + 3, 8, 60), record: true, tol: 15, rate: 2, ex: 'notas', onItem: on, tip: 'Superar la mejor marca', restMs: 4000 }) }] };
   }
   if (k === 'reg') {
-    const top = [...new Set([REACH.hi - 1, REACH.hi, Math.min(86, REACH.hi + 1)])], ped = [48, 47];
+    const top = [...new Set([REACH.hi - 1, REACH.hi, Math.min(86, REACH.hi + 1)])], ped = [53, 52];
     return { title: 'Registro', notes: top, steps: [
       { name: 'Agudo', n: top.length, make: on => LongNote({ next: cyc(top), hold: 5, tol: 20, rate: 3, ex: 'notas', onItem: on, tip: 'Aire rápido, sin apretar' }) },
       { name: 'Pedales', n: 2, make: on => LongNote({ next: cyc(ped), hold: 4, tol: 30, low: true, rate: 3, ex: 'pedal', onItem: on, tip: 'Nota pedal · labios sueltos' }) }] };
@@ -252,22 +262,33 @@ function focusStart(k, w) {
   playerOpen(FocusCtl(k, w, def));
 }
 function FocusCtl(k, w, def) {
-  const st = { i: 0, got: 0, pts0: P.byDay[dayStr()] || 0, t: 0 };
+  const st = { i: 0, got: 0, pts0: P.byDay[dayStr()] || 0, t: 0, blk: null, rebuild: false };
   return {
     pause: false,
-    begin() { st.i = 0; st.got = 0; st.pts0 = P.byDay[dayStr()] || 0; this.step(); },
+    begin() { st.i = 0; st.got = 0; st.pts0 = P.byDay[dayStr()] || 0; st.blk = def.ex ? { ex: def.ex, wok: 0, wmiss: 0 } : null; this.step(); },
     step() {
       const s = def.steps[st.i];
-      st.got = 0;
+      st.got = 0; st.rebuild = false;
       setTitle(def.title, s.name + ' · ' + this.left());
       setEngine(s.make(r => this.item(r)));
       this.seg();
     },
     left() { const s = def.steps[st.i]; return `${Math.min(st.got + 1, s.n)} de ${s.n}`; },
     seg() {
-      $('pSeg').innerHTML = def.steps.map((s, i) => `<i style="flex:${s.n} 1 0;--c:${SK[k] ? SK[k].c : '#2bb3c0'}"><b style="--p:${i < st.i ? 100 : i > st.i ? 0 : (st.got / s.n * 100).toFixed(1)}%"></b></i>`).join('');
+      $('pSeg').innerHTML = def.steps.map((s, i) => `<i style="flex:${s.n} 1 0;--c:${def.c || (SK[k] ? SK[k].c : '#2bb3c0')}"><b style="--p:${i < st.i ? 100 : i > st.i ? 0 : (st.got / s.n * 100).toFixed(1)}%"></b></i>`).join('');
     },
-    item() {
+    item(r) {
+      const b = st.blk;
+      if (b && r) {   // Fundamentos: el nivel se adapta como en la rutina (cada 5 intentos)
+        b.wok += r.ok || 0; b.wmiss += r.miss || 0;
+        if (r.w != null) hardRec(b.ex + '|' + r.w, r.ok || 0, r.miss || 0);
+        const ch = adaptBlock(b, 5);
+        if (ch) {
+          saveR(); st.rebuild = true;
+          def.steps[st.i].name = 'Nivel ' + R.lv[b.ex];
+          toast(ch > 0 ? `⬆ ${EX[b.ex].name}: nivel ${R.lv[b.ex]}` : `${EX[b.ex].name}: un poco más fácil`);
+        }
+      }
       st.got++;
       this.seg();
       lgCheck(false);
@@ -282,12 +303,17 @@ function FocusCtl(k, w, def) {
         showRest(8, '✓ ' + s.name, def.steps[st.i].name, () => this.step());
       }, 1300);
     },
-    tick(now, dt) { addSecs(dt / 1000); },
+    tick(now, dt) {
+      addSecs(dt / 1000);
+      // con el nivel nuevo, el ejercicio se arma de nuevo al terminar el descanso del intento
+      const s = def.steps[st.i];
+      if (st.rebuild && s && st.got < s.n && PL.E && PL.E.phase === 'rest' && now >= PL.E.restUntil - 60) { st.rebuild = false; setEngine(s.make(r => this.item(r))); }
+    },
     finish() {
       PL.E = null;
       playFanfare();
       const pts = (P.byDay[dayStr()] || 0) - st.pts0;
-      showOver(`<div class="big">✨</div><h3>${esc(def.title)}: listo</h3>` + (def.notes ? `<p>${def.notes.map(fullName).join(' · ')}</p>` : '') +
+      showOver(`<div class="big">✨</div><h3>${esc(def.title)}: listo</h3>` + (def.notes ? `<p>${def.notes.map(fullName).join(' · ')}</p>` : def.ex ? `<p>Nivel ${R.lv[def.ex]}</p>` : '') +
         `<div class="pts">+${fmtN(pts)} puntos</div><div class="btns"><button class="gbtn" data-a="close">Listo</button><button class="lbtn" data-a="again">Otra vuelta</button></div>`,
         { close: () => playerClose(), again: () => { hideOver(); def = focusDef(k, w); this.begin(); } });
     },

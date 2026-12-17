@@ -2,7 +2,7 @@
 // Fiato 2 · base: datos guardados, música, puntos y niveles, avisos y hojas.
 // Los archivos se cargan en orden (base → audio → engines → rutina → estudios → app) y comparten el ámbito global.
 
-const APP_VERSION = '2026-12-15e';
+const APP_VERSION = '2026-12-17a';
 const $ = id => document.getElementById(id);
 const KEY = 'fiato2.';
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -50,8 +50,9 @@ const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return d
 const dayNo = () => Math.round(Date.parse(dayStr()) / 864e5);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// digitación (notas escritas; igual en trompeta en Si♭, Do o Mi♭). Del 42 al 48: notas pedales.
-const FING = { 42: '123', 43: '13', 44: '23', 45: '12', 46: '1', 47: '2', 48: '0',
+// digitación (notas escritas; igual en trompeta en Si♭, Do o Mi♭). Del 42 al 53 (Fa3 hacia abajo): notas pedales,
+// con la digitación de la octava de arriba.
+const FING = { 42: '123', 43: '13', 44: '23', 45: '12', 46: '1', 47: '2', 48: '0', 49: '123', 50: '13', 51: '23', 52: '12', 53: '1',
   54: '123', 55: '13', 56: '23', 57: '12', 58: '1', 59: '2', 60: '0', 61: '123', 62: '13', 63: '23', 64: '12', 65: '1',
   66: '2', 67: '0', 68: '23', 69: '12', 70: '1', 71: '2', 72: '0', 73: '12', 74: '1', 75: '2', 76: '0', 77: '1', 78: '2', 79: '0',
   80: '23', 81: '12', 82: '1', 83: '2', 84: '0' };

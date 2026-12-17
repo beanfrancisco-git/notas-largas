@@ -71,6 +71,14 @@ header { display:flex; align-items:center; justify-content:space-between; paddin
 .erow small { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .erow .chev { color:var(--muted); font-size:20px; }
 
+/* fundamentos en el inicio: dos columnas, cada uno con su color */
+.fgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.fbtn { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:56px; padding:9px 12px 9px 14px; border-radius:14px;
+  border:1px solid var(--line); border-left:4px solid var(--c); background:var(--card); color:var(--text); text-align:left; cursor:pointer; }
+.fbtn b { font-size:15px; }
+.fbtn small { font-size:12px; color:var(--muted); font-weight:700; }
+.fbtn:active { background:color-mix(in srgb, var(--c) 12%, var(--card)); }
+
 .foot { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 2px 8px; }
 #streak { font-size:14px; color:var(--muted); font-weight:700; }
 
