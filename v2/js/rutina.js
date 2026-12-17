@@ -71,7 +71,7 @@ function makePlan(t, min, laps = 0) {
   const blocks = parts.map(([ex, w]) => { const s = Math.max(45, Math.round(tot * w / 15) * 15); return { ex, secs: s, left: s, ok: 0, miss: 0 }; });
   const diff = tot - blocks.reduce((a, b) => a + b.secs, 0);
   blocks[0].secs += diff; blocks[0].left += diff;
-  return { date: t, min, blocks, i: 0, done: false, pts0: P.byDay[t] || 0, laps: 0 };
+  return { date: t, min, blocks, i: 0, done: false, pts0: P.byDay[t] || 0, laps: 0, lv0: Object.assign({}, R.lv) };   // lv0: para el resumen (qué nivel subió)
 }
 function planToday() {
   const t = dayStr();
@@ -169,12 +169,33 @@ function anotherLap() {
   saveR();
 }
 
+// ---------- Resumen al terminar: una sola tarjeta ----------
+// siempre: minutos, puntos y la semana; solo si pasó: los niveles que subieron y la mejor marca del día
+function sumHTML(T, r) {
+  const t = dayStr(), dow = (new Date().getDay() + 6) % 7;   // la semana va de lunes a domingo
+  let inWk = 0;
+  const wk = 'LMMJVSD'.split('').map((l, i) => {
+    const d = addDays(t, i - dow), on = (P.byDay[d] || 0) > 0;
+    if (on) inWk++;
+    return `<span class="${on ? 'on' : ''}${d === t ? ' hoy' : ''}"><i>${on ? '✓' : ''}</i>${l}</span>`;
+  }).join('');
+  const ups = T.lv0 ? Object.keys(R.lv).filter(ex => EX[ex] && T.lv0[ex] != null && R.lv[ex] > T.lv0[ex]) : [];
+  const hl = [];
+  if (ups.length) hl.push('⬆ ' + ups.map(ex => `${EX[ex].name}: nivel ${R.lv[ex]}`).join(' · '));
+  if (RECDAY.d === t) hl.push(`🏅 ${fullName(writ(RECDAY.m))}: ${fmtS(RECDAY.ms)}, mejor marca`);
+  return `<div class="big">🏆</div><h3>¡Rutina completa!</h3><div class="pts">${r.min} min · +${fmtN(r.pts)} puntos</div>` +
+    `<div class="wk">${wk}</div><div class="wkt">${inWk} ${inWk === 1 ? 'día' : 'días'} esta semana</div>` +
+    (hl.length ? `<div class="hl">${hl.map(h => `<div>${esc(h)}</div>`).join('')}</div>` : '') +
+    `<div class="btns"><button class="gbtn" data-a="close">Listo</button><button class="lbtn" data-a="again">Otra vuelta</button></div>`;
+}
+
 // ---------- La rutina en la pantalla de práctica ----------
 const RutCtl = {
   pause: true,
   saveAt: 0,
   begin() {
     const T = planToday();
+    if (!T.lv0) T.lv0 = Object.assign({}, R.lv);   // rutinas armadas antes del resumen
     if (T.done) anotherLap();
     this.drawSeg();
     if (R.today.i >= R.today.blocks.length) return this.finish();
@@ -221,7 +242,8 @@ const RutCtl = {
         this.closing = now;
         if ((PL.E && PL.E.phase === 'rest') || PL.goodAt <= this.itemAt) return this.endBlock();   // nada empezado: sigue ya
       }
-      if ((this.doneAt && now - this.doneAt >= 1200) || now - this.closing > 90000) this.endBlock();   // se ve el ✔ y sigue (tope: 1,5 min)
+      // se ve el ✔ y sigue; si se deja de tocar 3 s, también (tope: 1,5 min)
+      if ((this.doneAt && now - this.doneAt >= 1200) || (now - this.closing > 3000 && now - PL.lastSound > 3000) || now - this.closing > 90000) this.endBlock();
     }
   },
   endBlock() {
@@ -241,11 +263,9 @@ const RutCtl = {
   finish() {
     if (PL.E && PL.E.stop) PL.E.stop();
     PL.E = null;
-    const r = finishRoutine();
+    const T = R.today, r = finishRoutine();
     playFanfare();
-    showOver(`<div class="big">🏆</div><h3>¡Rutina completa!</h3><p>${r.min} minutos de práctica</p>` +
-      `<div class="pts">+${fmtN(r.pts)} puntos</div><div class="next">Mañana: ${r.next} min</div>` +
-      `<div class="btns"><button class="gbtn" data-a="close">Listo</button></div>`, { close: () => playerClose() });
+    showOver(sumHTML(T, r), { close: () => playerClose(), again: () => { hideOver(); this.begin(); } });
   },
   close() { saveR(); savePoints(); }
 };

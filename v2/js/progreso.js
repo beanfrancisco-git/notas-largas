@@ -353,10 +353,10 @@ function renderWall() {
 
 // ---------- Explicaciones ----------
 INFO.habilidades = ['Habilidades', `<p>Cada habilidad se mide sola al tocar, en la rutina, los estudios y el afinador.</p>` +
-  `<p><b>Afinación</b>: de las notas medidas en los últimos 30 días, cuántas salen afinadas (dentro de ±${TM_TOL} cents el ${TM_OK} % de las veces o más). Junta la nota sostenida, el ataque, la llegada desde otra nota y el fuerte de la messa.</p>` +
+  `<p><b>Afinación</b>: de las notas medidas en los últimos 30 días, cuántas salen afinadas (dentro de ±${TM_TOL} cents, las pedales ±${TM_TOL_PED}, el ${TM_OK} % de las veces o más). Junta la nota sostenida, el ataque, la llegada desde otra nota y el fuerte de la messa.</p>` +
   `<p><b>Ataques</b>: el % de ataques que entran afinados. <b>Aire</b>: la nota más larga y las medallas. <b>Registro</b>: de la nota más grave a la más aguda sostenidas 5 s o más.</p>` +
   `<p>▲ y ▼ comparan esta semana con las tres anteriores. Dentro de cada una, «Practicar …» arma una práctica corta solo de eso.</p>`];
-INFO.sk_afin = ['Afinación', `<p>Cada parte de la nota es el % de mediciones dentro de ±${TM_TOL} cents: sostenida (35 %), ataque (30 %), llegada (20 %) y en fuerte (15 %). Afinada: ${TM_OK} % o más.</p><p>«Practicar afinación» trabaja las tres notas que más se salen: nota larga y después bends.</p>`];
+INFO.sk_afin = ['Afinación', `<p>Cada parte de la nota es el % de mediciones dentro de ±${TM_TOL} cents (las pedales, ±${TM_TOL_PED}): sostenida (35 %), ataque (30 %), llegada (20 %) y en fuerte (15 %). Afinada: ${TM_OK} % o más.</p><p>«Practicar afinación» trabaja las tres notas que más se salen: nota larga y después bends.</p>`];
 INFO.sk_atk = ['Ataques', `<p>Lo primero que suena después de un silencio, de los 20 a los 150 ms, comparado con la nota en la que queda. Afinado: dentro de ±${TM_TOL} cents.</p><p>«Practicar ataques» va por las tres notas con menos ataques afinados.</p>`];
 INFO.sk_aire = ['Aire', `<p>La mejor marca de cada nota se guarda en el afinador libre y al superar marcas acá. Medallas: 🥉 18 s, 🥈 30 s, 🥇 42 s, 💎 60 s.</p><p>«Practicar notas largas» elige las tres notas con la marca más baja y pide 3 s más que la marca.</p>`];
 INFO.sk_reg = ['Registro', `<p>Notas firmes: las que se sostuvieron 5 s o más. El registro tocado (las que sonaron afinadas un momento) ubica las escalas y los saltos.</p><p>«Practicar registro»: las notas de arriba (incluida una nueva) y dos pedales.</p>`];

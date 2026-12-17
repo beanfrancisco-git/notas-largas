@@ -67,7 +67,7 @@ function LongNote(o) {
       const quick = now - E.t0 <= E.hold * 1000 * 1.8 + 2000;   // salió sin dar muchas vueltas
       addPoints(E.hold * o.rate, o.ex);
       statNote(E.T, E.held);
-      if (o.record && E.held > (RECORDS[E.T] || 0)) { RECORDS[E.T] = Math.round(E.held); save('records', RECORDS); toast('🏆 Nueva mejor marca en ' + fullName(E.w)); }
+      if (o.record && recNote(E.T, E.held)) { toast('🏆 Nueva mejor marca en ' + fullName(E.w)); }
       if (o.onItem) o.onItem({ ok: quick ? 1 : 0, miss: quick ? 0 : 1, w: E.w });
       E.phase = 'rest'; E.restUntil = now + (o.restMs || 3000);
     }
@@ -443,6 +443,15 @@ const RECORDS = load('records', null) || (() => {
   for (const [m, s] of Object.entries(sc)) if (s && s.best >= 1000) r[m] = s.best;
   return r;
 })();
+// la mejor marca superada hoy (para el resumen de la rutina): solo cuenta si la nota ya tenía una marca
+const RECDAY = load('recday', null) || {};
+function recNote(m, ms) {
+  const prev = RECORDS[m] || 0;
+  if (!(ms > prev)) return false;
+  RECORDS[m] = Math.round(ms); save('records', RECORDS);
+  if (prev >= 1000 && (RECDAY.d !== dayStr() || ms > RECDAY.ms)) { Object.assign(RECDAY, { d: dayStr(), m: +m, ms: Math.round(ms) }); save('recday', RECDAY); }
+  return true;
+}
 const MEDALS = [[18000, '🥉', 'bronce'], [30000, '🥈', 'plata'], [42000, '🥇', 'oro'], [60000, '💎', 'diamante']];
 function Tuner() {
   const E = { tr: null, f: null, c: null, cur: null, last: null, key: 0 };
@@ -452,7 +461,7 @@ function Tuner() {
     const dur = t.good - t.start;
     if (dur < 1000) return;
     E.last = { m: t.m, dur, rec: dur > t.prev, at: performance.now() };
-    if (dur > (RECORDS[t.m] || 0)) { RECORDS[t.m] = dur; save('records', RECORDS); }
+    recNote(t.m, dur);
     if (dur >= 5000) { addPoints(dur / 1000 * 2, 'notas'); statNote(t.m, dur); }
   }
   E.start = () => {};

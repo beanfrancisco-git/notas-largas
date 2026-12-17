@@ -213,6 +213,16 @@ header { display:flex; align-items:center; justify-content:space-between; paddin
 .pover .stars .off { color:var(--track); }
 .pover .next { display:inline-block; width:auto; padding:8px 14px; border-radius:999px; background:var(--card2); font-weight:700; font-size:15px; }
 .pover .btns { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+/* resumen de la rutina: la semana y lo que pasó hoy */
+.pover .wk { display:flex; justify-content:center; gap:8px; margin-top:4px; }
+.pover .wk span { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--muted); width:auto; }
+.pover .wk i { width:30px; height:30px; border-radius:50%; background:var(--track); display:grid; place-items:center; font-style:normal; font-size:14px; font-weight:800; color:var(--bg); }
+.pover .wk .on i { background:var(--ok); }
+.pover .wk .hoy { color:var(--text); font-weight:800; }
+.pover .wk .hoy i { box-shadow:0 0 0 2px var(--gold); }
+.pover .wkt { font-size:14px; color:var(--muted); }
+.pover .hl { display:flex; flex-direction:column; gap:6px; }
+.pover .hl div { padding:10px 14px; border-radius:12px; background:var(--card2); font-weight:700; font-size:15px; }
 
 /* ---- hoja inferior (configuración, nivel, información) ---- */
 .sheet { position:fixed; inset:0; z-index:40; display:none; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); }

@@ -5,7 +5,8 @@
 // ================= Afinación por nota =================
 // { día: { notaReal: { s|a|l|f: { cents: veces }, v: [notas, suma] } } }
 // s: sostenida · a: ataque (lo primero después de un silencio) · l: llegada (al ligar desde otra nota) · f: en fuerte (messa)
-const TM_DAYS = 30, TM_OTHER = 80, TM_GAP = 150, TM_OK = 80, TM_TOL = 10;
+const TM_DAYS = 30, TM_OTHER = 80, TM_GAP = 150, TM_OK = 80, TM_TOL = 10, TM_TOL_PED = 20;
+const tmTol = m => writ(+m) < 54 ? TM_TOL_PED : TM_TOL;   // las pedales (Fa3 hacia abajo), con el mismo margen que su ejercicio
 const TM_PARTS = [['s', 'Sostenida', 50, 35], ['a', 'Ataque', 8, 30], ['l', 'Llegada', 8, 20], ['f', 'En fuerte', 10, 15]];   // clave, nombre, mínimo, peso
 const TM = load('tm', null) || loadOld('tuning2') || {};
 { const cut = addDays(dayStr(), -45); for (const d of Object.keys(TM)) if (d < cut) delete TM[d]; }
@@ -87,7 +88,7 @@ function tmSum(from, to) {
         const q = o[p] || (o[p] = { n: 0, in: 0, hi: 0, hiS: 0, lo: 0, loS: 0, sum: 0 });
         for (const [k, cnt] of Object.entries(e[p])) {
           const c = +k; q.n += cnt; q.sum += c * cnt;
-          if (Math.abs(c) <= TM_TOL) q.in += cnt; else if (c > 0) { q.hi += cnt; q.hiS += c * cnt; } else { q.lo += cnt; q.loS += c * cnt; }
+          if (Math.abs(c) <= tmTol(m)) q.in += cnt; else if (c > 0) { q.hi += cnt; q.hiS += c * cnt; } else { q.lo += cnt; q.loS += c * cnt; }
         }
       }
     }
